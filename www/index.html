@@ -1076,6 +1076,71 @@ body #ld3d .t{color:#e6f0ff;text-shadow:0 0 14px rgba(63,169,255,.55)}
 body #ld3d .bar{background:rgba(63,169,255,.14);box-shadow:0 0 0 1px #26355f}
 body #ld3d .bar i{background:linear-gradient(90deg,#2f5cb4,#7fc8ff)}
 body #ld3d .s{color:#93a6cc}
+/* ====================== fixes (t110u): окна в рамке frame3, обучение на арке, список уроков — камнем ====================== */
+/* ---- 1. все всплывающие окна (#sheet, #csheet): рамка frame3 — синий камень, голова дракона сверху.
+   Геометрия — как у рамки поля (боковые кромки 84/69/68 px исходника, когти и голова вылезают наружу), но масштаб --ds свой, мельче:
+   диалоги не шире 400 px. Окно подгоняется под содержимое, внутренние поля считаются от толщины камня. Голова не ловит клики. */
+:root{--ds:.17}
+@media (max-width:600px){:root{--ds:.14}}
+@media (max-height:560px){:root{--ds:.12}}
+.sheet.frame,.coach,.chat{--ft:calc(var(--ds)*69px);--fr:calc(var(--ds)*84px);--fb:calc(var(--ds)*68px);--fl:calc(var(--ds)*84px);
+  --f3:url(img/frame3.webp) 260 300 235 300 / calc(var(--ds)*260px) calc(var(--ds)*300px) calc(var(--ds)*235px) calc(var(--ds)*300px) / 0 round}
+.sheet.frame{border-style:solid;border-color:transparent;border-image:none;border-radius:0;
+  border-width:var(--ft) var(--fr) var(--fb) var(--fl);padding:0;overflow:visible;box-sizing:border-box;position:relative;
+  background:linear-gradient(180deg,#0c1430,#070c1d 60%,#050916) padding-box;
+  box-shadow:0 0 40px -14px var(--tone,transparent),0 24px 60px -10px rgba(0,0,0,.8)}
+.sheet.frame::after{content:"";display:block;position:absolute;z-index:3;pointer-events:none;width:auto;height:auto;transform:none;background:none;box-shadow:none;
+  left:calc(var(--fl)*-1 - var(--ds)*6px);right:calc(var(--fr)*-1 - var(--ds)*5px);top:calc(var(--ft)*-1 - var(--ds)*32px);bottom:calc(var(--fb)*-1 - var(--ds)*11px);
+  border-style:solid;border-color:transparent;border-width:calc(var(--ds)*260px) calc(var(--ds)*300px) calc(var(--ds)*235px) calc(var(--ds)*300px);
+  border-image:var(--f3)}
+.sheet.frame::before{content:"";display:block;position:absolute;z-index:4;pointer-events:none;left:50%;right:auto;transform:translateX(-50%);
+  width:calc(var(--ds)*562px);height:calc(var(--ds)*280px);top:calc(var(--ft)*-1 - var(--ds)*72.5px);
+  background:
+    radial-gradient(circle calc(var(--ds)*34px) at 40.2% 51%,rgba(190,240,255,calc(var(--eg)*.85)) 0,rgba(80,175,255,calc(var(--eg)*.5)) 35%,rgba(40,110,255,0) 100%),
+    radial-gradient(circle calc(var(--ds)*34px) at 59.8% 51%,rgba(190,240,255,calc(var(--eg)*.85)) 0,rgba(80,175,255,calc(var(--eg)*.5)) 35%,rgba(40,110,255,0) 100%),
+    url(img/frame3-head.webp) center/100% 100% no-repeat;
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.7));animation:gEyes 3.8s ease-in-out infinite;box-shadow:none;border:0}
+@media (prefers-reduced-motion:reduce){.sheet.frame::before{animation:none;--eg:.75}}
+/* поля внутри: сверху — под челюсть дракона (она у верхней кромки на 196 px исходника), по бокам — чуть воздуха */
+#sheet>.sbody{padding:calc(var(--ds)*196px - var(--ft) + 8px) 12px 18px}
+#csheet.frame{padding:calc(var(--ds)*196px - var(--ft) + 8px) 12px 16px;overflow:visible}
+@media (max-width:600px){#sheet>.sbody{padding-left:8px;padding-right:8px}#csheet.frame{padding-left:8px;padding-right:8px}}
+@media (max-height:560px){#sheet>.sbody,#csheet.frame{padding-top:calc(var(--ds)*196px - var(--ft) + 6px)}}
+/* окно с картинкой: значок выезжает на край картинки, как раньше */
+.sheet.frame .mimg{margin-top:0}
+/* лист персонажа: рамка и голова вылезают над окном — отступаем от карточек героев на их высоту (--cs-top) и ещё на вылет рамки */
+body.cs-open #charsheet{padding-top:calc(var(--cs-top,16px) + var(--ds)*74px + 4px)}
+/* подсказка-«коуч» и чат: та же каменная кромка без головы */
+.coach,.chat{border:0;border-radius:0;position:fixed}
+.coach::after,.chat::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;border-style:solid;border-color:transparent;
+  border-width:calc(var(--ds)*260px) calc(var(--ds)*300px) calc(var(--ds)*235px) calc(var(--ds)*300px);border-image:var(--f3)}
+.coach{padding:calc(var(--ft) + 6px) calc(var(--fr) + 4px) calc(var(--fb) + 6px) calc(var(--fl) + 4px);background:linear-gradient(180deg,rgba(14,26,58,.97),rgba(6,12,30,.97)) padding-box;box-shadow:0 10px 30px rgba(0,0,0,.7);overflow:visible}
+.coach .cr .off{border:0;border-image:none}
+.chat{overflow:hidden;background:rgba(6,12,30,.97)}
+.chat>*{position:relative;z-index:1}
+.chat .chathead{margin:calc(var(--ft)*.5) calc(var(--fr)*.5) 0}
+.chat .chatlog{margin:0 calc(var(--fr)*.5)}.chat .chatform{margin:0 calc(var(--fr)*.5) calc(var(--fb)*.5)}
+/* ---- 2. обучение «в картинках»: фон — арка главного меню (как на экране выбора героя) ---- */
+.tutor{background:#000}
+.tutor .mmbg{display:none}
+.tutor::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:url(img/menu-arch.png) center bottom/auto min(100vh,calc(100vw*1.7)) no-repeat}
+@supports (height:100dvh){.tutor::before{background-size:auto min(100dvh,calc(100vw*1.7))}}
+@media (min-height:561px){.tutor::before{background-size:auto min(calc(100vh - 70px),calc(100vw*1.7))}}
+@supports (height:100dvh){@media (min-height:561px){.tutor::before{background-size:auto min(calc(100dvh - 70px),calc(100vw*1.7))}}}
+.tutor .tin{z-index:1}
+.tutor .tslide{background:linear-gradient(180deg,rgba(3,8,24,.74),rgba(3,8,24,.82));border:1px solid rgba(90,150,240,.4);border-radius:6px;padding:12px 12px 10px;box-shadow:0 8px 28px rgba(0,0,0,.55)}
+.tutor .thead,.tutor .tbar{position:relative}
+.tutor .thead .tstep{text-shadow:0 1px 6px #000,0 0 10px #000}
+/* ---- 3. список уроков (экран «Обучение»): строки — каменные плиты, как кнопки меню ---- */
+.camp .cm.les{border-style:solid;border-color:transparent;border-radius:0;border-width:9px 14px 11px;
+  border-image:url(img/btn-stone.png) 26 42 30 fill / 9px 14px 11px / 0 stretch;background:none;box-shadow:none;
+  color:#e9f2ff;text-shadow:0 1px 0 #000,0 0 6px rgba(0,0,0,.9);transition:filter .15s;padding:6px 6px}
+.camp:has(.cm.les){gap:2px}.camp .cm.les{min-height:50px}
+.camp .cm.les .no{width:34px;height:34px;font-size:18px}
+.camp .cm.les:hover{filter:brightness(1.18) drop-shadow(0 0 6px var(--stone-glow))}
+.camp .cm.les.next{box-shadow:none;filter:drop-shadow(0 0 7px rgba(236,198,106,.75))}
+.camp .cm.les.done{filter:brightness(.92)}
 /* ====================== конец блока UI: синий камень ====================== */
 </style>
 <!-- Заставка студии при каждом запуске: белый экран, логотип 514+lab плавно появляется и исчезает, затем белый фон тает и открывается игра.
@@ -1217,7 +1282,6 @@ body #ld3d .s{color:#93a6cc}
     </div>
     <div id="csbody"></div>
     <div class="csbtns">
-      <button type="button" id="csLook">Показать на карте</button>
       <button type="button" class="primary" id="csClose">Закрыть</button>
     </div>
   </div>
@@ -1441,10 +1505,10 @@ function voidChance(r,c){
 // Вся случайность через RNG() — в сетевой партии выбор одинаков у всех.
 // «Спуск»: на 1–2 этажах среди рядовых монстров нет пещерного тролля (огра) и минотавра — огр там босс 1-го этажа;
 // с 3-го этажа оба приходят как обычные монстры. В остальных режимах набор монстров прежний.
-const MON_OGRE=10,MON_MINO=13;
+const MON_OGRE=10,MON_MINO=13,MON_FIRE=14;   // MON_FIRE — «Огненный вождь»: в «Спуске» он не рядовой монстр, а босс (см. BOSSES)
 function pickMon(r,c){
   if(r!=null&&RNG()<voidChance(r,c))return MON_VOID;
-  if(COOP()&&(S.depth||1)<3){const ok=MONSTERS.map((m,i)=>i).filter(i=>i!==MON_VOID&&i!==MON_OGRE&&i!==MON_MINO);return ok[rnd(ok.length)];}
+  if(COOP()){const early=(S.depth||1)<3,ok=MONSTERS.map((m,i)=>i).filter(i=>i!==MON_VOID&&i!==MON_FIRE&&!(early&&(i===MON_OGRE||i===MON_MINO)));return ok[rnd(ok.length)];}
   const i=rnd(MONSTERS.length-1);return i>=MON_VOID?i+1:i;
 }
 const TRAPS=[
@@ -2544,7 +2608,8 @@ const NET_SERVER=(()=>{let u='';try{u=new URLSearchParams(location.search).get('
     (/\.relaxdev\.ru$/.test(location.hostname)?'wss://'+location.host:'wss://dragla2.relaxdev.ru');   // второй сервер: список открытых комнат (игра 0.7+)
   if(!/\/ws$/.test(u))u=u.replace(/\/+$/,'')+'/ws';return u;})();
 // версия правил: в одной комнате могут играть только телефоны с одинаковой версией игры
-const NET_PROTO=22;   // 22: классы героев — характеристики к проверкам d20 и способности (старые клиенты в одной комнате разошлись бы в бросках)
+const NET_PROTO=23;   // 23: «Спуск» — без обрывка карты и камня судьбы, Огненный вождь стал 7-м боссом (седьмой по кругу), другой выбор рядовых монстров
+// было: const NET_PROTO=22;   // 22: классы героев — характеристики к проверкам d20 и способности (старые клиенты в одной комнате разошлись бы в бросках)
 // было: const NET_PROTO=21;   // 21: вопрос о выходе — один раз на попадание на край (после «Остаться» не повторяется в этом ходу)
 // было: const NET_PROTO=20;   // 20: чат в сетевой партии (сообщения a:'chat' идут мимо очереди ходов)
 // было: const NET_PROTO=19;   // 19: «Спуск» — огр-босс 1-го этажа (6 боссов), огр и минотавр в рядовых только с 3-го этажа
@@ -3328,7 +3393,7 @@ const penLabel=p=>[p&&p.curseTurn?'проклятие демона':'',p&&p.woun
    Зал открывается целиком, когда в него входят (или его показывает карта): до 2 монстров и вещь или ловушка,
    которая срабатывает на весь отряд — каждый проходит проверку по очереди. Лестница вниз — в центре одного из залов. */
 const DESC_BEST='dragon-descent-best',RS=4,DESC_N=28;
-const DITEMS=[['gold',3],['cache',1],['chest',1.6],['potion',2.4],['haste',1.1],['amulet',1],['sword',.9],['shield',.8],['scroll',1.4],['silver',.5],['stone',.35],['map',.5],['merchP',.5],['merchW',.4]];
+const DITEMS=[['gold',3],['cache',1],['chest',1.6],['potion',2.4],['haste',1.1],['amulet',1],['sword',.9],['shield',.8],['scroll',1.4],['silver',.5],['merchP',.5],['merchW',.4]];
 const rkey=(R,Cc)=>R+','+Cc;
 const roomAt=(r,c)=>S.rooms&&S.rooms[rkey(Math.floor(r/RS),Math.floor(c/RS))];
 const RDIR={U:[-1,0],D:[1,0],L:[0,-1],R:[0,1]};
@@ -3424,13 +3489,14 @@ function coopStart(){
 }
 // монстры «Спуска»: заметив героя (в своём зале или не дальше 5 шагов), идут к ближайшему по 1 клетке за раунд.
 // Дошёл до героя — нападает сам. Мимик притворяется сундуком и не двигается.
-// боссы «Спуска»: страж лестницы в конце каждого уровня; 6 по кругу (огр — 1-й этаж), каждый следующий круг — сильнее (+3 ♥, +2 к сложности)
+// боссы «Спуска»: страж лестницы в конце каждого уровня; 7 по кругу (огр — 1-й этаж), каждый следующий круг — сильнее (+3 ♥, +2 к сложности)
 const BOSSES=[
   {n:'Огр-вышибала',img:'img/mon-troll.jpg',dc:13,hp:5,dmg:1,push:1,loot:[50,80],d:'Пещерный огр с дубиной, сторож первой лестницы. Бьёт наотмашь: раненого героя отшвыривает на клетку назад.'},
   {n:'Король крыс',img:'img/mon-rat.jpg',dc:14,hp:5,dmg:1,loot:[60,90],summon:1,d:'Огромная крыса в короне из костей. Каждые два раунда зовёт на помощь крысу из щелей.'},
   {n:'Костяной лорд',img:'img/mon-skeleton.jpg',dc:15,hp:6,dmg:1,undead:1,regen:1,loot:[70,100],d:'Скелет в истлевшей мантии. Каждый раунд собирает себя по кусочку: +1 ♥.'},
   {n:'Королева пауков',img:'img/mon-spider.jpg',dc:15,hp:6,dmg:1,stunHit:1,loot:[70,100],d:'Паучиха размером с телегу. Её яд сковывает: раненый ею герой пропускает ход.'},
   {n:'Повелитель огня',img:'img/mon-imp.jpg',dc:16,hp:6,dmg:2,loot:[80,120],d:'Пылающий демон. Бьёт сильно: −2 ♥ за удар.'},
+  {n:'Огненный вождь',img:'img/mon-firechief.jpg',dc:16,hp:7,dmg:1,burn:3,loot:[85,130],how:'ткнул в тебя пылающим факелом',win:'Факел вождя шипит и гаснет, а маска-череп с треском раскалывается надвое.',d:'Рогатый вождь в маске из черепа, страж лестницы. Перья на его плечах тлеют, а факел в руке ревёт, как живой. Проиграешь бой — огонь перекинется на тебя: ожог на 3 хода (−3 к d20 в бою, +1 к броску d4).'},
   {n:'Вожак минотавров',img:'img/mon-minotaur.jpg',dc:17,hp:8,dmg:1,armor:1,loot:[90,140],d:'Минотавр в латах. Броня гасит удары: каждый удар героя на 1 слабее (но не меньше 1).'}];
 function bossOf(x){const b=BOSSES[x.boss||0],tier=Math.floor((S.depth-1)/BOSSES.length);
   return {...b,boss:true,n:tier?`${b.n} ${['','II','III','IV','V'][Math.min(4,tier)]}`:b.n,hp:b.hp+tier*3,dc:b.dc+tier*2};}
@@ -5838,11 +5904,14 @@ function peekHero(i){
   peekTimer=setTimeout(()=>{peekTimer=null;const b=peekHero.back;peekHero.back=null;if(!S||!b||window.__3d)return;
     if(zoom!==b.zoom){zoom=b.zoom;size();}box.scrollTo({left:b.l,top:b.t,behavior:'smooth'});},PEEK_MS);
 }
+// окно листа стоит ниже карточек героев: отступ = низ ряда карточек + запас (рамка и голова вылезают над окном, это учтено в CSS)
+function csTop(){const cs=$('charsheet');if(!cs||cs.hidden)return;const topEl=$('top');
+  cs.style.setProperty('--cs-top',((topEl?Math.ceil(topEl.getBoundingClientRect().bottom):0)+6)+'px');}
+window.addEventListener('resize',csTop);window.addEventListener('orientationchange',()=>setTimeout(csTop,250));
 function showSheetOverlay(){
   document.body.classList.add('cs-open');
   const t=$('toast');if(t)t.hidden=true;
-  const topEl=$('top');$('charsheet').style.setProperty('--cs-top',((topEl?Math.ceil(topEl.getBoundingClientRect().bottom):0)+8)+'px');
-  $('charsheet').hidden=false;
+  $('charsheet').hidden=false;csTop();
   setTimeout(()=>{const b=$('csClose');b&&b.focus({preventScroll:true});},30);
 }
 function openCharSheet(i){
@@ -6057,8 +6126,7 @@ function paintCharSheet(){
   let clsH='';
   {const c=clsOf(p);if(c){const ok=abilOk(p),acts=c.kind==='active'&&inv?{kind:'abil',label:'Применить',why:ok?whyAbil(p):''}:null;
     const when=c.kind==='prompt'?' · кнопка появится в окне проверки':c.kind==='passive'?' · действует сама':'';
-    const flav=(window.HEROSEL&&HEROSEL.info[p.portrait]||{}).txt||'';
-    clsH=`<section class="cssec csclass"><h3>Класс: ${esc(c.cls)}</h3>${flav?`<p class="csflav">${esc(flav)}</p>`:''}<div class="csstats">${STAT_KEYS.map(k=>{const v=c.st[k];return`<span class="cst${v>=2?' hi':v<0?' lo':''}" title="${STATS[k].n}"><i>${STATS[k].i}</i>${STATS[k].s}<b>${signed(v)}</b></span>`;}).join('')}</div>`+
+    clsH=`<section class="cssec csclass"><h3>Класс: ${esc(c.cls)}</h3><div class="csstats">${STAT_KEYS.map(k=>{const v=c.st[k];return`<span class="cst${v>=2?' hi':v<0?' lo':''}" title="${STATS[k].n}"><i>${STATS[k].i}</i>${STATS[k].s}<b>${signed(v)}</b></span>`;}).join('')}</div>`+
       csRow(c.ai,ok?'y':'f',`${c.an} · ${ok?'готова':coopOn()?'потрачена на этом этаже':'использована'}`,`${abilDesc(c)} (${abilFreq()})${when}`,null,ok?acts:null)+`</section>`;}}
   $('csbody').innerHTML=clsH+(empty?`<p class="csempty">Сумка пуста — пока ничего нет.</p>`:'')+body+bonus;
 }
@@ -6197,7 +6265,6 @@ function render(){
 }
 $('bPotion').onclick=()=>act('potion');
 $('csClose').onclick=()=>closeCharSheet();
-$('csLook').onclick=()=>{const i=CS_IDX;closeCharSheet();if(i!=null)lookAt(i);};
 $('charsheet').addEventListener('click',e=>{if(e.target===$('charsheet'))closeCharSheet();});
 $('csheet').addEventListener('click',e=>e.stopPropagation());
 $('mgoal').onclick=()=>{if(S&&S.mission&&!S.over&&$('modal').hidden)missionInfo();};
@@ -6283,7 +6350,7 @@ const RULES=`<ul>
 <li>Кончились сердца, съел дракон или поглотила бездна — герой выбывает. Когда все вернулись или погибли, побеждает выживший с наибольшей добычей.</li>
 <li>Мешок павшего. Погибший в подземелье оставляет мешок с золотом на своей клетке (в логове золото забирает дракон, в бездне — бездна). Вошедший на клетку находит: мешок, погрызенный крысами, — 50–100% золота (50%), пустоту (20%) или зомби павшего героя — проклятие дракона (30%, после пробуждения дракона — 50%). Зомби — нежить, бой d20 против 14: победа — весь мешок, поражение — −1 ♥, и зомби остаётся сторожить мешок.</li>
 <li>Кобольд-вор не ранит: проиграв ему, теряешь случайный предмет (или 20% золота), а кобольд удирает с ним — в начале каждого твоего хода делает шаг прочь от тебя. Догони его за 4 хода (бой d20 против 10 вернёт добычу), иначе он скроется; добежав до края подземелья, он сбегает сразу. Культист дракона, победив, бьёт в гонг: в «Пробуждении» дракон проснётся на 2 раунда раньше, в «Свободном исследовании» риск в логове +5% для всех; если дракон уже проснулся — проклятие −1 ♥. Детёныш дракона: откупись 30 золотыми, прогони (d20 против 10) или сразись (d20 против 12): победа — +60 золотых, но мать-дракон проснётся сразу, а в «Свободном исследовании» придёт в ярость — риск в логове +15% для всех до конца партии.</li>
-<li>Огненный вождь (сложность 16) бьёт факелом: проиграешь — −1 ♥ и ожог на 3 твоих хода: −3 к броскам d20 в бою, зато +1 к броску d4 — горящий герой бежит быстрее (знак 🔥 на карточке). Пустотное тело (сложность 10) выползает из бездны у логова: у внешнего края подземелья его почти не встретить, а на клетках у самой пропасти так выглядят 9 монстров из 10. Проиграешь — −1 ♥, и пустота выбросит тебя на случайную клетку в радиусе 3. Щит и камень судьбы защищают и от этого.</li>
+<li>Огненный вождь (сложность 16) бьёт факелом (в «Спуске» он — босс, страж лестницы): проиграешь — −1 ♥ и ожог на 3 твоих хода: −3 к броскам d20 в бою, зато +1 к броску d4 — горящий герой бежит быстрее (знак 🔥 на карточке). Пустотное тело (сложность 10) выползает из бездны у логова: у внешнего края подземелья его почти не встретить, а на клетках у самой пропасти так выглядят 9 монстров из 10. Проиграешь — −1 ♥, и пустота выбросит тебя на случайную клетку в радиусе 3. Щит и камень судьбы защищают и от этого.</li>
 <li>Снаряжение. Щит один раз принимает удар проигранного боя и раскалывается. Кирка один раз пробивает стену из тупика в соседнюю клетку (клетки со знаком ⚒) и ломается. Серебряный клинок даёт +5 в бою с нежитью: скелетами, призраками, вампирами и зомби.</li>
 <li>Сделка с демоном: на клетке может ждать демон. Выбор — +150 золотых, но одно сердце уходит демону в залог на 10 твоих ходов (его нельзя вылечить, потом демон вернёт его); редкая реликвия ценой проклятия (3 хода −3 ко всем броскам d20); или отказ.</li>
 <li>Свиток «Гармония духа» снимает с тебя заговор, проклятие, рану и оцепенение и даёт +1 ко всем броскам d20 на 2 хода. Свиток «Телепортация» переносит на выбранную клетку в радиусе 3 клеток (не в логово). Камень судьбы — редкий артефакт в сумке свитков: 3 хода на тебя нельзя наложить негативный эффект.</li>
@@ -6366,7 +6433,7 @@ setTimeout(()=>{if(document.getElementById('ld3d')&&window.__3d&&__3d.loader){tr
 </script>
 <script src="lib/three.min.js"></script>
 <script src="assets.js?v=models1"></script>
-<script src="three3d.js?v=models1"></script>
+<script src="three3d.js?v=fixes1"></script>
 <script src="die3d.js?v=bottom1"></script>
 <script>
 /* ===== fx3: отдельный экран выбора героя =====

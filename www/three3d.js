@@ -618,7 +618,7 @@ const monBaseMat=new THREE.MeshStandardMaterial({color:0x140a12,metalness:.5,rou
 const monRimGeo=new THREE.TorusGeometry(.275,.014,6,32);monRimGeo._shared=true;
 const bossRimMat=new THREE.MeshBasicMaterial({color:0xffc94a,toneMapped:false});
 // модели боссов: пока — увеличенные модели обычных монстров; когда будут свои, достаточно поменять ключ (models/<ключ>.json/.jpg)
-const BOSS3=[['mon_troll',1.1],['mon_rat',.95],['mon_skeleton',1.05],['mon_spider',1.05],['mon_imp',1.0],['mon_minotaur',1.15]];
+const BOSS3=[['mon_troll',1.1],['mon_rat',.95],['mon_skeleton',1.05],['mon_spider',1.05],['mon_imp',1.0],['mon_firechief',1.0],['mon_minotaur',1.15]];
 const monRimMat=new THREE.MeshBasicMaterial({color:0xe0523a,toneMapped:false});
 const coinGeo=new THREE.CylinderGeometry(.045,.045,.012,10);coinGeo._shared=true;
 const coinMat=new THREE.MeshStandardMaterial({color:0xf2c14e,metalness:.75,roughness:.3,emissive:0x3a2600});
@@ -831,7 +831,8 @@ const heroKind=p=>HERO_FIG[(p.portrait??0)%8];
 function bgLoad(){const q=['dead','wake',...(S&&S.rules==='hunt'?['hound','eye','reaper']:[]),'kobold'];
   const next=()=>{const k=q.shift();if(!k)return;loadFig(k).then(()=>setTimeout(next,300));};setTimeout(next,1500);}
 function attachFigure(T,kind){const f=FIG[kind];if(!f)return;loadFig(kind);
-  const go=()=>{const m=f.mesh.clone();m.scale.setScalar(FIG_S);m.position.y=.477*FIG_S+.09;
+  const go=()=>{const m=f.mesh.clone();m.scale.setScalar(FIG_S);m.position.y=.477*FIG_S+.03;   // фигурка стоит прямо на плитке: лишняя подставка и ободок убраны
+    if(T.base){T.g.remove(T.base);T.base=null;}if(T.rim){T.g.remove(T.rim);T.rim=null;}
     const fig=new THREE.Group();fig.add(m);T.g.add(fig);T.fig=fig;
     T.torch.visible=false;                                   // у фигурки свой факел в руке
     const tp=new THREE.Vector3(...f.torch).multiplyScalar(FIG_S);tp.y+=m.position.y;
@@ -986,7 +987,7 @@ window.dbg3d={dice:()=>dice3d.slots(),heroes:()=>[...tokens.values()].filter(T=>
 function heroToken(p){
   const g=new THREE.Group(),colr=new THREE.Color(pcol(p));
   const base=new THREE.Mesh(new THREE.CylinderGeometry(.28,.32,.09,24),new THREE.MeshStandardMaterial({color:0x1b1f2e,metalness:.6,roughness:.4}));base.position.y=.05;base.castShadow=true;g.add(base);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(.29,.028,8,32),new THREE.MeshStandardMaterial({color:colr,emissive:colr,emissiveIntensity:.7,metalness:.8,roughness:.3}));rim.rotation.x=Math.PI/2;rim.position.y=.1;g.add(rim);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.29,.028,8,32),new THREE.MeshStandardMaterial({color:colr,emissive:colr,emissiveIntensity:.7,metalness:.8,roughness:.3}));rim.rotation.x=Math.PI/2;rim.position.y=.1;g.add(rim);   // подставка + цветной ободок — только запасной вариант, пока фигурка героя не загрузилась (с фигуркой убираются)
   const pt=tex(PORTRAITS[p.portrait]||PORTRAITS[0]);pt.magFilter=THREE.NearestFilter;
   const stand=new THREE.Group();
   const back=new THREE.Mesh(new THREE.CircleGeometry(.29,32),new THREE.MeshStandardMaterial({color:colr,metalness:.7,roughness:.3,side:THREE.DoubleSide}));back.position.z=-.005;
@@ -999,7 +1000,7 @@ function heroToken(p){
   const lt=new THREE.PointLight(0xff9a48,2,4.6,1.6);lt.position.set(.28,1,.05);lt.shadow.mapSize.set(384,384);lt.shadow.bias=-.004;g.add(lt);
   const halo=new THREE.Mesh(new THREE.RingGeometry(.34,.42,40),new THREE.MeshBasicMaterial({color:0xecc66a,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));halo.rotation.x=-Math.PI/2;halo.position.y=.03;g.add(halo);
   SC.add(g);
-  const T={g,stand,lt,fo,halo,torch,colr,ph:Math.random()*9,x:null,z:null};
+  const T={g,stand,lt,fo,halo,torch,colr,base,rim,ph:Math.random()*9,x:null,z:null};
   attachFigure(T,heroKind(p));   // портрет 8 — орк Грок
   return T;
 }
