@@ -1182,6 +1182,18 @@ body.ai-turn .bottom #bScroll::after{display:none}
 body.ai-turn .sheet.frame{box-shadow:0 24px 60px -10px rgba(0,0,0,.8)}
 body.ai-turn .sheet.frame::after{filter:grayscale(1) brightness(.88)}
 body.ai-turn .sheet.frame::before{filter:grayscale(1) brightness(.9) drop-shadow(0 3px 4px rgba(0,0,0,.7))}
+/* ====================== t117u: название режима арены сверху золотом ====================== */
+#mainmenu.mmrt .mmslogan{display:none}
+#mainmenu.mmrt .mmtitle{color:#ffe08a;line-height:1.05;text-wrap:balance;
+  text-shadow:0 0 2px #000,0 2px 0 #000,0 0 12px rgba(0,0,0,.9),0 0 18px rgba(255,190,70,.55),0 0 34px rgba(255,150,40,.32)}
+#mainmenu.mmrt.mmsub .mmtitle{bottom:calc(var(--ah) + 8px);font-size:clamp(24px,calc(var(--aw)*.068),40px)}
+@media (orientation:portrait) and (max-width:600px){
+  #mainmenu.mmrt.mmsub .mmtitle{bottom:auto;font-size:calc(clamp(26px,7.8vw,32px)*var(--mmk,1))}
+  #mainmenu.mmrt .mmhead .mmruled{font-size:calc(13px*var(--mmk,1))}
+}
+@media (orientation:landscape) and (max-height:560px){
+  #mainmenu.mmrt.mmsub .mmtitle{bottom:auto;font-size:22px}
+}
 /* карточки героев: счёт охотника (⚔) — в верхней строке справа, над сердцами */
 .pl1 .tro{margin-left:auto;flex:none}
 .pl1 .tro b{font-size:14px}
@@ -1791,12 +1803,14 @@ function mainMenu(startSub){
       const ruleBtn=([k,x])=>`<button type="button" class="${k===arenaRules?'primary':''}" data-m="rule" data-rules="${k}"><span><b>${x.t}</b><small>${x.d}</small></span></button>`;
       const partyRule=RULES_SET[arenaRules]||RULES_SET.free;
       el.classList.toggle('mmsub',sub!=='');   // подменю: название игры и слоган — над аркой, ниже них заголовок подменю
+      // t117: на экране «Тип партии» вместо «Логово дракона» сверху — название выбранного режима арены золотом (слоган скрыт); на других экранах всё как было
+      {const tt=el.querySelector('.mmtitle');tt.textContent=sub==='party'?partyRule.t:'Логово дракона';el.classList.toggle('mmrt',sub==='party');}
       el.querySelector('.mmbtns').innerHTML=sub==='arena'?
         `<div class="mmhead"><b>Арена дракона</b><small>Выбери правила партии</small></div>`+
         Object.entries(RULES_SET).filter(([k])=>k!=='descent').map(ruleBtn).join('')+
         `<button type="button" class="mmback" data-m="toplay">← Назад</button>`:
         sub==='party'?
-        `<div class="mmhead"><b>Тип партии</b><span class="mmrule">${partyRule.t}</span><small class="mmruled">${partyRule.d}</small></div>`+
+        `<div class="mmhead"><b>Тип партии</b><small class="mmruled">${partyRule.d}</small></div>`+
         MODES.map(([k,t,d])=>`<button type="button" class="${k==='cpu'?'primary':''}" data-m="${k}"><i>${ico[k]}</i><span><b>${k==='hot'?'На одном устройстве':t}</b><small>${desc[k]}</small></span></button>`).join('')+
         `<button type="button" class="mmback" data-m="torules">← Назад</button>`:
         (st&&sub!=='play'?`<button type="button" class="primary mmres" data-m="resume"><b>${st.mission?(/^L\d/.test(st.mission)?'Продолжить урок':'Продолжить миссию'):'Продолжить экспедицию'}</b><small>${st.mission?esc(missionById(st.mission)?.t||''):st.players.map(p=>esc(p.name)).join(', ')}</small></button>`:'')+
@@ -6513,7 +6527,7 @@ setTimeout(()=>{if(document.getElementById('ld3d')&&window.__3d&&__3d.loader){tr
 </script>
 <script src="lib/three.min.js"></script>
 <script src="assets.js?v=models1"></script>
-<script src="three3d.js?v=t114"></script>
+<script src="three3d.js?v=t117"></script>
 <script src="die3d.js?v=bottom1"></script>
 <script>
 /* ===== fx3: отдельный экран выбора героя =====
