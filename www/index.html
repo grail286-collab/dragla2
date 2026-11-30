@@ -910,17 +910,21 @@ body:has(#modal:not([hidden])) .coach,body:has(#tutor:not([hidden])) .coach{disp
   left:calc(var(--gs)*-6px);right:calc(var(--gs)*-5px);top:calc(var(--gs)*-32px);bottom:calc(var(--gs)*-11px);
   border-style:solid;border-color:transparent;
   border-width:calc(var(--gs)*260px) calc(var(--gs)*300px) calc(var(--gs)*235px) calc(var(--gs)*300px);
-  border-image:url(img/frame3.webp) 260 300 235 300 / calc(var(--gs)*260px) calc(var(--gs)*300px) calc(var(--gs)*235px) calc(var(--gs)*300px) / 0 round}
+  border-image:url(img/frame3.webp?v=t123) 260 300 235 300 / calc(var(--gs)*260px) calc(var(--gs)*300px) calc(var(--gs)*235px) calc(var(--gs)*300px) / 0 round}
 /* голова дракона на верхней кромке поля (под баннерами фазы, над 3D); глаза слегка пульсируют */
 .boardslot::before{content:"";position:absolute;z-index:9;pointer-events:none;left:50%;transform:translateX(-50%);
   width:var(--hw);height:calc(var(--gs)*280px);top:calc(var(--gs)*-72.5px);
   background:
     radial-gradient(circle calc(var(--gs)*34px) at 40.2% 51%,rgba(190,240,255,calc(var(--eg)*.85)) 0,rgba(80,175,255,calc(var(--eg)*.5)) 35%,rgba(40,110,255,0) 100%),
     radial-gradient(circle calc(var(--gs)*34px) at 59.8% 51%,rgba(190,240,255,calc(var(--eg)*.85)) 0,rgba(80,175,255,calc(var(--eg)*.5)) 35%,rgba(40,110,255,0) 100%),
-    url(img/frame3-head.webp) center/100% 100% no-repeat;
+    url(img/frame3-head.webp?v=t123) center/100% 100% no-repeat;
   opacity:var(--ghead);filter:drop-shadow(0 3px 4px rgba(0,0,0,.7));animation:gEyes 3.8s ease-in-out infinite}
 @keyframes gEyes{0%,100%{--eg:.45}50%{--eg:1}}
 @media (prefers-reduced-motion:reduce){.boardslot::before{animation:none;--eg:.75}}
+/* t123: страховка рамки поля. Если img/frame3.webp не загрузился (файл не залит на хостинг / битый кэш), скрипт ниже ставит html.nof3 —
+   тогда вместо картинки рисуется простая синяя каменная рамка, чтобы поле не оставалось «голым» (голова дракона остаётся сверху). */
+.nof3 .boardslot::after{border-image:none;border-color:#2b4c98;border-width:6px;border-radius:9px;left:0;right:0;top:0;bottom:0;
+  box-shadow:inset 0 0 0 2px #7fb0ff,inset 0 0 16px 4px rgba(60,120,255,.5),0 0 12px rgba(60,120,255,.45)}
 .board.frame{border-style:solid;border-color:transparent;border-radius:0;border-width:var(--gt) var(--gr) var(--gb) var(--gl);
   background:var(--wall) padding-box;box-shadow:0 8px 22px -6px rgba(0,0,0,.65)}
 .board.frame::before,.board.frame::after{display:none}
@@ -1084,7 +1088,7 @@ body #ld3d .s{color:#93a6cc}
 @media (max-width:600px){:root{--ds:.14}}
 @media (max-height:560px){:root{--ds:.12}}
 .sheet.frame,.coach,.chat{--ft:calc(var(--ds)*69px);--fr:calc(var(--ds)*84px);--fb:calc(var(--ds)*68px);--fl:calc(var(--ds)*84px);
-  --f3:url(img/frame3.webp) 260 300 235 300 / calc(var(--ds)*260px) calc(var(--ds)*300px) calc(var(--ds)*235px) calc(var(--ds)*300px) / 0 round}
+  --f3:url(img/frame3.webp?v=t123) 260 300 235 300 / calc(var(--ds)*260px) calc(var(--ds)*300px) calc(var(--ds)*235px) calc(var(--ds)*300px) / 0 round}
 .sheet.frame{border-style:solid;border-color:transparent;border-image:none;border-radius:0;
   border-width:var(--ft) var(--fr) var(--fb) var(--fl);padding:0;overflow:visible;box-sizing:border-box;position:relative;
   background:linear-gradient(180deg,#0c1430,#070c1d 60%,#050916) padding-box;
@@ -1098,7 +1102,7 @@ body #ld3d .s{color:#93a6cc}
   background:
     radial-gradient(circle calc(var(--ds)*34px) at 40.2% 51%,rgba(190,240,255,calc(var(--eg)*.85)) 0,rgba(80,175,255,calc(var(--eg)*.5)) 35%,rgba(40,110,255,0) 100%),
     radial-gradient(circle calc(var(--ds)*34px) at 59.8% 51%,rgba(190,240,255,calc(var(--eg)*.85)) 0,rgba(80,175,255,calc(var(--eg)*.5)) 35%,rgba(40,110,255,0) 100%),
-    url(img/frame3-head.webp) center/100% 100% no-repeat;
+    url(img/frame3-head.webp?v=t123) center/100% 100% no-repeat;
   filter:drop-shadow(0 3px 4px rgba(0,0,0,.7));animation:gEyes 3.8s ease-in-out infinite;box-shadow:none;border:0}
 @media (prefers-reduced-motion:reduce){.sheet.frame::before{animation:none;--eg:.75}}
 /* поля внутри: сверху — под челюсть дракона (она у верхней кромки на 196 px исходника), по бокам — чуть воздуха */
@@ -6536,6 +6540,10 @@ size();boot();
 // страховки запуска: заставка не остаётся висеть; если загрузка 3D где-то зависла — через 25 с убрать экран загрузки и показать меню
 setTimeout(()=>{const sp=document.getElementById('splash');if(sp){sp.remove();window.SPLASH_DONE=true;if(musicOn&&musicWant==='intro')playMusic('intro');}ensureMenu();},9000);
 setTimeout(()=>{if(document.getElementById('ld3d')&&window.__3d&&__3d.loader){try{__3d.loader.hide();}catch(e){}setTimeout(ensureMenu,600);}},25000);
+</script>
+<script>
+/* t123: проверка, что рамка поля (img/frame3.webp) доступна; иначе — запасная CSS-рамка (html.nof3) */
+(function(){var i=new Image();i.onerror=function(){document.documentElement.classList.add('nof3');try{console.warn('frame3.webp не загрузился — запасная рамка');}catch(e){}};i.src='img/frame3.webp?v=t123';})();
 </script>
 <script src="lib/three.min.js"></script>
 <script src="assets.js?v=models1"></script>
