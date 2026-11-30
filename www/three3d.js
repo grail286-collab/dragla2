@@ -809,6 +809,10 @@ const FIG={
            eye:{url:'models/hunter_eye',mesh:null,wait:[]},hound:{url:'models/hunter_hound',mesh:null,wait:[]},reaper:{url:'models/hunter_reaper',mesh:null,wait:[]}};
 // размеры моделей охотников: масштаб, высота центра над подставкой, парит ли
 const HFIG={reaper:{k:.9,y:.477},eye:{k:.62,y:.477+.35,fly:1},hound:{k:.95,y:.236}};
+// t121: все модели героев нормированы на высоту 1, поэтому гном и алхимик были вровень с орком. Относительный рост (орк = 1):
+// гном — коротышка (75%), алхимик — обычный человек, чуть ниже орка (90%). Остальные герои без изменений.
+const HERO_K={gnome_warrior:.75,alchemist:.9};
+const heroK=k=>HERO_K[k]||1;
 const FIG_S=.73;   // масштаб; torch — пламя факела в руке (в координатах модели)   // масштаб и пламя факела в руке (в координатах модели)
 // модель — простой JSON с массивами вершин (base64) и отдельная JPG-текстура:
 // так она грузится и в артефакте, где запросы к data:/blob: адресам запрещены
@@ -833,14 +837,15 @@ const heroKind=p=>HERO_FIG[(p.portrait??0)%8];
 function bgLoad(){const q=['dead','wake',...(S&&S.rules==='hunt'?['hound','eye','reaper']:[]),'kobold'];
   const next=()=>{const k=q.shift();if(!k)return;loadFig(k).then(()=>setTimeout(next,300));};setTimeout(next,1500);}
 function attachFigure(T,kind){const f=FIG[kind];if(!f)return;loadFig(kind);
-  const go=()=>{const m=f.mesh.clone();m.scale.setScalar(FIG_S);m.position.y=.477*FIG_S+.03;   // фигурка стоит прямо на плитке: лишняя подставка и ободок убраны
+  const go=()=>{const FS=FIG_S*heroK(kind);const m=f.mesh.clone();m.scale.setScalar(FS);m.position.y=.5*FS+.0132;   // ступни на одной и той же высоте у всех (как было у орка)
+      // фигурка стоит прямо на плитке: лишняя подставка и ободок убраны
     if(T.base){T.g.remove(T.base);T.base=null;}if(T.rim){T.g.remove(T.rim);T.rim=null;}
     const fig=new THREE.Group();fig.add(m);T.g.add(fig);T.fig=fig;
     T.torch.visible=false;                                   // у фигурки свой факел в руке
-    const tp=new THREE.Vector3(...f.torch).multiplyScalar(FIG_S);tp.y+=m.position.y;
+    const tp=new THREE.Vector3(...f.torch).multiplyScalar(FS);tp.y+=m.position.y;
     const gl=new THREE.Sprite(glowMat);gl.scale.setScalar(.45);gl.position.copy(tp);fig.add(gl);T.fo=gl;T.foBase=.45;
     T.lt.position.copy(tp);T.lt.position.y+=.08;fig.add(T.lt);
-    T.stand.scale.setScalar(.5);T.stand.position.y=1.16;   // портрет — маленький, над головой, выше фигурки
+    T.stand.scale.setScalar(.5);T.stand.position.y=1.16-(FIG_S-FS);   // портрет — маленький, над головой, выше фигурки
     const sh=new THREE.Shape();sh.moveTo(-.13,-.33);sh.lineTo(.13,-.33);sh.lineTo(0,-.55);sh.closePath();   // треугольник вниз — указывает на героя
     const ar=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({color:T.colr,toneMapped:false}));ar.position.z=.004;T.stand.add(ar);T.ptr=ar;};
   if(f.mesh)go();else f.wait.push(go);}
@@ -1297,7 +1302,7 @@ function frame(){
 }
 requestAnimationFrame(frame);
 // для автотестов: где на экране метка хода
-window.__heroFig={load:loadFig,get:k=>FIG[k],kind:heroKind};   // fx3: экран выбора героя берёт модели отсюда
+window.__heroFig={load:loadFig,get:k=>FIG[k],kind:heroKind,scale:heroK};   // fx3: экран выбора героя берёт модели отсюда
 window.__3d={R,cam,cv,loader,B:()=>B,FIG:()=>FIG,tokens:()=>tokens,edgeOpen,info:()=>({arches:B?B.arches.size:-1,calls:R.info.render.calls,tri:R.info.render.triangles,rect:cv.style.cssText,cam:cam.position.toArray().map(v=>+v.toFixed(2))}),
   markerScreen(i){const m=marks[i];if(!m||!m.visible)return null;const v=m.position.clone().project(cam),b=cv.getBoundingClientRect();return {x:b.left+(v.x+1)/2*b.width,y:b.top+(1-v.y)/2*b.height};},
   look(x,z,o={}){tgt.x=x;tgt.z=z;if(o.az!=null)tAz=az=o.az;if(o.el!=null)tEl=el=o.el;if(o.distMul!=null)distMul=o.distMul;if(o.zoom!=null)zoom=o.zoom;if(o.peek){focusXZ=[x,z];focusI=-2;focusUntil=performance.now()+(o.ms||1e7);userUntil=0;}else{userUntil=performance.now()+1e7;focusUntil=0;focusI=-1;}}};

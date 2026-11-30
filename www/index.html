@@ -6539,7 +6539,7 @@ setTimeout(()=>{if(document.getElementById('ld3d')&&window.__3d&&__3d.loader){tr
 </script>
 <script src="lib/three.min.js"></script>
 <script src="assets.js?v=models1"></script>
-<script src="three3d.js?v=t117"></script>
+<script src="three3d.js?v=t121"></script>
 <script src="die3d.js?v=bottom1"></script>
 <script>
 /* ===== fx3: отдельный экран выбора героя =====
@@ -6635,7 +6635,7 @@ window.pickHero=function(o){
     const geo=m0.geometry.clone();geo.computeBoundingBox();
     const tex=m0.material.map.clone();tex.needsUpdate=true;tex.encoding=T.sRGBEncoding;tex.flipY=false;tex.anisotropy=4;
     const mat=new T.MeshStandardMaterial({map:tex,roughness:.82,metalness:0});
-    const mesh=new T.Mesh(geo,mat),bb=geo.boundingBox,h=bb.max.y-bb.min.y,s=1.8/h;
+    const mesh=new T.Mesh(geo,mat),bb=geo.boundingBox,h=bb.max.y-bb.min.y,s=1.8*(__heroFig.scale?__heroFig.scale(kind):1)/h;   // t121: рост героев пропорционален (гном ниже орка)
     const grp=new T.Group();mesh.position.set(-(bb.max.x+bb.min.x)/2,-bb.min.y,-(bb.max.z+bb.min.z)/2);
     const holder=new T.Group();holder.add(mesh);holder.scale.setScalar(s);grp.add(holder);
     return {grp,geo,tex,mat};
