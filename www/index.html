@@ -1141,6 +1141,30 @@ body.cs-open #charsheet{padding-top:calc(var(--cs-top,16px) + var(--ds)*74px + 4
 .camp .cm.les:hover{filter:brightness(1.18) drop-shadow(0 0 6px var(--stone-glow))}
 .camp .cm.les.next{box-shadow:none;filter:drop-shadow(0 0 7px rgba(236,198,106,.75))}
 .camp .cm.les.done{filter:brightness(.92)}
+/* ====================== t112u ====================== */
+/* подменю главного меню (Играть / Арена дракона / Тип партии): название игры и слоган убраны, заголовок подменю — на их месте, кнопки выше */
+#mainmenu.mmsub .mmtitle,#mainmenu.mmsub .mmslogan{display:none}
+#mainmenu.mmsub .mmhead b{font:400 clamp(26px,3.6vh,32px)/1.1 var(--display);letter-spacing:.03em;color:#ffe08a}
+#mainmenu.mmsub .mmhead small{font-size:14px}
+@media (orientation:portrait) and (max-width:600px){
+  #mainmenu.mmsub .mmhead{position:absolute;left:0;right:0;top:22px;margin:0;z-index:2;padding:6px 20px 10px}
+  #mainmenu.mmsub .mmhead .mmrule{font-size:26px;margin-top:2px}
+  #mainmenu.mmsub .mmhead .mmruled{font-size:12.5px;line-height:1.25}
+  #mainmenu.mmsub .mmmid{padding-top:calc(var(--ah)*.02)}
+}
+/* карточки героев: счёт охотника (⚔) — в верхней строке справа, над сердцами */
+.pl1 .tro{margin-left:auto;flex:none}
+.pl1 .tro b{font-size:14px}
+/* AI: выбранная компьютером кнопка не обводится прямоугольной рамкой (форма камня остаётся) */
+#mbtns button.pick{outline:none}
+/* никакой прямоугольной рамки у каменных кнопок: вместо outline — мягкое свечение по форме кнопки */
+button:focus-visible,.pick:focus-visible{outline:none}
+:root button:focus-visible:not(:where(.hex,.round,.pt,.cm,.rollcard,.chatx,.chatfab)){filter:drop-shadow(0 0 4px var(--glow))}
+.sheet button:focus-visible,#mainmenu .mmbtns button:focus-visible,#mainmenu .mmsmall button:focus-visible,#mainmenu .mmvk:focus-visible,#mainmenu .mmquit:focus-visible{outline:none}
+.bbtn:focus-visible{outline:none;filter:brightness(1.25) drop-shadow(0 0 5px #7fd3ff)}
+/* кнопки окон: на четверть уже, по центру, не ниже 44 px */
+#mbtns button,.csbtns button{width:75%;align-self:center;min-height:44px}
+#mbtns button.mback{width:50%;min-height:44px}
 /* ====================== конец блока UI: синий камень ====================== */
 </style>
 <!-- Заставка студии при каждом запуске: белый экран, логотип 514+lab плавно появляется и исчезает, затем белый фон тает и открывается игра.
@@ -1718,6 +1742,7 @@ function mainMenu(startSub){
       const cs=campStars(),cTot=CAMP_ACT.length*3,camp=campLoad();
       const ruleBtn=([k,x])=>`<button type="button" class="${k===arenaRules?'primary':''}" data-m="rule" data-rules="${k}"><span><b>${x.t}</b><small>${x.d}</small></span></button>`;
       const partyRule=RULES_SET[arenaRules]||RULES_SET.free;
+      el.classList.toggle('mmsub',sub!=='');   // в подменю название игры и слоган убраны — на их месте заголовок подменю
       el.querySelector('.mmbtns').innerHTML=sub==='arena'?
         `<div class="mmhead"><b>Арена дракона</b><small>Выбери правила партии</small></div>`+
         Object.entries(RULES_SET).filter(([k])=>k!=='descent').map(ruleBtn).join('')+
@@ -2365,8 +2390,8 @@ function startGame(names,map,opt={}){
   if(S.rules==='hunt'){S.evW=[...EVENTS,['cloak',0.7]];S.hunters=[];S.huntNews=[];S.huntNext=HUNT_FIRST;}S.timer=S.online?(+opt.timer||0):0;
   S.round=0;S.fire=0;S.awake=false;S.bombsUsed=0;S.homeN=0;S.calm=0;S.gong=0;S.rage=0;
   S.vsCpu=!S.online&&S.players.some(q=>q.cpu);boardFull=true;
-  S.players.forEach(q=>q.scrolls.push(randomScroll()));   // каждый начинает с одним случайным свитком
-  S.players.forEach(q=>{const c=clsOf(q);q.cls=c?c.id:null;q.abD=null;if(c&&c.ab==='quickread')q.scrolls.push(randomScroll());});   // классы: чародейка берёт лишний свиток
+  S.players.forEach(q=>q.scrolls.push(startScroll()));   // каждый начинает с одним случайным свитком (в Арене — без «Сердца некроманта» и «Призыва зверя»)
+  S.players.forEach(q=>{const c=clsOf(q);q.cls=c?c.id:null;q.abD=null;if(c&&c.ab==='quickread')q.scrolls.push(startScroll());});   // классы: чародейка берёт лишний свиток
   if(COOP())coopStart();
   else S.players.forEach(p=>{reveal(p.r,p.c);{const x=cell(p.r,p.c),inD=p.r===0?'D':p.r===N-1?'U':p.c===0?'R':'L';if(!x.arrows.includes(inD))x.arrows=['U','R','D','L'].filter(k=>k===inD||x.arrows.includes(k));}cell(p.r,p.c).visited=true;p.trail.push([p.r,p.c]);});
   S.players.forEach(p=>revealAhead(p.r,p.c,'out'));
@@ -2608,7 +2633,8 @@ const NET_SERVER=(()=>{let u='';try{u=new URLSearchParams(location.search).get('
     (/\.relaxdev\.ru$/.test(location.hostname)?'wss://'+location.host:'wss://dragla2.relaxdev.ru');   // второй сервер: список открытых комнат (игра 0.7+)
   if(!/\/ws$/.test(u))u=u.replace(/\/+$/,'')+'/ws';return u;})();
 // версия правил: в одной комнате могут играть только телефоны с одинаковой версией игры
-const NET_PROTO=23;   // 23: «Спуск» — без обрывка карты и камня судьбы, Огненный вождь стал 7-м боссом (седьмой по кругу), другой выбор рядовых монстров
+const NET_PROTO=24;   // 24: Арена — другой набор стартовых свитков (без «Сердца некроманта» и «Призыва зверя»)
+// было: const NET_PROTO=23;   // 23: «Спуск» — без обрывка карты и камня судьбы, Огненный вождь стал 7-м боссом (седьмой по кругу), другой выбор рядовых монстров
 // было: const NET_PROTO=22;   // 22: классы героев — характеристики к проверкам d20 и способности (старые клиенты в одной комнате разошлись бы в бросках)
 // было: const NET_PROTO=21;   // 21: вопрос о выходе — один раз на попадание на край (после «Остаться» не повторяется в этом ходу)
 // было: const NET_PROTO=20;   // 20: чат в сетевой партии (сообщения a:'chat' идут мимо очереди ходов)
@@ -4850,6 +4876,9 @@ const SCROLLS={
 const SCROLL_IDS=Object.keys(SCROLLS).filter(id=>!SCROLLS[id].artifact);   // камень судьбы — не свиток, случайно не выпадает
 const COOP_SCROLLS=['harmony','teleport','necro'];   // в «Спуске» — только свитки, которые не вредят своим
 const randomScroll=()=>{const ids=coopOn()?COOP_SCROLLS:SCROLL_IDS;return ids[rnd(ids.length)];};
+// стартовый свиток: в «Спуске» — как раньше; в режимах «Арены дракона» не выдаём «Сердце некроманта» и «Призыв зверя» (найти их позже можно, как и прежде)
+const START_NO=['necro','beast'];
+const startScroll=()=>{if(coopOn())return randomScroll();const ids=SCROLL_IDS.filter(id=>!START_NO.includes(id));return ids[rnd(ids.length)];};
 function greedLoot(q){
   const l=[];
   if(q.potions>0)l.push(['potion','Зелье здоровья']);
@@ -6060,7 +6089,7 @@ function paintCharSheet(){
   const crest=$('csCrest');
   crest.style.setProperty('--pc',css(p.color));
   crest.innerHTML=p.portrait!=null?`<img alt="" src="${PORTRAITS[p.portrait]}">`:esc((p.name||'?').slice(0,1).toUpperCase());
-  {const c=clsOf(p);$('csTitle').textContent=p.name+(c?' · '+c.cls:'')+(p.cpu?' · ИИ':'');}
+  {const c=clsOf(p);$('csTitle').textContent=p.name+(c&&c.cls.toLowerCase()!==String(p.name).trim().toLowerCase()?' · '+c.cls:'')+(p.cpu?' · ИИ':'');}   // имя = класс (по умолчанию «Страж») — одно слово
   const st={out:COOP()?'ищет лестницу вниз':'идёт к логову',room:'в логове дракона',back:'возвращается с добычей',home:'выбрался из подземелья',dead:COOP()?'без сил — его можно поднять':'погиб'}[p.mode]||'';
   const inv=CS_MODE==='inv';
   $('csSub').textContent=inv?'Инвентарь':'Лист персонажа'+(st?' · '+st:'');   // в инвентаре — без «куда идёт герой»
@@ -6154,8 +6183,8 @@ function pill(i){
   const st={out:COOP()?'ищет лестницу':'к логову',room:'в логове',back:'назад к краю',home:'спасён',dead:COOP()?'без сил':'погиб'}[p.mode];
   // значки статусов и предметов убраны: они есть в листе персонажа и инвентаре
   const html=`<div class="crest">${p.portrait!=null?`<img alt="" src="${PORTRAITS[p.portrait]}">`:esc((p.name||'?').slice(0,1).toUpperCase())}</div>
-    <div class="pl1"><span class="pname">${esc(p.short)}</span>${p.cpu?'<span class="ai">ИИ</span>':''}</div>
-    <div class="pl2"><span class="coin"><b>${p.gold}</b></span>${S&&S.rules==='trophy'?`<span class="tro" title="Трофеи охотника">⚔<b>${p.tro||0}</b></span>`:''}<span class="st">${st}</span><span class="hp">${'♥'.repeat(Math.max(0,p.hp))}${'♡'.repeat(Math.max(0,maxHP(p)-p.hp))}${p.lock>0?`<span class="hplock" title="Сердце в залоге у демона: ещё ${p.lock} ${plural(p.lock,'ход','хода','ходов')}">♥</span>`:''}</span></div>`;
+    <div class="pl1"><span class="pname">${esc(p.short)}</span>${p.cpu?'<span class="ai">ИИ</span>':''}${S&&S.rules==='trophy'?`<span class="tro" title="Трофеи охотника">⚔<b>${p.tro||0}</b></span>`:''}</div>
+    <div class="pl2"><span class="coin"><b>${p.gold}</b></span><span class="st">${st}</span><span class="hp">${'♥'.repeat(Math.max(0,p.hp))}${'♡'.repeat(Math.max(0,maxHP(p)-p.hp))}${p.lock>0?`<span class="hplock" title="Сердце в залоге у демона: ещё ${p.lock} ${plural(p.lock,'ход','хода','ходов')}">♥</span>`:''}</span></div>`;
   if(el.__h!==html){el.__h=html;el.innerHTML=html;}   // плашка не пересобирается, если ничего не поменялось (портрет не мигает, нет лишней вёрстки)
 }
 function renderWake(){
@@ -6433,7 +6462,7 @@ setTimeout(()=>{if(document.getElementById('ld3d')&&window.__3d&&__3d.loader){tr
 </script>
 <script src="lib/three.min.js"></script>
 <script src="assets.js?v=models1"></script>
-<script src="three3d.js?v=fixes1"></script>
+<script src="three3d.js?v=t112"></script>
 <script src="die3d.js?v=bottom1"></script>
 <script>
 /* ===== fx3: отдельный экран выбора героя =====
@@ -6933,9 +6962,9 @@ function layout(){
   arch=[ax*sc,ay*sc,aw*sc,ah*sc];
   // кончики должны успеть раствориться до верхнего края экрана
   hEff=Math.max(.16,Math.min(MMFIRE.height,Math.max(0,ay)/ah*1.25+.05));
-  const hero=menu.classList.contains('mmhero'),ti=menu.querySelector(hero?'.mmhname':'.mmtitle'),tr=ti&&ti.getBoundingClientRect();
+  const hero=menu.classList.contains('mmhero'),ti=menu.querySelector(hero?'.mmhname':menu.classList.contains('mmsub')?'.mmhead':'.mmtitle'),tr=ti&&ti.getBoundingClientRect();
   // приглушаем только если название вынесено над аркой (телефон вертикально)
-  if(tr&&tr.width&&tr.bottom<ay+ah*.12){const sl=hero?null:menu.querySelector('.mmslogan'),sr=sl&&sl.getBoundingClientRect();
+  if(tr&&tr.width&&tr.bottom<ay+ah*.12){const sl=hero||menu.classList.contains('mmsub')?null:menu.querySelector('.mmslogan'),sr=sl&&sl.getBoundingClientRect();
     const bottom=sr&&sr.height?Math.max(tr.bottom,sr.bottom):tr.bottom;
     dim=[(tr.left+tr.right)/2*sc,(tr.top+bottom)/2*sc,(tr.width*.42+24)*sc,((bottom-tr.top)/2+16)*sc];}
   else dim=[0,0,0,0];

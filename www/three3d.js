@@ -354,6 +354,7 @@ function rockAt(i,r,c,sink,tall){const [x,z]=cellXZ(r,c),k=sink||0,h=tall?WALL_H
   poolSet(B.rocks[tile],i,dm.matrix,_rockCol);}
 function stampWall(wi,r,c,salt,px,pz,w,dd,f){
   if(S.rules==='descent')f*=2.25;   // в «Спуске» стены залов выше
+  else f*=1.15;                      // в режимах «Арены дракона» стены на 15% выше
   const ms=wallMeshes(wi),ce=ms.center;
   dm.position.set(px-ce.x,TILE_Y+WALL_H*f/2,pz-ce.z);dm.rotation.set(0,0,0);dm.scale.set(w,f,dd);dm.updateMatrix();
   const tile=pickWallTile(r,c,salt);
@@ -551,6 +552,7 @@ function archVis(r,c){[[r,c,'D'],[r,c,'R'],[r-1,c,'D'],[r,c-1,'R']].forEach(([a,
 function addArch(r,c,d){   // d — 'D' или 'R': арка на границе с соседом снизу/справа
   const key=r+','+c+d;if(B.arches.has(key))return;
   const desc=S.rules==='descent';
+  if(!desc)return;   // в режимах «Арены дракона» арок нет — только в «Спуске»
   const v=desc?0:hsh(r,c,d==='D'?90:91);if(v>=.13)return;B.arches.add(key);   // в «Спуске» — целая арка над каждым выходом из залаlet G=null;
   const [x,z]=cellXZ(r,c),g=new THREE.Group();
   // модели арок: целая, полуразрушенная, низкая развалина; в «Спуске» над проходами чаще целые
@@ -983,7 +985,7 @@ function fireFx(now,dt,aw){
 // --- фишки героев: подставка в цвет игрока, портрет, факел в руке
 const tokens=new Map();
 // для автотестов: сколько фишек героев сейчас на сцене
-window.dbg3d={dice:()=>dice3d.slots(),heroes:()=>[...tokens.values()].filter(T=>SC.children.includes(T.g)).length,tokens:()=>tokens.size,groups:()=>[...tokens.values()].map(T=>T.g),inScene:g=>SC.children.includes(g)};
+window.dbg3d={arches:()=>B?B.archG.size:-1,dice:()=>dice3d.slots(),heroes:()=>[...tokens.values()].filter(T=>SC.children.includes(T.g)).length,tokens:()=>tokens.size,groups:()=>[...tokens.values()].map(T=>T.g),inScene:g=>SC.children.includes(g)};
 function heroToken(p){
   const g=new THREE.Group(),colr=new THREE.Color(pcol(p));
   const base=new THREE.Mesh(new THREE.CylinderGeometry(.28,.32,.09,24),new THREE.MeshStandardMaterial({color:0x1b1f2e,metalness:.6,roughness:.4}));base.position.y=.05;base.castShadow=true;g.add(base);
