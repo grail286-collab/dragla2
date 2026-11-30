@@ -1141,17 +1141,47 @@ body.cs-open #charsheet{padding-top:calc(var(--cs-top,16px) + var(--ds)*74px + 4
 .camp .cm.les:hover{filter:brightness(1.18) drop-shadow(0 0 6px var(--stone-glow))}
 .camp .cm.les.next{box-shadow:none;filter:drop-shadow(0 0 7px rgba(236,198,106,.75))}
 .camp .cm.les.done{filter:brightness(.92)}
-/* ====================== t112u ====================== */
-/* подменю главного меню (Играть / Арена дракона / Тип партии): название игры и слоган убраны, заголовок подменю — на их месте, кнопки выше */
-#mainmenu.mmsub .mmtitle,#mainmenu.mmsub .mmslogan{display:none}
+/* ====================== t112u / t114u ====================== */
+/* подменю главного меню (Играть / Арена дракона / Тип партии): название игры и слоган — над аркой, в зоне синего пламени,
+   как на главном экране; заголовок подменю («Арена дракона / Выбери правила партии») — на месте прежнего названия, кнопки выше.
+   Тексты якорятся к верхнему краю арки (bottom:var(--ah)), поэтому не налезают ни на арку, ни на кнопки */
+#mainmenu.mmsub .mmtitle,#mainmenu.mmsub .mmslogan{display:block;position:absolute;left:0;right:0;margin:0;z-index:2;pointer-events:none}
+#mainmenu.mmsub .mmslogan{bottom:calc(var(--ah) + 6px);font-size:clamp(14px,calc(var(--aw)*.04),20px);line-height:1.25}
+#mainmenu.mmsub .mmtitle{bottom:calc(var(--ah) + 6px + clamp(14px,calc(var(--aw)*.04),20px)*1.25 + 3px)}
 #mainmenu.mmsub .mmhead b{font:400 clamp(26px,3.6vh,32px)/1.1 var(--display);letter-spacing:.03em;color:#ffe08a}
 #mainmenu.mmsub .mmhead small{font-size:14px}
 @media (orientation:portrait) and (max-width:600px){
-  #mainmenu.mmsub .mmhead{position:absolute;left:0;right:0;top:22px;margin:0;z-index:2;padding:6px 20px 10px}
-  #mainmenu.mmsub .mmhead .mmrule{font-size:26px;margin-top:2px}
-  #mainmenu.mmsub .mmhead .mmruled{font-size:12.5px;line-height:1.25}
+  /* телефон вертикально: название, слоган и заголовок подменю стопкой над аркой; позиции и масштаб --mmk считает fitSub() в mainMenu */
+  #mainmenu.mmsub .mmtitle{left:calc(var(--aw)*.13);right:calc(var(--aw)*.13);bottom:auto;top:var(--yt,18px);font-size:calc(clamp(30px,9vw,38px)*var(--mmk,1))}
+  #mainmenu.mmsub .mmslogan{left:calc(var(--aw)*.13);right:calc(var(--aw)*.13);bottom:auto;top:var(--ys,64px);font-size:calc(clamp(14px,calc(var(--aw)*.04),20px)*var(--mmk,1))}
+  #mainmenu.mmsub.mmnosl .mmslogan{display:none}
+  #mainmenu.mmsub.mmnosd .mmhead .mmruled{display:none}
+  #mainmenu.mmsub .mmhead{position:absolute;left:calc(var(--aw)*.13);right:calc(var(--aw)*.13);top:var(--yh,100px);margin:0;z-index:2;padding:0 12px 2px;gap:0}
+  #mainmenu.mmsub .mmhead b{font-size:calc(clamp(24px,3.2vh,28px)*var(--mmk,1))}
+  #mainmenu.mmsub .mmhead small{font-size:calc(13px*var(--mmk,1));line-height:1.25}
+  #mainmenu.mmsub .mmhead .mmrule{font-size:calc(24px*var(--mmk,1));margin-top:0}
+  #mainmenu.mmsub .mmhead .mmruled{font-size:calc(12.5px*var(--mmk,1));line-height:1.25}
   #mainmenu.mmsub .mmmid{padding-top:calc(var(--ah)*.02)}
 }
+/* телефон боком: слева арка, справа колонка — название компактно (слоган прячем), под ним заголовок подменю */
+@media (orientation:landscape) and (max-height:560px){
+  #mainmenu.mmsub .mmtitle{position:static;font-size:24px;line-height:1.05}
+  #mainmenu.mmsub .mmslogan{display:none}
+  #mainmenu.mmsub .mmhead{padding:2px 16px 4px}
+  #mainmenu.mmsub .mmhead b{font-size:20px}
+  #mainmenu.mmsub .mmhead small{font-size:12.5px}
+  #mainmenu.mmsub .mmhead .mmrule{font-size:20px;margin-top:0}
+  #mainmenu.mmsub .mmhead .mmruled{font-size:11.5px}
+  #mainmenu.mmsub .mmmid{margin-top:2px}
+}
+/* ====================== t114u: ход компьютера ====================== */
+/* кнопки «зелье» и «рюкзак» на нижней панели — серые, приглушённые и не нажимаются, пока ходит ИИ (на ходу живого игрока цвет возвращается) */
+body.ai-turn .bottom #bPotion,body.ai-turn .bottom #bScroll{filter:grayscale(1) brightness(.62)!important;opacity:.75;pointer-events:none;cursor:default;animation:none!important;transform:none!important}
+body.ai-turn .bottom #bScroll::after{display:none}
+/* рамки ВСЕХ всплывающих окон во время хода ИИ — серые (frame3 обесцвечена), цветное свечение вокруг окна гасим */
+body.ai-turn .sheet.frame{box-shadow:0 24px 60px -10px rgba(0,0,0,.8)}
+body.ai-turn .sheet.frame::after{filter:grayscale(1) brightness(.88)}
+body.ai-turn .sheet.frame::before{filter:grayscale(1) brightness(.9) drop-shadow(0 3px 4px rgba(0,0,0,.7))}
 /* карточки героев: счёт охотника (⚔) — в верхней строке справа, над сердцами */
 .pl1 .tro{margin-left:auto;flex:none}
 .pl1 .tro b{font-size:14px}
@@ -1730,6 +1760,7 @@ let arenaJump=false,arenaPartyJump=false,arenaRules=null;   // возврат в
 function mainMenu(startSub){
   return new Promise(res=>{
     const el=$('mainmenu'),st=loadSave();
+    document.body.classList.remove('ai-turn');   // t114: в меню серых рамок/кнопок хода ИИ не бывает
     const desc={cpu:'Ты против 1–3 компьютеров',hot:'2–4 игрока по очереди',net:'Каждый на своём телефоне'};
     const ico={cpu:'⚔',hot:'⛨',net:'⚑'};
     let sub=startSub||'';   // '' — главный экран, 'play' — куда идти, 'arena' — правила арены, 'party' — тип партии
@@ -1737,12 +1768,29 @@ function mainMenu(startSub){
       try{const v=JSON.parse(localStorage.getItem('dragon-setup')||'null');if(v&&RULES_SET[v.rules]&&v.rules!=='descent')arenaRules=v.rules;}catch(e){}
       if(!arenaRules||!RULES_SET[arenaRules]||arenaRules==='descent')arenaRules='free';
     }
+    // телефон вертикально: название, слоган и заголовок подменю — стопкой над аркой; подгоняем масштаб под высоту зоны пламени над аркой
+    const fitSub=()=>{
+      const mm=el.querySelector('.mmin');if(!mm)return;
+      const clear=()=>{el.classList.remove('mmnosl','mmnosd');['--mmk','--yt','--ys','--yh'].forEach(v=>el.style.removeProperty(v));};
+      const ph=matchMedia('(orientation:portrait) and (max-width:600px)').matches;
+      if(!el.classList.contains('mmsub')||!ph||el.hidden){clear();return;}
+      const t=mm.querySelector('.mmtitle'),s=mm.querySelector('.mmslogan'),h=mm.querySelector('.mmhead');if(!t||!s||!h)return;
+      clear();
+      const tt=parseFloat(getComputedStyle(mm).getPropertyValue('--tt'))||104,top=mm.getBoundingClientRect().top,GAP=2,EDGE=8;
+      const lay=k=>{el.style.setProperty('--mmk',k);const ht=t.offsetHeight,hs=s.offsetHeight,hh=h.offsetHeight,hy=tt-GAP-hh,sy=el.classList.contains('mmnosl')?hy:hy-hs,ty=sy-ht;return {hy,sy,ty};};
+      let k=1,p=lay(1);
+      while(p.ty<EDGE-top&&k>.72){k=Math.max(.72,+(k-.05).toFixed(2));p=lay(k);}
+      if(p.ty<EDGE-top){el.classList.add('mmnosd');p=lay(k);}   // всё равно тесно: сначала прячем описание правил,
+      if(p.ty<EDGE-top){el.classList.add('mmnosl');p=lay(k);}   // затем слоган
+      el.style.setProperty('--yh',p.hy+'px');el.style.setProperty('--ys',p.sy+'px');el.style.setProperty('--yt',p.ty+'px');
+      requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));   // огонь меню перерисует затемнение под текстом
+    };
     const paint=()=>{
       const fresh=!tutDone();   // новичок: обучение — первой и главной кнопкой
       const cs=campStars(),cTot=CAMP_ACT.length*3,camp=campLoad();
       const ruleBtn=([k,x])=>`<button type="button" class="${k===arenaRules?'primary':''}" data-m="rule" data-rules="${k}"><span><b>${x.t}</b><small>${x.d}</small></span></button>`;
       const partyRule=RULES_SET[arenaRules]||RULES_SET.free;
-      el.classList.toggle('mmsub',sub!=='');   // в подменю название игры и слоган убраны — на их месте заголовок подменю
+      el.classList.toggle('mmsub',sub!=='');   // подменю: название игры и слоган — над аркой, ниже них заголовок подменю
       el.querySelector('.mmbtns').innerHTML=sub==='arena'?
         `<div class="mmhead"><b>Арена дракона</b><small>Выбери правила партии</small></div>`+
         Object.entries(RULES_SET).filter(([k])=>k!=='descent').map(ruleBtn).join('')+
@@ -1767,6 +1815,7 @@ function mainMenu(startSub){
       el.querySelector('.mmquit').hidden=!top;
       el.querySelector('.mmpriv').hidden=!top;
       el.querySelector('.mmvk').hidden=!top||!!window.YA;   // в Яндекс Играх внешние ссылки запрещены правилами каталога
+      window.__fitSub=fitSub;fitSub();requestAnimationFrame(fitSub);setTimeout(fitSub,350);
     };
     paint();
     el.hidden=false;$('rollpop').hidden=true;
@@ -5249,7 +5298,7 @@ function size(){
   W=zoom?Math.max(fit,Math.round(zc*N*(zoom===2?1.5:1))):fit;
   // плотность пикселей: не больше 2 и не больше ~2000 px по стороне — иначе на телефоне холст огромный
   const dpr=introOn?Math.max(1,Math.min(6,2600/W)):Math.max(1,Math.min(window.devicePixelRatio||1,2,(zoom===2?1900:1500)/W));   // при облёте поле рисуется крупнее — приближение остаётся чётким
-  const zb=$('bZoom'),big=zoom===2||(zoom&&fit>=Math.round(zc*N*1.5));zb.classList.toggle('big',!!big);zb.title=zb.ariaLabel=big?'Показать всё поле':'Крупнее';
+  const zb=$('bZoom'),big=zoom===2||zoom===true;zb.classList.toggle('big',!!big);zb.title=zb.ariaLabel=(big?'Отдалить':zoom===1?'Показать всё подземелье':'Приблизить к герою');
   $('bZoom').disabled=false;
   // размер не поменялся (всплыло окно, спряталась полоска сна дракона) — холсты не пересоздаём: это самая дорогая операция
   const key=W+'|'+dpr+'|'+N;if(key===size.key){darkSig='';boardDirty=true;boardFull=true;fxRects=[[0,0,W,W]];return;}size.key=key;
@@ -6288,8 +6337,9 @@ function render(){
   if(CS_IDX!=null&&$('charsheet')&&!$('charsheet').hidden)paintCharSheet();
   coachCheck();
   document.body.classList.toggle('cpu-turn',lockedTurn());
+  document.body.classList.toggle('ai-turn',isCpuTurn());   // t114: ход компьютера — серые зелье/рюкзак и серые рамки окон; чужой ход живого игрока по сети серым не красим
   invWatch();turnToast();
-  {const h=invHero()||p,bs=$('bScroll');bs.disabled=!h||!!introOn;bs.classList.toggle('newitem',!!(h&&INVNEW.flag[S.players.indexOf(h)]));}
+  {const h=invHero()||p,bs=$('bScroll');bs.disabled=!h||!!introOn||isCpuTurn();bs.classList.toggle('newitem',!!(h&&INVNEW.flag[S.players.indexOf(h)]));}
   bp.disabled=busy||rolling||!isLocal(p)||!alive(p)||!p.potions||p.hp>=maxHP(p)||!['roll','move','exit'].includes(S.phase);
 }
 $('bPotion').onclick=()=>act('potion');
@@ -6297,7 +6347,7 @@ $('csClose').onclick=()=>closeCharSheet();
 $('charsheet').addEventListener('click',e=>{if(e.target===$('charsheet'))closeCharSheet();});
 $('csheet').addEventListener('click',e=>e.stopPropagation());
 $('mgoal').onclick=()=>{if(S&&S.mission&&!S.over&&$('modal').hidden)missionInfo();};
-$('bScroll').onclick=()=>{if(!S||introOn)return;openInventory();};
+$('bScroll').onclick=()=>{if(!S||introOn||isCpuTurn())return;openInventory();};
 $('csbody').addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('.csact');if(!b||b.disabled)return;
   invDo(b.dataset.kind,b.dataset.id);
@@ -6357,9 +6407,10 @@ $('movedie').onclick=()=>{if(S&&!lockedTurn())act('roll');};
 $('rpSkip').onclick=()=>{if(S&&coopOn()&&S.phase==='move'){act('dend');return;}askSkip();};
 $('rpHide').onclick=()=>askHide();
 $('rpCloak').onclick=()=>act('cloak');$('rpGhost').onclick=()=>act('ghost');
-// кнопка масштаба по кругу: всё поле → крупно → ещё крупнее (×1,5) → снова всё поле
-$('bZoom').onclick=()=>{if(introOn)return;const bw=box.clientWidth,bh=box.clientHeight,fit=Math.floor(Math.min(bw,bh)/N)*N,zc=Math.max(28,Math.floor(Math.min(bw,bh)/21)*3);
-  zoom=!zoom?1:zoom===2||fit>=Math.round(zc*N*1.5)?0:2;size();follow();};
+// кнопка-лупа по кругу, три фиксированных вида: 1 — крупно на герое, 2 — дальше, 3 — всё подземелье (и снова 1).
+// Ручной зум (щипок/колесо) при нажатии сбрасывается: camPreset() в three3d.js возвращает камеру в штатный вид.
+$('bZoom').onclick=()=>{if(introOn)return;const cur=!zoom?0:zoom===1?1:2;zoom=cur===2?1:cur===1?0:2;
+  if(window.camPreset)camPreset(zoom);size();follow();};
 
 const RULES=`<ul>
 <li>Играют от 2 до 4 героев: с юга, запада, севера и востока, ходы по кругу. Режимы: против компьютера (1–3 соперника-ИИ), на одном устройстве по очереди и по сети — у каждого свой телефон, вход в комнату по коду из 4 цифр. Карта бывает малая (21×21), средняя (31×31) и большая (41×41).</li>
@@ -6462,7 +6513,7 @@ setTimeout(()=>{if(document.getElementById('ld3d')&&window.__3d&&__3d.loader){tr
 </script>
 <script src="lib/three.min.js"></script>
 <script src="assets.js?v=models1"></script>
-<script src="three3d.js?v=t112"></script>
+<script src="three3d.js?v=t114"></script>
 <script src="die3d.js?v=bottom1"></script>
 <script>
 /* ===== fx3: отдельный экран выбора героя =====
@@ -6962,10 +7013,10 @@ function layout(){
   arch=[ax*sc,ay*sc,aw*sc,ah*sc];
   // кончики должны успеть раствориться до верхнего края экрана
   hEff=Math.max(.16,Math.min(MMFIRE.height,Math.max(0,ay)/ah*1.25+.05));
-  const hero=menu.classList.contains('mmhero'),ti=menu.querySelector(hero?'.mmhname':menu.classList.contains('mmsub')?'.mmhead':'.mmtitle'),tr=ti&&ti.getBoundingClientRect();
-  // приглушаем только если название вынесено над аркой (телефон вертикально)
-  if(tr&&tr.width&&tr.bottom<ay+ah*.12){const sl=hero||menu.classList.contains('mmsub')?null:menu.querySelector('.mmslogan'),sr=sl&&sl.getBoundingClientRect();
-    const bottom=sr&&sr.height?Math.max(tr.bottom,sr.bottom):tr.bottom;
+  const hero=menu.classList.contains('mmhero'),sub=menu.classList.contains('mmsub'),ti=menu.querySelector(hero?'.mmhname':'.mmtitle'),tr=ti&&ti.getBoundingClientRect();
+  // приглушаем только если название вынесено над аркой; в подменю телефона над аркой стоят и заголовок подменю
+  if(tr&&tr.width&&tr.bottom<ay+ah*.12){const sl=hero?null:menu.querySelector('.mmslogan'),sr=sl&&sl.getBoundingClientRect(),hd=sub?menu.querySelector('.mmhead'):null,hr=hd&&hd.getBoundingClientRect();
+    let bottom=sr&&sr.height?Math.max(tr.bottom,sr.bottom):tr.bottom;if(hr&&hr.height&&hr.top<ay+ah*.05)bottom=Math.max(bottom,hr.bottom);
     dim=[(tr.left+tr.right)/2*sc,(tr.top+bottom)/2*sc,(tr.width*.42+24)*sc,((bottom-tr.top)/2+16)*sc];}
   else dim=[0,0,0,0];
   if(mode==='2d')draw2d();

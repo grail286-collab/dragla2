@@ -985,7 +985,7 @@ function fireFx(now,dt,aw){
 // --- фишки героев: подставка в цвет игрока, портрет, факел в руке
 const tokens=new Map();
 // для автотестов: сколько фишек героев сейчас на сцене
-window.dbg3d={arches:()=>B?B.archG.size:-1,dice:()=>dice3d.slots(),heroes:()=>[...tokens.values()].filter(T=>SC.children.includes(T.g)).length,tokens:()=>tokens.size,groups:()=>[...tokens.values()].map(T=>T.g),inScene:g=>SC.children.includes(g)};
+window.dbg3d={cam:()=>({dist,distMul,min:CAM_MIN,max:camMax(),whole:wholeDist(),tgt:[tgt.x,tgt.z],az:tAz,el:tEl,pos:cam.position.toArray(),d:Math.hypot(cam.position.x-tgt.x,cam.position.y,cam.position.z-tgt.z)}),arches:()=>B?B.archG.size:-1,dice:()=>dice3d.slots(),heroes:()=>[...tokens.values()].filter(T=>SC.children.includes(T.g)).length,tokens:()=>tokens.size,groups:()=>[...tokens.values()].map(T=>T.g),inScene:g=>SC.children.includes(g)};
 function heroToken(p){
   const g=new THREE.Group(),colr=new THREE.Color(pcol(p));
   const base=new THREE.Mesh(new THREE.CylinderGeometry(.28,.32,.09,24),new THREE.MeshStandardMaterial({color:0x1b1f2e,metalness:.6,roughness:.4}));base.position.y=.05;base.castShadow=true;g.add(base);
@@ -1049,7 +1049,21 @@ let az=.55,el=.95,dist=9,tgt=new THREE.Vector3(),userUntil=0,focusI=-1,focusUnti
 let tAz=az,tEl=el,distMul=1;
 // обзор: всё поле целиком помещается по ширине холста
 const fitDist=()=>{const h=Math.tan(cam.fov*Math.PI/360),w=h*cam.aspect;return (N*.72)/Math.min(w,h)+N*.15;};
-const zoomDist=()=>zoom===0||zoom===false?fitDist():zoom===1?12:7.5;
+// t114: «всё подземелье»: расстояние, при котором ВСЕ углы поля (с запасом по высоте стен) попадают в кадр при угле обзора (az 0, el 1.2).
+// Считается по границам поля и пропорциям холста (телефон вертикально/боком, десктоп), поэтому подходит всем экранам.
+let wdKey='',wdVal=0;
+const wholeDist=()=>{const key=cam.aspect.toFixed(3)+'|'+cam.fov+'|'+N+'|'+C;if(key===wdKey&&wdVal)return wdVal;
+  const lo=-C-.5,hi=N-1-C+.5,tc=new THREE.PerspectiveCamera(cam.fov,cam.aspect,.1,500),el0=1.2,v=new THREE.Vector3();
+  const pts=[[lo,0,lo],[hi,0,lo],[lo,.9,lo],[hi,.9,lo],[lo,0,hi],[hi,0,hi],[lo,.9,hi],[hi,.9,hi]];
+  const fits=d=>{tc.position.set(0,Math.sin(el0)*d,Math.cos(el0)*d);tc.lookAt(0,0,0);tc.updateMatrixWorld(true);tc.updateProjectionMatrix();
+    return pts.every(p=>{v.set(p[0],p[1],p[2]).project(tc);return Math.abs(v.x)<=.95&&Math.abs(v.y)<=.95&&v.z<1;});};
+  let a=2,b=400;for(let i=0;i<32;i++){const m=(a+b)/2;if(fits(m))b=m;else a=m;}
+  wdKey=key;wdVal=b;return b;};
+// пределы расстояния камеры: ближе — 3,4; дальше — «всё подземелье» + небольшой запас. Щипок, колесо и кнопка масштаба не выводят камеру за них.
+const CAM_MIN=3.4,CAM_MARGIN=1.08;
+const camMax=()=>wholeDist()*CAM_MARGIN;
+const zoomDist=()=>zoom===0||zoom===false?wholeDist():zoom===1?12:7.5;
+const clampMul=m=>{const base=zoomDist(),lo=CAM_MIN/base,hi=Math.max(lo,camMax()/base);return Math.min(hi,Math.max(lo,isFinite(m)?m:1));};
 let ovw=false;
 const ptr=new Map();let pinch0=0,dm0=1,moved=0,downAt=0;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY});moved=0;downAt=performance.now();
@@ -1058,7 +1072,7 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
   const dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);
   if(ptr.size===1&&moved>8){tAz-=dx*.006;tEl=Math.min(1.45,Math.max(.35,tEl+dy*.005));userUntil=performance.now()+6000;}
   p.x=e.clientX;p.y=e.clientY;
-  if(ptr.size===2){const [a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);distMul=Math.min(2.6,Math.max(.45,dm0*pinch0/d));moved=99;}});
+  if(ptr.size===2){const [a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);distMul=clampMul(dm0*pinch0/Math.max(1,d));moved=99;}});
 const up=e=>{const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);
   if(p&&moved<10&&performance.now()-downAt<600)tap(e.clientX,e.clientY);};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
@@ -1066,7 +1080,12 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>ptr.d
 let activeUntil=0;const wake3d=()=>{activeUntil=performance.now()+600;};
 ['pointerdown','pointermove','pointerup','wheel'].forEach(ev=>cv.addEventListener(ev,wake3d,{passive:true}));
 addEventListener('keydown',wake3d);
-cv.addEventListener('wheel',e=>{e.preventDefault();distMul=Math.min(2.6,Math.max(.45,distMul*(1+Math.sign(e.deltaY)*.1)));},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();distMul=clampMul(distMul*(1+Math.sign(e.deltaY)*.1));},{passive:false});
+// t114: кнопка-лупа: три ФИКСИРОВАННЫХ вида (крупно на герое → дальше → всё подземелье); ручной зум, поворот и наклон сбрасываются
+window.camPreset=function(z){const whole=z===0||z===false;
+  distMul=1;tAz=whole?0:.55;tEl=whole?1.2:.95;userUntil=0;
+  if(peekBack){peekBack.distMul=1;peekBack.tAz=tAz;peekBack.tEl=tEl;}   // «подглядывание» не вернёт старый ручной зум
+  activeUntil=performance.now()+800;};
 // пилюля героя — камера к нему
 // ms — сколько держать героя в кадре; потом камера возвращается к прежнему виду (поворот, наклон, приближение)
 let peekBack=null,focusXZ=null;
@@ -1257,7 +1276,8 @@ function frame(){
   // как в 2D: в обзоре тьма мягче, вблизи — гуще, и свет факелов виден ярче
   hemi.intensity+=((ov?.8:.42)-hemi.intensity)*.08;
   az+=(tAz-az)*.1;el+=(tEl-el)*.1;
-  const want=(peeking&&(zoom===0||zoom===false)?12:zoomDist())*distMul;dist+=(want-dist)*Math.min(1,dt*4);
+  distMul=clampMul(distMul);   // t114: что бы ни накопилось (щипок, колесо, возврат после «подглядывания») — камера не уйдёт за пределы
+  const want=Math.min(camMax(),Math.max(CAM_MIN,(peeking&&(zoom===0||zoom===false)?12:zoomDist())*distMul));dist+=(want-dist)*Math.min(1,dt*4);
   cam.position.set(tgt.x+Math.sin(az)*Math.cos(el)*dist,Math.sin(el)*dist,tgt.z+Math.cos(az)*Math.cos(el)*dist);cam.lookAt(tgt.x,0,tgt.z);
   moon.position.set(tgt.x-8,14,tgt.z+6);moon.target.position.set(tgt.x,0,tgt.z);
   // камера сдвинулась (пан/зум/вращение/следование) — полный FPS; фигурки «лицом к игроку» поворачиваются — тень пересчитаем один раз, когда камера остановится
