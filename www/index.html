@@ -300,6 +300,7 @@ button.sleep{color:var(--sleep);border-color:var(--sleep)}
 @keyframes spin{from{transform:rotate(-260deg) scale(.5)}to{transform:none}}
 .dc{font-size:15px;color:var(--muted)}
 .dc b{color:var(--ink);font-size:17px}
+.dc .abh{display:block;margin-top:5px;font-size:12px;line-height:1.3;color:var(--gold)}
 .mbtns{display:flex;flex-direction:column;gap:8px}
 .mtext.pre{white-space:pre-line}
 .nms{display:flex;flex-direction:column;gap:8px}
@@ -312,7 +313,7 @@ button.sleep{color:var(--sleep);border-color:var(--sleep)}
 #mbtns button.auto{pointer-events:none;filter:grayscale(1) brightness(.75)}
 #mbtns button.auto.pick{filter:grayscale(1) brightness(.95)}
 body.cpu-turn .bottom button,body.cpu-turn .bottom .hex{filter:grayscale(1) brightness(.7);cursor:default}
-body.cpu-turn .bottom #bZoom,body.cpu-turn .bottom #bScroll{cursor:pointer;filter:none}
+body.cpu-turn .bottom #bZoom,body.cpu-turn .bottom #bScroll,body.cpu-turn .bottom #bMenu{cursor:pointer;filter:none}
 body.cpu-turn .rollcard{cursor:default}
 #mbtns button.auto:not(.pick){opacity:.45}
 #mbtns button.pick{outline:2px solid var(--glow);outline-offset:2px}
@@ -733,9 +734,12 @@ body.cpu-turn .rollcard{cursor:default}
 .tt.open{background:url(img/tile-stone.png) center/cover,var(--tile);image-rendering:pixelated}
 .tt.open::before{content:"";position:absolute;inset:0;background:rgba(7,16,36,.25)}
 .tt.fog{background:repeating-linear-gradient(45deg,#0c1a36 0 6px,#0a1630 6px 12px)}
-.tt.go{cursor:pointer;box-shadow:inset 0 0 0 3px var(--gold);animation:tgo 1.2s ease-in-out infinite}
-.tt.bk{cursor:pointer;box-shadow:inset 0 0 0 3px var(--sleep)}
-@keyframes tgo{50%{box-shadow:inset 0 0 0 3px var(--gold),0 0 14px rgba(236,198,106,.8)}}
+/* t133: куда можно шагнуть — круглая рамка (как метки хода на поле), а не квадратная */
+.tt.go,.tt.bk{cursor:pointer}
+.tt.go::after,.tt.bk::after{content:"";position:absolute;inset:9%;border-radius:50%;pointer-events:none;z-index:1}
+.tt.go::after{box-shadow:inset 0 0 0 3px var(--gold),0 0 6px rgba(236,198,106,.55);animation:tgo 1.2s ease-in-out infinite}
+.tt.bk::after{box-shadow:inset 0 0 0 3px var(--sleep)}
+@keyframes tgo{50%{box-shadow:inset 0 0 0 3px var(--gold),0 0 14px rgba(236,198,106,.9),inset 0 0 10px rgba(236,198,106,.5)}}
 .tt b{position:absolute;color:var(--gold);font-size:13px;line-height:1;text-shadow:0 1px 2px #000;z-index:1}
 .tt b.U{top:2px;left:50%;transform:translateX(-50%)}.tt b.D{bottom:2px;left:50%;transform:translateX(-50%)}
 .tt b.L{left:3px;top:50%;transform:translateY(-50%)}.tt b.R{right:3px;top:50%;transform:translateY(-50%)}
@@ -758,7 +762,8 @@ body.cpu-turn .rollcard{cursor:default}
 .tcheck .die{cursor:pointer}
 .tvisc{flex-direction:column;gap:8px;width:100%}
 .tcards figure{min-width:0}
-.tmodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.tmodes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+@media (max-width:560px){.tmodes{grid-template-columns:repeat(2,minmax(0,1fr))}.tmodes img{height:clamp(64px,10vh,96px)!important}}
 .tmodes div{position:relative;border:1px solid var(--frame);border-radius:4px;overflow:hidden;background:var(--panel-lo)}
 .tmodes img{width:100%;height:clamp(84px,14vh,130px);object-fit:cover;display:block;image-rendering:pixelated}
 .tmodes p{margin:0;padding:5px 6px 7px;font-size:12px;color:var(--muted);overflow-wrap:anywhere;hyphens:auto}
@@ -812,6 +817,26 @@ body:has(#modal:not([hidden])) .coach,body:has(#tutor:not([hidden])) .coach{disp
 .chatform input{flex:1;min-width:0;font-size:16px;padding:8px 10px;border-radius:8px}
 .chatform button{min-height:0;width:42px;height:40px;padding:0;flex:none}
 .chatcnt{font-size:11px;color:var(--muted);min-width:0}.chatcnt:empty{display:none}
+/* t133: кнопка чата под табличками героев, прицелы дальнего боя, табличка этажа */
+.chatfab.gchat{z-index:15;width:38px;height:38px;font-size:17px;top:auto}
+.chatfab.gchat.on{box-shadow:0 0 0 2px var(--frame-hi),0 0 14px -2px var(--glow)}
+.rpshoot{border-color:#ff7a5a}.rpshoot.on{background:linear-gradient(180deg,#5a1a14,#2a0a08);color:#ffd2c4}
+.aimlayer{position:fixed;inset:0;z-index:12;pointer-events:none}
+.aimt{position:fixed;width:58px;height:58px;margin:-29px 0 0 -29px;pointer-events:auto;cursor:crosshair;-webkit-tap-highlight-color:transparent}
+.aimt.boss{width:70px;height:70px;margin:-35px 0 0 -35px}
+.aimt i{position:absolute;inset:9px;border-radius:50%;border:3px solid #ff5a45;box-shadow:0 0 10px rgba(255,80,60,.95),inset 0 0 8px rgba(255,80,60,.6);animation:aimPulse 1s ease-in-out infinite;background:radial-gradient(circle,rgba(255,90,70,.9) 0 3px,transparent 4px)}
+.aimt i::before,.aimt i::after{content:"";position:absolute;background:#ff5a45;box-shadow:0 0 4px rgba(255,80,60,.9)}
+.aimt i::before{left:50%;top:-10px;bottom:-10px;width:3px;margin-left:-1.5px;-webkit-mask:linear-gradient(#000 0 30%,transparent 30% 70%,#000 70%);mask:linear-gradient(#000 0 30%,transparent 30% 70%,#000 70%)}
+.aimt i::after{top:50%;left:-10px;right:-10px;height:3px;margin-top:-1.5px;-webkit-mask:linear-gradient(90deg,#000 0 30%,transparent 30% 70%,#000 70%);mask:linear-gradient(90deg,#000 0 30%,transparent 30% 70%,#000 70%)}
+.aimt span{position:absolute;left:50%;bottom:100%;margin-bottom:-4px;transform:translateX(-50%);white-space:nowrap;font:700 11px var(--body);color:#ffd9cf;text-shadow:0 1px 2px #000,0 0 6px #000;pointer-events:none}
+@keyframes aimPulse{50%{transform:scale(.84)}}
+.floorcard{position:fixed;inset:0;z-index:19;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .45s ease-out;background:radial-gradient(ellipse at 50% 50%,rgba(2,6,18,.72),rgba(2,6,18,.25) 60%,transparent 80%)}
+.floorcard.on{opacity:1}.floorcard.out{opacity:0;transition:opacity 1s ease-in}
+.floorcard .fcin{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 34px 18px;border:2px solid var(--frame,#3f7fd6);border-radius:8px;background:linear-gradient(180deg,rgba(14,26,58,.96),rgba(6,12,30,.96));box-shadow:0 0 0 3px rgba(8,14,34,.9),0 0 30px -4px var(--glow,#3fa9ff),0 14px 40px rgba(0,0,0,.7);transform:scale(.92);transition:transform .6s cubic-bezier(.2,.9,.3,1.2)}
+.floorcard.on .fcin{transform:scale(1)}
+.floorcard small{font:800 12px var(--body);letter-spacing:.32em;text-transform:uppercase;color:var(--frame-hi,#8fd0ff)}
+.floorcard b{font:400 clamp(34px,8vw,54px)/1.05 var(--display);color:var(--gold);letter-spacing:.04em;text-shadow:0 2px 0 #000,0 0 18px rgba(236,198,106,.55)}
+.floorcard span{font-size:14px;color:var(--muted)}
 .chatpeek{position:fixed;z-index:26;right:10px;top:calc(env(safe-area-inset-top,0px) + 62px);max-width:min(300px,75vw);padding:7px 11px;border-radius:10px;background:rgba(6,14,32,.94);
   border:1px solid var(--gold);font-size:13px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.5);overflow-wrap:anywhere}.chatpeek b{color:var(--gold);margin-right:5px}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:30;max-width:92vw;padding:8px 14px;border-radius:6px;background:rgba(6,14,32,.94);border:1px solid var(--frame);color:var(--ink);font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none}
@@ -999,11 +1024,12 @@ html.adb #mainmenu{bottom:var(--adb)}
 #bScroll.newitem::after,.bbtn.hasdot::after{content:"";position:absolute;top:1px;right:1px;width:13px;height:13px;border-radius:50%;
   background:radial-gradient(circle at 35% 30%,#fff3c2,var(--gold) 55%,#b98a32);border:2px solid #0a1733;box-shadow:0 0 8px 2px rgba(255,214,110,.85)}
 .bbtn.hasdot::after{background:radial-gradient(circle at 35% 30%,#ffb0a0,var(--fire) 60%,#8c2a1c);box-shadow:0 0 8px 2px rgba(234,90,68,.8)}
+#bScroll.newitem:not(.hasdot)::after{content:none;display:none}   /* t133: у рюкзака жёлтого кружка нет — хватает свечения */
 @keyframes invNew{
   0%,100%{filter:drop-shadow(0 3px 4px rgba(0,0,0,.65)) drop-shadow(0 0 5px rgba(90,170,255,.85)) drop-shadow(0 0 9px rgba(236,198,106,.45))}
   50%{filter:drop-shadow(0 3px 4px rgba(0,0,0,.65)) drop-shadow(0 0 10px rgba(120,200,255,1)) drop-shadow(0 0 20px rgba(255,214,110,.95)) brightness(1.18)}}
 @media (prefers-reduced-motion:reduce){#bScroll.newitem{animation:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.65)) drop-shadow(0 0 9px rgba(120,200,255,1)) drop-shadow(0 0 16px rgba(255,214,110,.9)) brightness(1.12)}}
-body.cpu-turn .bottom .bbtn:not(#bZoom):not(#bScroll){filter:grayscale(1) brightness(.7);cursor:default}
+body.cpu-turn .bottom .bbtn:not(#bZoom):not(#bScroll):not(#bMenu){filter:grayscale(1) brightness(.7);cursor:default}
 body.cpu-turn .bottom #bScroll.newitem{filter:none}
 /* кубик: ни плашки, ни рамки — только красный 3D-кубик */
 .movedie,.movedie:hover:not(.ready):not(:disabled),.movedie.movedie:hover:not(:disabled):not(.xx){background:none;border:0;border-radius:50%;box-shadow:none;width:80px;height:80px;min-width:80px;min-height:80px}
@@ -1132,6 +1158,8 @@ body #ld3d .s{color:#93a6cc}
 @media (max-height:560px){#sheet>.sbody,#csheet.frame{padding-top:calc(var(--ds)*196px - var(--ft) + 6px)}}
 /* окно с картинкой: значок выезжает на край картинки, как раньше */
 .sheet.frame .mimg{margin-top:0}
+/* t133: при прокрутке длинного текста картинка окна стоит на месте, текст уезжает под неё */
+#sheet>.sbody>.mimg:not([hidden]){position:sticky;top:var(--mimg-top,0px);z-index:4;flex:none}
 /* лист персонажа: рамка и голова вылезают над окном — отступаем от карточек героев на их высоту (--cs-top) и ещё на вылет рамки */
 body.cs-open #charsheet{padding-top:calc(var(--cs-top,16px) + var(--ds)*74px + 4px)}
 /* подсказка-«коуч» и чат: та же каменная кромка без головы */
@@ -1206,6 +1234,7 @@ body.ai-turn .bottom #bScroll::after{display:none}
 body.ai-turn .sheet.frame{box-shadow:0 24px 60px -10px rgba(0,0,0,.8)}
 body.ai-turn .sheet.frame::after{filter:grayscale(1) brightness(.88)}
 body.ai-turn .sheet.frame::before{filter:grayscale(1) brightness(.9) drop-shadow(0 3px 4px rgba(0,0,0,.7))}
+body.ai-turn .sheet.frame.loc::after{filter:none}body.ai-turn .sheet.frame.loc::before{filter:drop-shadow(0 3px 4px rgba(0,0,0,.7))}   /* t133: меню в ход ИИ — обычная синяя рамка */
 /* ====================== t117u: название режима арены сверху золотом ====================== */
 #mainmenu.mmrt .mmslogan{display:none}
 #mainmenu.mmrt .mmtitle{color:#ffe08a;line-height:1.05;text-wrap:balance;
@@ -1298,6 +1327,7 @@ button:focus-visible,.pick:focus-visible{outline:none}
       <button type="button" class="rpskip rphunt" id="rpHide" hidden>Затаиться</button>
       <button type="button" class="rpskip rphunt" id="rpCloak" hidden>❖ Плащ</button>
       <button type="button" class="rpskip rphunt" id="rpGhost" hidden>≋ Сквозь стены</button>
+      <button type="button" class="rpskip rpshoot" id="rpShoot" hidden>➶ Дальний бой</button>
       <button type="button" class="rpskip" id="rpSkip" hidden>Пропустить ход</button>
     </div>
     <button type="button" class="movedie" id="movedie" aria-label="Кубик движения d4"><canvas id="mdCv" aria-hidden="true"></canvas><span class="d4" id="mdDie"><b id="mdVal">?</b><small>d4</small></span></button>
@@ -1345,6 +1375,9 @@ button:focus-visible,.pick:focus-visible{outline:none}
   <div class="cr"><button type="button" class="primary" id="coachOk">Понятно</button><button type="button" class="off" id="coachOff">Выключить подсказки</button></div></div></div>
 <div class="toast" id="toast" hidden></div>
 <button type="button" class="chatfab" id="chatFab" hidden aria-label="Чат комнаты"><span aria-hidden="true">💬</span><b class="n" id="nChatFab"></b></button>
+<button type="button" class="chatfab gchat" id="gChat" hidden aria-label="Чат партии"><span aria-hidden="true">💬</span><b class="n" id="nGChat"></b></button>
+<div class="aimlayer" id="aimLayer" hidden></div>
+<div class="floorcard" id="floorcard" hidden></div>
 <div class="chatpeek" id="chatPeek" hidden role="status"></div>
 <div class="chat" id="chat" hidden role="dialog" aria-label="Чат">
   <div class="chathead"><b>Чат</b><small id="chatSub"></small><button type="button" class="chatx" id="chatX" aria-label="Закрыть чат">✕</button></div>
@@ -1825,7 +1858,8 @@ const HERO_CLASSES=[
   {id:'warrior',cls:'Воин',st:{str:2,dex:1,int:-1,spi:0},ab:'second',an:'Второй удар',ai:'⚔',kind:'prompt',
     ad:'Перебросить проваленную проверку Силы: бой или встреча'},
   {id:'orc',cls:'Берсерк',st:{str:2,dex:-1,int:0,spi:1},ab:'rage',an:'Ярость',ai:'✊',kind:'prompt',
-    ad:'+3 к одной проверке Силы — объявить до броска'}];
+    ad:'+3 к одной проверке Силы (бой, встреча героев) — объявить до броска'}];
+const ABIL_STAT={surestep:'dex',second:'str',rage:'str',frost:'spi'};   // t131: на какой характеристике предлагается способность в окне проверки
 window.HERO_CLASSES=HERO_CLASSES;window.HERO_STATS=STATS;
 const clsOf=p=>p&&p.portrait!=null?HERO_CLASSES[p.portrait]||null:null;
 const statV=(p,k)=>{const c=clsOf(p);return c&&k?c.st[k]||0:0;};
@@ -2120,8 +2154,8 @@ const TUT=[
         for(let i=0;i<v;i++){const f=document.createElement('i');f.textContent=i+1;f.style.animationDelay=i*90+'ms';s.appendChild(f);}
         el.querySelector('.thint').textContent=`Выпало ${v} — герой сделает ${v} ${plural(v,'шаг','шага','шагов')}.`;busy=false;};}},
   {k:'Плитки',t:'Стрелки — это выходы',
-    v:`<div class="tvisc tvis"><div class="tgrid" id="tGrid"></div><div class="tlegend"><span><b>▢</b> золотая рамка — можно шагнуть</span><span style="color:var(--fire)">✕ нет хода</span><span style="color:var(--sleep)">↩ назад</span></div></div>`,
-    p:`<ul><li>Клетки в <b>золотой рамке</b> — куда можно шагнуть. Нажми на любую из них.</li><li>Стрелки на плитке — её выходы. В открытую плитку войти можно, только если у неё есть выход в твою сторону.</li><li>Новые плитки открываются, когда на них вступаешь, — там находки, монстры и ловушки.</li></ul>`,
+    v:`<div class="tvisc tvis"><div class="tgrid" id="tGrid"></div><div class="tlegend"><span><b>◯</b> золотой круг — можно шагнуть</span><span style="color:var(--fire)">✕ нет хода</span><span style="color:var(--sleep)">↩ назад</span></div></div>`,
+    p:`<ul><li>Клетки в <b>золотом круге</b> — куда можно шагнуть. Нажми на любую из них.</li><li>Стрелки на плитке — её выходы. В открытую плитку войти можно, только если у неё есть выход в твою сторону.</li><li>Новые плитки открываются, когда на них вступаешь, — там находки, монстры и ловушки.</li></ul>`,
     init:el=>{
       // 3×3: сверху открытая плитка с выходом вниз, справа неизведанная, слева плитка без выхода вправо, снизу свой след
       const G=el.querySelector('#tGrid'),A={U:'▲',D:'▼',L:'◀',R:'▶'};
@@ -2155,9 +2189,9 @@ const TUT=[
   {k:'Обратный путь',t:'Выберись с добычей',
     v:`<div class="tvisc tvis"><div class="tduo"><img src="img/item-treasure.jpg" alt=""><img src="img/duel.jpg" alt=""></div></div>`,
     p:`<ul><li>Путь к логову рассыпается — назад придётся искать новую дорогу.</li><li>Погибший оставляет мешок с золотом. Подберёшь — разбогатеешь, но проклятие дракона может поднять павшего зомби.</li><li>Дойди до <b>любой клетки на краю</b> подземелья — и ты спасён вместе с золотом.</li><li>Встал на клетку соперника — схватка d20 против d20: победитель забирает <b>четверть</b> его мешка.</li></ul>`},
-  {k:'Правила партии',t:'Три режима',
-    v:`<div class="tmodes"><div><img src="img/dragon-sleep.jpg" alt=""><p><b>Свободное исследо&shy;вание</b>Без спешки</p></div><div><img src="img/dragon-awake.jpg" alt=""><div class="wk"><i></i></div><p><b>Пробуждение дракона</b>Гонка со временем</p></div><div><img src="img/hunter-eye.jpg" alt=""><p><b>Охотники</b>Твари идут по следу</p></div></div>`,
-    p:`<p><b>Свободное исследование</b> — ходи сколько угодно.</p><p><b>Пробуждение дракона</b> — шкала сна растёт каждый раунд. На ¾ подземелье трясёт: обвалы, провалы, лава. На 100% дракон просыпается и пламя ползёт от логова — беги к краю! Первый выбравшийся получает +25% добычи.</p><p><b>Охотники</b> — с 4-го раунда твари бездны охотятся на самого богатого и самого раненого. Затаись или найди плащ-невидимку!</p>`},
+  {k:'Правила партии',t:'Четыре режима',
+    v:`<div class="tmodes"><div><img src="img/dragon-sleep.jpg" alt=""><p><b>Свободное исследо&shy;вание</b>Без спешки</p></div><div><img src="img/dragon-awake.jpg" alt=""><div class="wk"><i></i></div><p><b>Пробуждение дракона</b>Гонка со временем</p></div><div><img src="img/hunter-eye.jpg" alt=""><p><b>Охотники</b>Твари идут по следу</p></div><div><img src="img/mon-minotaur.jpg" alt=""><p><b>Охота на монстров</b>Трофеи за победы</p></div></div>`,
+    p:`<p><b>Свободное исследование</b> — ходи сколько угодно.</p><p><b>Пробуждение дракона</b> — шкала сна растёт каждый раунд. На ¾ подземелье трясёт: обвалы, провалы, лава. На 100% дракон просыпается и пламя ползёт от логова — беги к краю! Первый выбравшийся получает +25% добычи.</p><p><b>Охотники</b> — с 4-го раунда твари бездны охотятся на самого богатого и самого раненого. Затаись или найди плащ-невидимку!</p><p><b>Охота на монстров</b> — плитки за выходами открываются заранее, монстров и вещи видно издалека. За каждую победу — трофей: когда выберешься, гильдия купит трофеи по 20 золотых за очко.</p>`},
   {k:'Готово',t:'Ты готов к экспедиции',
     v:`<img src="img/logo.png" alt="" style="width:clamp(110px,18vh,170px);border-radius:22%;box-shadow:0 0 0 2px var(--gold),0 0 0 5px var(--panel-lo),0 0 40px rgba(236,198,106,.35)">`,
     p:`<p>В первых партиях тебе помогут <b>подсказки</b> — они появятся в нужный момент. Выключить и включить их можно в меню ☰.</p><p>Начни с тренировочной партии: малая карта, один соперник-компьютер, без спешки.</p>`,end:true}
@@ -2173,7 +2207,7 @@ function tutorial(ctx){
       const s=TUT[i];
       $('tStep').textContent=`Шаг ${i+1} из ${TUT.length}`;$('tBar').style.width=(i+1)/TUT.length*100+'%';
       $('tSlide').className='tslide'+(dir<0?' back':'');void $('tSlide').offsetWidth;
-      const hint={1:'Нажми на кубик',2:'Нажми на клетку в рамке',4:'Нажми на d20'}[i]||'';
+      const hint={1:'Нажми на кубик',2:'Нажми на клетку в круге',4:'Нажми на d20'}[i]||'';
       $('tSlide').innerHTML=`<div class="tvis">${s.v}</div><div class="tkick">${s.k}</div><h2 class="ttitle">${s.t}</h2><div class="ttext">${s.p}</div>${hint?`<div class="thint">${hint}</div>`:''}`;
       // последний урок: вместо «Дальше» — что делать после обучения
       $('tNav').hidden=!!s.end;$('tEnd').hidden=!s.end;
@@ -2718,7 +2752,7 @@ function introCamera(){
     requestAnimationFrame(step);
   });
 }
-function addLog(t){S.log.unshift(t);if(S.log.length>60)S.log.pop();}
+function addLog(t){S.log.unshift(t);if(S.log.length>60)S.log.pop();try{if(CHAT.open&&CHAT.logMode)chatPaint();}catch(e){}}
 
 /* ---------- всплывающие окна ---------- */
 let modalPrimary=null;
@@ -2726,14 +2760,17 @@ let modalPrimary=null;
 // с номером seq; нажимает только хозяин окна (owner), остальные получают его выбор по сети.
 // Окна меню, правил и журнала — «местные» (o.local): их видит только этот телефон.
 let MODAL=null,modalSeq=0;
+// t133: меню, открытое в ход компьютера (одиночная игра), ставит ход ИИ на паузу: игровые окна ждут, пока меню закроют
+let MENU_HOLD=false;
 function modal(o){
+  if(MENU_HOLD&&!o.local&&S&&!S.online)return new Promise(res=>{const t=setInterval(()=>{if(!MENU_HOLD){clearInterval(t);modal(o).then(res);}},150);});
   return new Promise(res=>{
     if(typeof closeCharSheet==='function')closeCharSheet();
     const sync=!!(S&&S.online&&!o.local);
     if(sync&&MODAL&&MODAL.local)MODAL.close();          // игровое окно вытесняет открытое меню
     if(S)render();
     const m=$('modal'),sheet=$('sheet');
-    sheet.style.setProperty('--tone',o.tone?css('--'+o.tone):css('--line'));sheet.dataset.tone=o.tone||'';
+    sheet.style.setProperty('--tone',o.tone?css('--'+o.tone):css('--line'));sheet.dataset.tone=o.tone||'';sheet.classList.toggle('loc',!!o.local);
     const im=$('mimg');im.classList.toggle('tall',!!o.imgTall);if(o.img){im.src=o.img;im.alt=o.title||'';im.hidden=false;}else{im.hidden=true;im.removeAttribute('src');}
     $('micon').textContent=o.icon||'';
     if(o.iconImg){$('micon').innerHTML=`<img alt="" src="${o.iconImg}">`;}
@@ -2786,10 +2823,17 @@ function modal(o){
       let cpuWant='roll',rerolled=false;o.cpuPick=()=>cpuWant;   // выбор компьютера в окне броска
       const chance=b=>Math.max(0,Math.min(1,(21-(dc-b))/20));
       const bLine=(b,t)=>b?`<br>${b>0?'Бонус +':'Штраф −'}${Math.abs(b)} (${t})`:'';
+      // t131: почему способности нет в этом окне: не та характеристика, уже потрачена, заговор на неудачу
+      const hintLine=post=>{
+        const need=cl&&ABIL_STAT[cl.ab];if(!need||!sk||!STATS[sk])return '';
+        if(sk!==need)return post?'':`«${cl.an}» — только на проверках: ${STATS[need].n} (сейчас: ${STATS[sk].n})`;
+        if(!abilOk(pl))return `«${cl.an}» уже использована ${coopOn()?'на этом этаже':'в этой партии'}`;
+        if(forced)return `«${cl.an}» не действует: заговор на неудачу`;
+        return '';};
       roll.hidden=false;$('die').textContent='d20';$('die').classList.add('idle');
-      $('dc').innerHTML=forced?`Нужно <b>${dc}</b> или больше<br><span class="f">Заговор на неудачу: выпадет 1</span>`:`Нужно <b>${dc}</b> или больше${bLine(bonus,bonusText)}`;
-      const finish=(r,win)=>{   // итог: последствия считает вызывающий код (один раз)
-        let t=outcome(r,win);
+      {const h=hintLine(false);$('dc').innerHTML=(forced?`Нужно <b>${dc}</b> или больше<br><span class="f">Заговор на неудачу: выпадет 1</span>`:`Нужно <b>${dc}</b> или больше${bLine(bonus,bonusText)}`)+(h?`<span class="abh">${h}</span>`:'');}
+      const finish=(r,win,tot)=>{   // итог: последствия считает вызывающий код (один раз); tot — итоговый бросок со всеми бонусами, ярость и характеристика входят
+        let t=outcome(r,win,tot);
         if(pl&&pl.aegisHit){t=String(t).replace(/щит принял удар и раскололся/g,'плащ-щит принял удар').replace(/(в|на) щит — (щит|он) раскололся/g,'$1 плащ-щит');pl.aegisHit=false;}
         if(pl)pl.aegisNow=0;
         $('mtext').textContent=t;render();cpuWant=null;
@@ -2813,9 +2857,9 @@ function modal(o){
         },550);
       };
       const afterThrow=(r,tot,b,t)=>{
-        if(tot>=dc){finish(r,true);return;}
+        if(tot>=dc){finish(r,true,tot);return;}
         const rr=!forced&&!rerolled&&cl&&abilOk(pl)&&((cl.ab==='surestep'&&sk==='dex')||(cl.ab==='second'&&sk==='str'));
-        if(!rr){afterFail(r);return;}
+        if(!rr){if(!rerolled&&cl&&(cl.ab==='surestep'||cl.ab==='second')){const h=hintLine(true);if(h)$('dc').innerHTML+=`<span class="abh">${h}</span>`;}afterFail(r);return;}
         cpuWant='rr';
         setBtns([{label:`${cl.an}: перебросить`,cls:'primary',value:'rr',onClick:()=>{rerolled=true;abilUse(pl);addLog(`${pl.name}: «${cl.an}» — переброс.`);throwDie(b,t,afterThrow);}},
           {label:'Принять провал',value:'no',onClick:()=>afterFail(r)}]);
@@ -2830,7 +2874,7 @@ function modal(o){
           pre.push({label:'Иней: автоуспех',value:'frost',onClick:el=>{if(el.__rolled)return;el.__rolled=true;abilUse(pl);addLog(`${pl.name}: «Иней» — проверка Духа пройдена без броска.`);
             sfx('success');const die=$('die');die.classList.remove('spin','idle');die.textContent='❄';
             $('dc').innerHTML=`Иней: проверка Духа пройдена<br><span class="g">Успех</span>`;
-            finish(Math.max(1,Math.min(20,dc-bonus)),true);}});   // наименьший успешный бросок — без лишнего урона в «Спуске»
+            finish(Math.max(1,Math.min(20,dc-bonus)),true,dc);}});   // наименьший успешный бросок — без лишнего урона в «Спуске»
           if(chance(bonus)<.55)cpuWant='frost';}
       }
       setBtns(pre);
@@ -2857,7 +2901,7 @@ function act(a,d={}){
 }
 const PHASE_OK={roll:()=>S.phase==='roll',skip:()=>S.phase==='roll',hide:()=>S.phase==='roll',cloak:()=>S.phase==='roll',ghost:()=>S.phase==='roll',move:()=>S.phase==='move',exit:()=>S.phase==='exit',
   potion:()=>['roll','move','exit'].includes(S.phase),adpot:()=>['roll','move','exit'].includes(S.phase)&&adPotDet(P()),haste:()=>S.phase==='roll',bag:()=>['roll','move'].includes(S.phase),claim:()=>true,
-  dact:()=>S.phase==='move'&&coopOn(),dend:()=>S.phase==='move'&&coopOn(),abil:()=>abilOk(P())&&!abilPhase(P())};
+  dact:()=>S.phase==='move'&&coopOn(),dend:()=>S.phase==='move'&&coopOn(),shoot:()=>S.phase==='move'&&coopOn(),abil:()=>abilOk(P())&&!abilPhase(P())};
 function doAct(a,d){
   switch(a){
     case'roll':return rollD4();
@@ -2874,6 +2918,7 @@ function doAct(a,d){
     case'claim':return claimVictory(P());
     case'dact':return descAction(d.k,d);
     case'dend':return descEndTurn();
+    case'shoot':return shootAct(d);
     case'abil':return useAbility();
     case'tp':if(S.phase==='tp'&&S.tp&&S.tp.spots.some(([r,c])=>r===d.r&&c===d.c))S.tp.res([d.r,d.c]);return;
   }
@@ -2887,7 +2932,9 @@ const NET_SERVER=(()=>{let u='';try{u=new URLSearchParams(location.search).get('
     (/\.relaxdev\.ru$/.test(location.hostname)?'wss://'+location.host:'wss://dragla2.relaxdev.ru');   // второй сервер: список открытых комнат (игра 0.7+)
   if(!/\/ws$/.test(u))u=u.replace(/\/+$/,'')+'/ws';return u;})();
 // версия правил: в одной комнате могут играть только телефоны с одинаковой версией игры
-const NET_PROTO=25;   // 25: реклама VK — «Второй шанс» после гибели (окно с роликом через синхронные окна партии) и действие a:'adpot' (зелье за ролик); без них старые клиенты разошлись бы
+const NET_PROTO=27;   // 27: t133 — дальний бой в «Спуске» (действие a:'shoot', штраф ближнего боя лучнице и следопыту), мимик — один бой за ход, «Сердце некроманта» на боссов, пауза 2 с перед сменой героя в Арене, табличка этажа
+// было: const NET_PROTO=26;   // 26: t131 — «Ярость» берсерка во встрече героев (лишнее окно), урон героя в «Спуске» считается от итогового броска (сила + «Ярость»)
+// было: const NET_PROTO=25;   // 25: реклама VK — «Второй шанс» после гибели (окно с роликом через синхронные окна партии) и действие a:'adpot' (зелье за ролик); без них старые клиенты разошлись бы
 // было: const NET_PROTO=24;   // 24: Арена — другой набор стартовых свитков (без «Сердца некроманта» и «Призыва зверя»)
 // было: const NET_PROTO=23;   // 23: «Спуск» — без обрывка карты и камня судьбы, Огненный вождь стал 7-м боссом (седьмой по кругу), другой выбор рядовых монстров
 // было: const NET_PROTO=22;   // 22: классы героев — характеристики к проверкам d20 и способности (старые клиенты в одной комнате разошлись бы в бросках)
@@ -2997,6 +3044,8 @@ function chatLine(m){
 }
 function chatPaint(){
   const log=$('chatLog');log.textContent='';
+  if(CHAT.logMode){const L=(S&&S.log||[]).slice().reverse();if(!L.length){const e=document.createElement('div');e.className='empty';e.textContent='Журнал пока пуст.';log.appendChild(e);}
+    L.forEach(t=>log.appendChild(chatLine({sys:true,txt:t})));log.scrollTop=log.scrollHeight;return;}
   if(!CHAT.list.length){const e=document.createElement('div');e.className='empty';e.textContent='Сообщений пока нет. Напиши первым!';log.appendChild(e);}
   CHAT.list.forEach(m=>log.appendChild(chatLine(m)));
   log.scrollTop=log.scrollHeight;
@@ -3047,19 +3096,24 @@ function chatPlace(){
   el.style.top=`calc(env(safe-area-inset-top,0px) + ${Math.round(top+8)}px)`;
   el.style.height=Math.max(150,Math.min(360,Math.round(innerHeight*.55),Math.round(h-16)))+'px';
 }
+// t133: в одиночной партии (и на одном устройстве) сетевого чата нет — та же кнопка открывает журнал партии (только чтение)
+const chatLogOk=()=>!!(S&&!S.over&&!S.online&&$('mainmenu').hidden);
 function chatOpen(){
-  if(!chatMode())return;
+  if(!chatMode()&&!chatLogOk())return;
+  CHAT.logMode=!chatMode();$('chatForm').hidden=CHAT.logMode;
   CHAT.open=true;CHAT.unread=0;$('chatPeek').hidden=true;
   const el=$('chat');el.hidden=false;
-  $('chatSub').textContent=chatMode()==='game'?'игроки партии':'комната '+(NET.room&&NET.room.code||'');
+  $('chatSub').textContent=CHAT.logMode?'журнал партии':chatMode()==='game'?'игроки партии':'комната '+(NET.room&&NET.room.code||'');
   chatPaint();chatPlace();chatSync();
   if(matchMedia('(pointer:fine)').matches)setTimeout(()=>$('chatIn').focus(),30);
 }
-function chatClose(){CHAT.open=false;const el=$('chat');el.hidden=true;try{$('chatIn').blur();}catch(e){}chatSync();}
+function chatClose(){CHAT.open=false;CHAT.logMode=false;$('chatForm').hidden=false;const el=$('chat');el.hidden=true;try{$('chatIn').blur();}catch(e){}chatSync();}
 function chatSync(){
   const mode=chatMode(),key=NET.room?NET.room.code:'';
   if(key&&key!==CHAT.key){CHAT.key=key;CHAT.list=[];CHAT.unread=0;CHAT.rate={};}
-  if(!mode&&CHAT.open)chatClose();
+  if(!mode&&CHAT.open&&!(CHAT.logMode&&chatLogOk()))chatClose();
+  if(mode&&CHAT.logMode&&CHAT.open)chatClose();
+  gchatSync();
   const u=CHAT.unread?String(Math.min(CHAT.unread,99)):'';
   const bc=$('bMenu'),fb=$('chatFab');
   if(bc)bc.classList.toggle('hasdot',mode==='game'&&CHAT.unread>0&&!CHAT.open);   // в игре чат — в меню; новое сообщение — красная точка на кнопке меню
@@ -3067,6 +3121,15 @@ function chatSync(){
   if(!mode)$('chatPeek').hidden=true;
 }
 $('chatFab').onclick=e=>{e.stopPropagation();CHAT.open?chatClose():chatOpen();};
+// t133: кнопка чата в партии — в правом верхнем углу, сразу под табличками героев
+function gchatSync(){const b=$('gChat');if(!b)return;
+  const mode=chatMode(),on=!!(S&&!S.over&&$('mainmenu').hidden&&$('tutor').hidden&&!introOn&&(mode==='game'||chatLogOk())&&$('top').children.length);
+  if(b.hidden===on)b.hidden=!on;if(!on)return;
+  const r=$('top').getBoundingClientRect(),t=Math.round(r.bottom+5)+'px',rt=Math.round(Math.max(4,innerWidth-r.right))+'px';if(b.style.top!==t)b.style.top=t;if(b.style.right!==rt)b.style.right=rt;
+  const u=mode==='game'&&CHAT.unread&&!CHAT.open?String(Math.min(CHAT.unread,99)):'';if($('nGChat').textContent!==u)$('nGChat').textContent=u;
+  const lab=mode==='game'?'Чат партии':'Журнал партии';if(b.title!==lab){b.title=lab;b.setAttribute('aria-label',lab);}b.classList.toggle('on',!!CHAT.open);}
+$('gChat').onclick=e=>{e.stopPropagation();CHAT.open?chatClose():chatOpen();};
+addEventListener('resize',()=>gchatSync());
 $('chatPeek').onclick=()=>chatOpen();
 $('chatX').onclick=()=>chatClose();
 $('chatForm').onsubmit=e=>{e.preventDefault();chatSend();};
@@ -3320,6 +3383,7 @@ function toast(t,ms=3500){const el=$('toast');if(!el)return;el.textContent=t;el.
 /* ---------- ход ---------- */
 async function nextTurn(){
   if(S.mission&&!S.over){const r=missionCheck();if(r)return missionEnd(r);}
+  if(arenaPause()){const g=S;S.phase='pass';render();await wait(ARENA_PAUSE);if(S!==g||S.over)return;}   // t133: Арена — 2 с видно, чем кончился ход, потом камера переходит к следующему герою
   const notes=[],n=S.players.length;let found=-1;
   // герой, за которого по таймеру сыграл компьютер, со следующего хода снова в руках игрока
   S.players.forEach(q=>{if(q.afk){q.afk=false;if(!q.dropped)q.cpu=false;}});
@@ -3358,6 +3422,9 @@ async function nextTurn(){
   S.first=false;
   startTurn();
 }
+// t133: «Арена дракона» (не «Спуск» и не приключение): перед переходом хода к другому герою — пауза 2 с
+const ARENA_PAUSE=2000;
+function arenaPause(){return !!(S&&!S.over&&!COOP()&&!S.mission&&S.cur>=0&&!S.first&&S.players.length>1&&(S.players.filter(alive).length>1||!alive(S.players[S.cur])));}
 async function handoff(notes){
   const p=P(),other=S.players[S.prev]||p;
   S.phase='handoff';S.msg=`Ход переходит: ${p.name}.`;render();follow();
@@ -3576,7 +3643,8 @@ async function move(o){
   // «Спуск»: шаг — 1 очко скорости, бой с монстром — атака, переход в соседний зал — действие
   let dcost=null;
   if(coopOn()&&p.ap){dcost=descCost(p,o);if(!dcost){busy=false;return;}
-    if(dcost==='atk')p.ap.atk--;else if(dcost==='act'){p.ap.act--;addLog(`${p.name} переходит в соседний зал (действие).`);}else p.moves--;}
+    if(dcost==='atk')p.ap.atk--;else if(dcost==='act'){p.ap.act--;addLog(`${p.name} переходит в соседний зал (действие).`);}else p.moves--;
+    {const t=cell(o.r,o.c);if(dcost==='mv'&&t&&t.ev==='monster'&&t.mon===7&&!t.visited&&!t.mimicOpen&&p.ap.atk>0)p.ap.atk--;}}   // t133: «сундук» оказался мимиком — засада тратит атаку этого хода
   if(o.jump){
     const ok=await crossChasm(p,'in');
     if(!ok){busy=false;nextTurn();return;}
@@ -3858,7 +3926,7 @@ async function descend(p){
   const fallen=S.players.filter(q=>q.mode==='dead');
   addLog(`${p.name} нашёл лестницу. Отряд спускается на уровень ${S.depth+1}.`);
   await modal({icon:'⇣',tone:'good',title:'Лестница вниз',sub:`Уровень ${S.depth} пройден`,
-    text:`${p.name} ступает на лестницу — весь отряд спускается глубже.${fallen.length?`\n\nПавшие встают в строй с 1 ♥: ${fallen.map(q=>q.name).join(', ')}.`:''}\n\nНа уровне ${S.depth+1} монстров больше, чаще ловушки, а лестницу стережёт ${bossOf({boss:S.depth%BOSSES.length}).n.replace(/ [IV]+$/,'')}${S.depth%2===0&&S.depth<9?', а бой с ними становится на 1 труднее':''}.`});
+    text:`${p.name} ступает на лестницу — весь отряд спускается глубже.${fallen.length?`\n\nПавшие встают в строй с 1 ♥: ${fallen.map(q=>q.name).join(', ')}.`:''}\n\nВсё снаряжение, зелья, свитки и золото отряд забирает с собой.\n\nНа уровне ${S.depth+1} монстров больше, чаще ловушки, а лестницу стережёт ${bossOf({boss:S.depth%BOSSES.length}).n.replace(/ [IV]+$/,'')}${S.depth%2===0&&S.depth<9?', а бой с ними становится на 1 труднее':''}.`});
   await adBreak('floor');   // t127: полноэкранная реклама на загрузке нового этажа (после окна лестницы, до построения уровня)
   S.depth++;
   S.cells=Array.from({length:N},()=>Array.from({length:N},blank));S.met={};
@@ -3866,7 +3934,14 @@ async function descend(p){
   try{const b=+localStorage.getItem(DESC_BEST)||0;if(S.depth>b)localStorage.setItem(DESC_BEST,S.depth);}catch(e){}
   addLog(`Уровень ${S.depth}. Отряд снова в центральном зале.`);
   buildPills();render();follow();
+  await floorCard(S.depth);   // t133: табличка «Уровень N» в начале нового этажа, плавно гаснет — и игра идёт дальше
 }
+// t133: табличка нового этажа поверх поля: появляется, держится ~1,6 с и плавно гаснет (у всех в сетевой партии одинаково — время не влияет на ход игры)
+function floorCard(n){return new Promise(res=>{const el=$('floorcard');if(!el){res();return;}
+  const bo=bossOf({boss:(n-1)%BOSSES.length});
+  el.innerHTML=`<div class="fcin"><small>Спуск</small><b>Уровень ${n}</b><span>Лестницу стережёт ${esc(bo.n)}</span></div>`;
+  el.classList.remove('on','out');el.hidden=false;void el.offsetWidth;el.classList.add('on');
+  setTimeout(()=>el.classList.add('out'),1700);setTimeout(()=>{el.hidden=true;el.classList.remove('on','out');res();},2700);});}
 /* ---------- «Спуск»: три фазы раунда и очки действий ----------
    Раунд: 1) фаза искателей — каждый по очереди тратит очки действий (ОД); 2) фаза монстров — твари идут к отряду и нападают;
    3) фаза злодеяния — срабатывают замеченные, но не обезвреженные ловушки залов (1 раз), в открытых залах без героев появляются монстры.
@@ -3877,7 +3952,7 @@ async function descend(p){
    Вопросы «Да/Нет» видит только ходящий игрок: «Да» уходит обычным действием партии, поэтому в сетевой игре всё одинаково. */
 const DESC_ENV={spawn:.3,spawnDeep:.05,spot:.35};
 const DPH={hero:'Фаза искателей',mon:'Фаза монстров',env:'Фаза злодеяния'};
-const isFoe=t=>!!t&&t.rev&&((t.ev==='monster'&&!t.visited&&t.mon!==7)||t.ev==='boss');   // мимик притворяется сундуком — по нему не видно, что это бой
+const isFoe=t=>!!t&&t.rev&&((t.ev==='monster'&&!t.visited&&(t.mon!==7||t.mimicOpen))||t.ev==='boss');   // мимик притворяется сундуком — по нему не видно, что это бой; t133: после первой стычки он раскрыт (mimicOpen) и дальше — обычный враг: бой с ним тратит атаку (раньше шаг на «сундук» стоил 1 шаг, и мимика можно было бить много раз за ход)
 const wpnOf=p=>p.silver&&(p.wpn==='silver'||!p.sword)?'silver':'sword';
 // чем платить за шаг на клетку o: 'mv' — очко скорости, 'atk' — атака; null — нельзя (не хватает очков или зал за дверью ещё не открыт)
 function descCost(p,o){
@@ -3925,7 +4000,7 @@ function descActs(p){
     {k:'give',ok:has&&anyGive(p)},
     {k:'wpn',ok:has&&!!(p.sword&&p.silver)}];
 }
-const descLeft=p=>options(p).length>0||descActs(p).some(a=>a.ok&&a.k!=='wpn');
+const descLeft=p=>options(p).length>0||descActs(p).some(a=>a.ok&&a.k!=='wpn')||canShoot(p);   // t133: есть по кому выстрелить — ход сам не кончается
 function descMsg(p){
   const a=p.ap;return `${DPH.hero}. Шагов ${p.moves} · ${a.atk?'атака есть':'атака потрачена'} · ${a.act?'действие есть':'действие потрачено'}.`;
 }
@@ -4095,7 +4170,7 @@ function paintAP(){
   const ph=$('dphase'),chip=$('apchip'),sk=$('rpSkip');
   const on=coopOn()&&!S.over&&S.phase!=='intro'&&$('mainmenu').hidden;
   const p=P();
-  if(!on){if(!ph.hidden)ph.hidden=true;dphKey='';chip.hidden=true;$('dask').hidden=true;if(sk.textContent!=='Пропустить ход'){sk.textContent='Пропустить ход';sk.classList.remove('hot');}return;}
+  if(!on){$('rpShoot').hidden=true;if(AIM)aimOff();if(!ph.hidden)ph.hidden=true;dphKey='';chip.hidden=true;$('dask').hidden=true;if(sk.textContent!=='Пропустить ход'){sk.textContent='Пропустить ход';sk.classList.remove('hot');}return;}
   const k=S.dph||'hero';
   if(dphKey!==k){dphKey=k;ph.className='dphase '+k;ph.innerHTML=`${DPH[k]} <i>${['hero','mon','env'].map(x=>x===k?'●':'○').join('')}</i>`;ph.hidden=false;void ph.offsetWidth;ph.classList.add('pop');try{if(coachCur)coachPlace();}catch(e){}}
   const mv=k==='hero'&&S.phase==='move'&&p&&p.ap;
@@ -4103,14 +4178,17 @@ function paintAP(){
     if(chip.innerHTML!==h)chip.innerHTML=h;chip.hidden=false;}
   else chip.hidden=true;
   const mine=mv&&isLocal(p)&&!p.cpu&&!lockedTurn();
-  if(mv){sk.textContent='Завершить ход';sk.hidden=!mine;sk.classList.toggle('hot',!!mine&&!options(p).length);}
+  if(mv){sk.textContent='Завершить ход';sk.hidden=!mine;sk.classList.toggle('hot',!!mine&&!options(p).length&&!canShoot(p));}
   else{if(sk.textContent!=='Пропустить ход'){sk.textContent='Пропустить ход';sk.classList.remove('hot');}}
+  {const sb=$('rpShoot'),R=mv&&mine&&rangedOf(p);   // t133: «Дальний бой» — у лучницы и следопыта в их ход
+    if(AIM&&(!R||AIM.turn!==S.turnNo||busy||!!MODAL))aimOff();
+    sb.hidden=!R;if(R){const w=whyShoot(p);sb.disabled=!!w&&!AIM;sb.classList.toggle('on',!!AIM);const tx=AIM?'✕ Отменить выстрел':`${R.icon} Дальний бой`;if(sb.textContent!==tx)sb.textContent=tx;sb.title=AIM?'Отменить прицеливание':w?`Дальний бой: ${w}`:`Выстрелить: ${R.w}, до ${R.range} клеток`;}}
   paintAsk(p);
 }
 /* ---------- встреча героев на одной клетке: d20 против d20, победитель забирает 25% мешка ---------- */
 const pairKey=(a,b)=>{const i=S.players.indexOf(a),j=S.players.indexOf(b);return i<j?i+'-'+j:j+'-'+i;};
 function rivalsHere(p){if(COOP())return [];S.met=S.met||{};return S.players.filter(q=>q!==p&&alive(q)&&q.r===p.r&&q.c===p.c&&!S.met[pairKey(p,q)]);}
-const duelRoll=(p,st='str')=>{if(p.jinxTurn)return{r:1,t:1,pen:0,lab:''};const r=1+rnd(20),sb=statB(p,st),pen=curseB(p)+sb.b;return{r,pen,t:Math.max(1,r+pen),lab:bonusT(sb.t,curseB(p)?penLabel(p):'')};};
+const duelRoll=(p,st='str',ex=0)=>{if(p.jinxTurn)return{r:1,t:1,pen:0,lab:''};const r=1+rnd(20),sb=statB(p,st),pen=curseB(p)+sb.b+ex;return{r,pen,t:Math.max(1,r+pen),lab:bonusT(sb.t,ex?'Ярость +3':'',curseB(p)?penLabel(p):'')};};
 async function duel(a,b){
   S.met=S.met||{};S.met[pairKey(a,b)]=true;
   sfx('monster');
@@ -4121,14 +4199,24 @@ async function duel(a,b){
   await modal({icon:'⚔',tone:'gold',img:'img/duel.jpg',title:'Встреча в подземелье',sub:`${a.short} и ${b.short}`,
     html:`<p style="margin:0 0 10px">Два героя столкнулись в тесном проходе. Добыча соперника — твоя цель! Бросок d20 против d20: победитель забирает 25% мешка проигравшего. Такая встреча бывает раз за игру.</p><div style="display:flex;gap:10px;align-items:flex-start">${dieH(a)}<div style="align-self:center;font:22px var(--display);color:var(--gold)">vs</div>${dieH(b)}</div>`,
     buttons:[{label:'Бросить кости',cls:'primary'}]});
-  sfx('dice');let ra,rb,guard=0;do{ra=duelRoll(a);rb=duelRoll(b);}while(ra.t===rb.t&&++guard<20);
+  // t131: «Ярость» берсерка (+3 к проверке Силы) — во встрече героев тоже: объявляется до броска, каждый берсерк решает сам
+  const rageX={};
+  for(const [q,o] of [[a,b],[b,a]]){
+    if(!abilOk(q,'rage')||q.jinxTurn)continue;
+    const v=await modal({owner:q,icon:'✊',tone:'gold',img:'img/duel.jpg',title:'Ярость?',sub:`${q.short} и ${o.short}`,
+      text:`${q.name}: встреча — проверка Силы (d20 против d20). «Ярость» даст +3 к броску (${abilFreq()}). Объявить нужно до броска.`,
+      buttons:[{label:'Ярость: +3 и бросить',cls:'primary',value:'rage'},{label:'Без ярости',value:'no'}],cpuPick:()=>o.gold>=20||q.gold>=20?'rage':'no'});
+    if(v==='rage'){abilUse(q);rageX[S.players.indexOf(q)]=3;addLog(`${q.name}: «Ярость» — +3 к броску во встрече.`);}
+  }
+  const rx=q=>rageX[S.players.indexOf(q)]||0;
+  sfx('dice');let ra,rb,guard=0;do{ra=duelRoll(a,'str',rx(a));rb=duelRoll(b,'str',rx(b));}while(ra.t===rb.t&&++guard<20);
   if(ra.t===rb.t){ra.t++;}
   {const l0=ra.t>rb.t?b:a;   // «Второй удар» воина: проигравший может перебросить свой d20 (решает он сам)
    if(abilOk(l0,'second')&&!l0.jinxTurn){const lr=l0===a?ra:rb,wr=l0===a?rb:ra;
     const v=await modal({owner:l0,icon:'⚔',tone:'gold',img:'img/duel.jpg',title:'Второй удар?',sub:`${l0.short} проигрывает встречу`,
       text:`${l0.name}: ${lr.t} против ${wr.t}. Воин может перебросить свой d20 (${abilFreq()}).`,
       buttons:[{label:'Второй удар: перебросить',cls:'primary',value:'rr'},{label:'Принять',value:'no'}],cpuPick:()=>'rr'});
-    if(v==='rr'){abilUse(l0);let n,g2=0;do{n=duelRoll(l0);}while(n.t===wr.t&&++g2<20);if(n.t===wr.t)n.t--;
+    if(v==='rr'){abilUse(l0);let n,g2=0;do{n=duelRoll(l0,'str',rx(l0));}while(n.t===wr.t&&++g2<20);if(n.t===wr.t)n.t--;
       if(l0===a)ra=n;else rb=n;addLog(`${l0.name}: «Второй удар» — переброс во встрече: ${n.t}.`);}}}
   const w=ra.t>rb.t?a:b,l=w===a?b:a,loot=Math.floor(l.gold*0.25);
   w.gold+=loot;l.gold-=loot;
@@ -4339,6 +4427,7 @@ async function resolve(ev,p){
     case'monster':{
       const mk=cell(p.r,p.c),m=S.monObj?S.monObj:S.monFix!=null?MONSTERS[S.monFix]:S.lesMon!=null?MONSTERS[S.lesMon]:mk.mon!=null?MONSTERS[mk.mon]:MONSTERS[pickMon(p.r,p.c)];sfx('monster');
       const coop=COOP(),mc=S.monCell||[p.r,p.c],mx=cell(mc[0],mc[1]);
+      if(coop&&!S.monObj&&mx.ev==='monster'&&mx.mon===7)mx.mimicOpen=true;   // t133: мимик себя выдал — дальше он виден как монстр
       if(coop&&mx.hpMax==null){mx.hpMax=monHp(MONSTERS.indexOf(m));mx.hp=mx.hpMax;}
       const hpLine=coop?`\n\nЗдоровье: ${'♥'.repeat(mx.hp)}${'♡'.repeat(mx.hpMax-mx.hp)} (${mx.hp} из ${mx.hpMax}). Удар: 1 ♥ и ещё по 1 за каждые 3 очка сверх сложности; 20 на кубике — сразу наповал.`:'';
       const dc=COOP()?m.dc-3+Math.min(4,Math.floor((S.depth-1)/2)):m.dc+Math.round(2*(1-dist(p.r,p.c)/(N-1)));
@@ -4347,10 +4436,10 @@ async function resolve(ev,p){
       const pen=[m.dmg?`−${m.dmg} ♥`:'',m.steal?`потеря ${m.steal*100}% золота`:'',m.skip?'пропуск хода':'',m.rot?`трупный яд — ${m.rot} хода на 1 шаг меньше`:'',m.hex?'ведьма утащит предмет из сумки':'',m.burn?`ожог на ${m.burn} хода (−3 к d20 в бою, +1 к d4)`:'',m.voidTp?`телепорт на случайную клетку в радиусе ${m.voidTp}`:''].filter(Boolean).join(', ');
       await modal({icon:'☠',tone:'fire',img:m.img,title:m.n,sub:'Монстр · бой',
         text:`${m.d}${m.noSword&&p.sword&&!wb.b?' Меч здесь бесполезен.':''}${m.undead&&p.silver?' Серебро жжёт нежить!':''}\n\nПри поражении: ${pen}.${p.shield?' Щит примет удар.':''}${hpLine}`,
-        roll:{st:monStat(m),pl:p,guard:!!m.dmg,dc,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win)=>{
+        roll:{st:monStat(m),pl:p,guard:!!m.dmg,dc,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{
           if(p.luck>0)p.luck--;
           let t;
-          if(win&&coop){const dmg=r===20?mx.hp:Math.max(1,1+Math.floor(Math.max(0,r+b-dc)/3)-(m.armor||0));mx.hp=Math.max(0,mx.hp-dmg);
+          if(win&&coop){const T=tot!=null?tot:r+b,dmg=r===20?mx.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/3)-(m.armor||0));mx.hp=Math.max(0,mx.hp-dmg);   // t131: сила героя и «Ярость» входят в удар
             if(mx.hp>0){sfx('success');t=`Удар: −${dmg} ♥ монстру. ${m.n} ещё держится — ${mx.hp} из ${mx.hpMax}. Добейте его!`;addLog(`${p.name} ранил: ${m.n} (${mx.hp}/${mx.hpMax}).`);return t;}}
           if(win){sfx('kill');S.kills=(S.kills||0)+1;const g=between(m.loot);p.gold+=g;t=`${coop?(m.boss?'Босс повержен! Путь к лестнице свободен. ':'Монстр повержен! '):'Победа! '}Трофей: +${g} золотых.`+trophy(p,m.dc-8);
             if(m.brew){p.potions++;t+=' В котле ведьмы нашлось зелье здоровья ✚.';}
@@ -4462,11 +4551,106 @@ async function ratDice(p){
 }
 /* ---------- оружие, щит, новые монстры ---------- */
 // бонус оружия в бою: серебряный клинок +5 против нежити, старый меч +2 (кроме тех, кого сталь не берёт)
+/* ---------- t133: дальний бой в «Спуске» (лучница — лук, следопыт — арбалет) ----------
+   В свой ход, вместо атаки в ближнем бою: кнопка «Дальний бой» → прицелы над монстрами, по которым можно выстрелить → выбор цели.
+   Дальность — по клеткам, как шаги наискосок (расстояние Чебышёва): от 2 (соседняя клетка — уже ближний бой) до range.
+   Линия стрелы — прямая из центра клетки стрелка в центр клетки цели: проходит только через открытые клетки и проёмы без стен;
+   если прямая идёт точно через угол клетки — открыты должны быть все четыре стенки вокруг этого угла и обе боковые клетки свободны.
+   Стрелу останавливают стена, завал, другой монстр (в т. ч. босс, раскрытый мимик), другой живой герой и грибной торговец.
+   Бросок d20 + Ловкость + те же бафы/дебафы, что в бою (амулет, проклятие, ожог −3, заговор на неудачу); арбалет +1.
+   Попадание: урон как в ближнем бою; промах — ответного удара нет. Выстрел тратит атаку хода. Ближний бой этих героев в «Спуске» −4. */
+const RANGED={archer:{w:'лук',range:5,b:0,icon:'➶',img:'img/shot-bow.jpg',verb:'натягивает тетиву'},ranger:{w:'арбалет',range:4,b:1,icon:'➹',img:'img/shot-xbow.jpg',verb:'вскидывает арбалет'}};
+const MELEE_PEN=4;
+const rangedOf=p=>{if(!coopOn())return null;const c=clsOf(p);return c&&RANGED[c.id]||null;};
+// стоит ли на клетке то, что останавливает стрелу (кроме самого стрелка)
+function shotBlock(p,r,c){const x=cell(r,c);if(!x||!x.rev||x.block)return true;
+  if((x.ev==='monster'&&x.mon!=null&&!(x.mon===7&&!x.mimicOpen))||x.ev==='boss'||x.ev==='merchP'||x.ev==='merchW')return true;   // нераскрытый мимик выглядит как сундук — стрелу не держит
+  return S.players.some(q=>q!==p&&alive(q)&&q.r===r&&q.c===c);}
+// прямая видимость: обход клеток вдоль отрезка (supercover), шаг через стену или угол стены — нельзя
+function shotLine(p,r0,c0,r1,c1){
+  const dx=c1-c0,dy=r1-r0,nx=Math.abs(dx),ny=Math.abs(dy),sx=Math.sign(dx),sy=Math.sign(dy),hs=sx>0?'R':'L',vs=sy>0?'D':'U';
+  let r=r0,c=c0,ix=0,iy=0;
+  while(ix<nx||iy<ny){
+    const a=(1+2*ix)*ny,b=(1+2*iy)*nx;
+    if(a===b){   // прямая проходит точно через угол клетки
+      if(!passOpen(r,c,hs)||!passOpen(r,c,vs)||!passOpen(r,c+sx,vs)||!passOpen(r+sy,c,hs))return false;
+      if(shotBlock(p,r,c+sx)||shotBlock(p,r+sy,c))return false;
+      r+=sy;c+=sx;ix++;iy++;}
+    else if(a<b){if(!passOpen(r,c,hs))return false;c+=sx;ix++;}
+    else{if(!passOpen(r,c,vs))return false;r+=sy;iy++;}
+    if((r!==r1||c!==c1)&&shotBlock(p,r,c))return false;}
+  return true;}
+function shootTargets(p){const R=rangedOf(p);if(!R||!p||!alive(p)||p.r==null||p.mode!=='out')return [];
+  const out=[];for(let r=p.r-R.range;r<=p.r+R.range;r++)for(let c=p.c-R.range;c<=p.c+R.range;c++){if(!inB(r,c))continue;
+    const d=cheb(p.r,p.c,r,c);if(d<2)continue;const x=cell(r,c);if(!isFoe(x))continue;
+    if(shotLine(p,p.r,p.c,r,c))out.push({r,c,d,boss:x.ev==='boss',m:x.ev==='boss'?bossOf(x):MONSTERS[x.mon]});}
+  return out;}
+const canShoot=p=>!!(rangedOf(p)&&p&&p.ap&&p.ap.atk>0&&shootTargets(p).length);
+function whyShoot(p){const R=rangedOf(p);if(!R)return 'только у лучницы и следопыта в «Спуске»';
+  if(!S||S.over||!alive(p)||!isLocal(p)||P()!==p||lockedTurn())return 'не твой ход';
+  if(busy||rolling)return 'подожди';if(S.phase!=='move'||!p.ap)return 'сначала брось d4';
+  if(!(p.ap.atk>0))return 'атака в этом ходу уже потрачена';
+  if(!shootTargets(p).length)return `нет цели в пределах ${R.range} клеток — стены, монстры и герои закрывают линию выстрела`;
+  return '';}
+// выстрел (действие партии a:'shoot' — в сети у всех одинаково)
+async function shootAct(d){
+  const p=P();if(!coopOn()||S.phase!=='move'||busy||!p||!p.ap||!(p.ap.atk>0))return;
+  const t=shootTargets(p).find(x=>x.r===d.r&&x.c===d.c);if(!t)return;
+  busy=true;aimOff();p.ap.atk--;
+  try{await rangedShot(p,t);}catch(e){console.error(e);}
+  descAfter(p);}
+async function rangedShot(p,t){
+  const R=rangedOf(p),x=cell(t.r,t.c),boss=x.ev==='boss',m=t.m;
+  if(!boss&&x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}
+  x.awake=true;sfx('shot');
+  const dc=m.dc-3+Math.min(4,Math.floor((S.depth-1)/2)),luck=p.luck>0?3:0,cuB=curseB(p),burn=p.burnTurn?-3:0,b=R.b+luck+cuB+burn;
+  const bt=[R.b?`${R.w} +${R.b}`:'',luck?'амулет':'',cuB?penLabel(p):'',burn?'ожог −3':''].filter(Boolean).join(', ');
+  const hpLine=`\n\nЗдоровье: ${'♥'.repeat(x.hp)}${'♡'.repeat(Math.max(0,x.hpMax-x.hp))} (${x.hp} из ${x.hpMax}). Попадание: 1 ♥ и ещё по 1 за каждые 3 очка сверх сложности; 20 на кубике — наповал.`;
+  let hit=false;
+  await modal({icon:R.icon,tone:'fire',img:R.img,title:`Выстрел: ${m.n}`,sub:`Дальний бой · ${R.w} · ${t.d} ${plural(t.d,'клетка','клетки','клеток')}`,
+    text:`${p.name} ${R.verb} и целится в цель: ${m.n.toLowerCase()} в ${t.d} ${plural(t.d,'клетке','клетках','клетках')}.\n\nПромах — ${R.w==='лук'?'стрела':'болт'} уходит в камень, но ${boss?'босс':'монстр'} далеко и ответить не может.${hpLine}`,
+    roll:{st:'dex',pl:p,dc,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{
+      if(p.luck>0)p.luck--;
+      let s;
+      if(!win){s=`Промах! ${R.w==='лук'?'Стрела звякнула':'Болт звякнул'} о камень. ${m.n} заметил стрелка.`;addLog(`${p.name}: выстрел мимо — ${m.n}.`);return s;}
+      hit=true;const T=tot!=null?tot:r+b,dmg=r===20?x.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/3)-(m.armor||0));x.hp=Math.max(0,x.hp-dmg);
+      if(x.hp>0){sfx('success');s=`Попадание: −${dmg} ♥. ${m.n} ещё держится — ${x.hp} из ${x.hpMax}.`;addLog(`${p.name} подстрелил: ${m.n} (${x.hp}/${x.hpMax}).`);return s;}
+      sfx('kill');S.kills=(S.kills||0)+1;const g=between(m.loot);p.gold+=g;
+      s=`${boss?'Босс повержен! Путь к лестнице свободен. ':'Монстр повержен! '}Трофей: +${g} золотых.`;
+      if(m.brew){p.potions++;s+=' В котле ведьмы нашлось зелье здоровья ✚.';}if(m.win)s+=' '+m.win;
+      addLog(`${m.n}: ${s}`);return s;}}});
+  if(window.shotFx)try{shotFx(p.r,p.c,t.r,t.c,hit);}catch(e){}
+  if(x.hp<=0)Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,mimicOpen:false});
+  boardDirty=true;boardFull=true;render();}
+// прицеливание — только на этом устройстве (в состояние партии не входит)
+let AIM=null,aimRaf=0;
+function aimOn(){const p=P(),w=whyShoot(p);if(w){toast(`Дальний бой: ${w}.`,2600);return;}
+  AIM={turn:S.turnNo,list:shootTargets(p)};aimFrame(true);aimPaint();toast(`Выбери цель: нажми на прицел над монстром (${rangedOf(p).w}, до ${rangedOf(p).range} клеток).`,2600);render();}
+function aimOff(){if(!AIM)return;const z=AIM.z;AIM=null;aimPaint();aimFrame(false,z);}
+// пока выбираешь цель — камера отъезжает и смотрит на стрелка и цели (на телефоне в крупном виде они за краем экрана); потом вид возвращается
+function aimFrame(on,z0){try{const p=P();
+  if(on){let r=p.r,c=p.c;AIM.list.forEach(t=>{r+=t.r;c+=t.c;});r/=AIM.list.length+1;c/=AIM.list.length+1;AIM.z=zoom;
+    if(zoom>=2){zoom=1;if(window.camPreset)camPreset(1);size();}lookCell(r,c,600000);}
+  else{lookCell(p.r,p.c,1);if(z0!=null&&zoom!==z0){zoom=z0;if(window.camPreset)camPreset(zoom);size();}}}catch(e){}}
+function aimPaint(){const L=$('aimLayer');if(!L)return;
+  if(!AIM){L.innerHTML='';L.hidden=true;return;}
+  L.hidden=false;L.innerHTML=AIM.list.map((t,i)=>`<div class="aimt${t.boss?' boss':''}" role="button" tabindex="0" data-i="${i}" aria-label="Выстрелить: ${esc(t.m.n)}"><i></i><span>${esc(t.m.n)}</span></div>`).join('');
+  L.querySelectorAll('.aimt').forEach(b=>b.onclick=e=>{e.stopPropagation();aimShoot(AIM&&AIM.list[+b.dataset.i]);});
+  if(!aimRaf)aimRaf=requestAnimationFrame(aimPlace);}
+function aimShoot(t){if(!t)return;aimOff();act('shoot',{r:t.r,c:t.c});}
+window.aimTap=(r,c)=>{if(!AIM)return false;const t=AIM.list.find(x=>x.r===r&&x.c===c);if(t)aimShoot(t);else aimOff();render();return true;};
+function cellScreenPos(r,c,h){if(window.cellScreen&&document.body.classList.contains('three'))return cellScreen(r,c,h);
+  const b=$('board');if(!b)return null;const q=b.getBoundingClientRect();return{x:q.left+(c+.5)*q.width/N,y:q.top+(r+.5)*q.height/N};}
+function aimPlace(){aimRaf=0;if(!AIM)return;const L=$('aimLayer'),bx=$('box').getBoundingClientRect();
+  [...L.children].forEach((el,i)=>{const t=AIM.list[i];const q=t&&cellScreenPos(t.r,t.c,t.boss?2.1:1.6);
+    const ok=!!q&&q.x>=bx.left-4&&q.x<=bx.right+4&&q.y>=bx.top-4&&q.y<=bx.bottom+4;el.style.display=ok?'':'none';if(ok){el.style.left=q.x+'px';el.style.top=q.y+'px';}});
+  aimRaf=requestAnimationFrame(aimPlace);}
 function weaponB(p,m={}){
   let w=m.undead&&p.silver?{b:5,t:'серебряный клинок'}:p.sword&&!m.noSword?{b:2,t:'меч'}:{b:0,t:''};
   // «Спуск»: с двумя клинками в руке только один — тот, что экипирован (смена оружия — действие)
   if(coopOn()&&p&&p.sword&&p.silver)w=wpnOf(p)==='silver'?(m.undead?{b:5,t:'серебряный клинок'}:{b:0,t:''}):(!m.noSword?{b:2,t:'меч'}:{b:0,t:''});
   if(p&&p.burnTurn){w.b-=3;w.t=w.t?w.t+', ожог −3':'ожог −3';}   // ожог Огненного вождя: −3 к d20 только в бою
+  if(rangedOf(p)){w.b-=MELEE_PEN;w.t=w.t?w.t+`, ближний бой −${MELEE_PEN}`:`ближний бой −${MELEE_PEN}`;}   // t133: лучница и следопыт в «Спуске» — стрелки, вплотную им тяжело
   return w;
 }
 // модификаторы броска d4 (скорость, ожог, трупный яд) — те же, что в rollD4 и в листе персонажа
@@ -4518,7 +4702,7 @@ function koboldSpot(p){
   return sp.length?sp[rnd(sp.length)]:null;
 }
 // pp — герой или [герой, характеристика, можно ли закрыть «Плащом-щитом»]
-const rollOpts=(pp,dc,b,bt,outcome)=>{const [p,st,guard]=Array.isArray(pp)?pp:[pp];return{st,pl:p,guard:!!guard,dc,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win)=>{if(p.luck>0)p.luck--;return outcome(r,win);}};};
+const rollOpts=(pp,dc,b,bt,outcome)=>{const [p,st,guard]=Array.isArray(pp)?pp:[pp];return{st,pl:p,guard:!!guard,dc,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{if(p.luck>0)p.luck--;return outcome(r,win,tot);}};};
 async function koboldFight(p){
   sfx('monster');
   const wb=weaponB(p),lb=p.luck>0?3:0,cb=curseB(p);let stolen=null;
@@ -5049,7 +5233,7 @@ const cpuPace=()=>S&&!S.online&&!S.players.some(q=>!q.cpu&&alive(q))?0.3:1;
 async function cpuTurn(){
   const me=P(),turn=S.turnNo;
   const mine=()=>!S.over&&S.turnNo===turn&&P()===me;
-  const wait=ms=>new Promise(r=>setTimeout(r,ms*cpuPace()));
+  const wait=async ms=>{await new Promise(r=>setTimeout(r,ms*cpuPace()));while(MENU_HOLD&&S&&!S.online)await new Promise(r=>setTimeout(r,200));};   // t133: открыто меню — ИИ ждёт
   await wait(1000);
   if(!mine())return;
   if(abilOk(me,'brew')&&!me.potions&&me.hp<maxHP(me)&&!abilPhase(me)){toast(`${me.name}: «Котелок» — варит зелье.`,1800);await useAbility();await wait(700);if(!mine())return;}
@@ -5065,6 +5249,7 @@ async function cpuTurn(){
   while(mine()&&S.phase==='move'&&!busy){
     if(coopOn()&&me.ap&&me.ap.act>0){const k=cpuDescPick(me);if(k){await descAction(k.k,k);await wait(700);continue;}}
     if(coopOn()&&me.moves<=0&&abilOk(me,'scout')&&!abilPhase(me)){await useAbility();await wait(600);if(!mine())break;continue;}   // следопыт: лишний d4, когда шаги кончились
+    if(coopOn()&&canShoot(me)){const ts=shootTargets(me).sort((a,b)=>(cell(a.r,a.c).hp??99)-(cell(b.r,b.c).hp??99)||a.d-b.d);await shootAct({r:ts[0].r,c:ts[0].c});if(!mine())break;await wait(700);continue;}   // t133: стрелок-ИИ стреляет до шагов
     const o=cpuChoose(me);if(!o)break;
     await move(o);
     if(!mine()||S.phase!=='move')break;
@@ -5088,7 +5273,7 @@ function cpuExit(p){
   return EXITS[sc.indexOf(Math.min(...sc))];
 }
 /* ---------- звуки ---------- */
-const SFX={shroom:'sfx/mushroom.mp3',shield:'sfx/armor_shield.mp3',wall:'sfx/break_the_wall.mp3',poison:'sfx/bad_potion.mp3',wakeup:'sfx/dragon_wakeup.mp3',key:'sfx/key_pick.mp3',door:'sfx/door_creak_slow.mp3',ratDeal:'sfx/ratman_deal.mp3',ratLose:'sfx/ratman_lose.mp3',ratAway:'sfx/ratmanaway.mp3',ultra:'sfx/ultra_health.mp3',
+const SFX={shot:'sfx/wind_fast.mp3',shroom:'sfx/mushroom.mp3',shield:'sfx/armor_shield.mp3',wall:'sfx/break_the_wall.mp3',poison:'sfx/bad_potion.mp3',wakeup:'sfx/dragon_wakeup.mp3',key:'sfx/key_pick.mp3',door:'sfx/door_creak_slow.mp3',ratDeal:'sfx/ratman_deal.mp3',ratLose:'sfx/ratman_lose.mp3',ratAway:'sfx/ratmanaway.mp3',ultra:'sfx/ultra_health.mp3',
   findScroll:'sfx/find_the_scroll.mp3',useScroll:'sfx/scroll_use.mp3',despell:'sfx/despell.mp3',teleport:'sfx/teleport.mp3',
   fallM:'sfx/hero_man_fall.mp3',fallW:'sfx/hero_woman_fall.mp3',stone:'sfx/stone_of_destiny.mp3',
   potion:'sfx/potion_of_health.mp3',speed:'sfx/potion_of_speed.mp3',amulet:'sfx/amulet_of_luck.mp3',
@@ -5234,7 +5419,7 @@ const SCROLLS={
   massjinx:{n:'Массовый заговор на неудачу',icon:'☾',tone:'sleep',t:'all',
     d:'Два следующих хода у всех героев, кроме тебя, все проверки d20 равны 1.'},
   necro:{n:'Сердце некроманта',icon:'♥',tone:'fire',t:'one',
-    get d(){return coopOn()?'Забирает 1 сердце у монстра рядом с тобой (на соседней клетке, в том числе наискосок) и отдаёт тебе. На нежить не действует.':'Забирает 1 сердце у выбранного героя и отдаёт тебе. Последнее сердце забрать нельзя.';},
+    get d(){return coopOn()?'Забирает 1 сердце у монстра или босса рядом с тобой (на соседней клетке, в том числе наискосок) и отдаёт тебе. На нежить не действует.':'Забирает 1 сердце у выбранного героя и отдаёт тебе. Последнее сердце забрать нельзя.';},
     ok:(c,q)=>q.hp>=2?'':'у него последнее сердце'},
   greed:{n:'Рука алчности',icon:'✋',tone:'gold',t:'one',
     d:'Кража на выбор: зелье здоровья, верёвка с крюком, сонная бомба, 25% монет или один из свитков.',
@@ -5248,6 +5433,9 @@ const SCROLLS={
     d:'Выбранный герой пропускает 2 хода.'},
 };
 const SCROLL_IDS=Object.keys(SCROLLS).filter(id=>!SCROLLS[id].artifact);   // камень судьбы — не свиток, случайно не выпадает
+// t133: цель «Сердца некроманта» в «Спуске» — монстр или босс рядом (раньше искались только рядовые монстры, ev==='monster', и босс не находился)
+const necroMon=x=>x.ev==='boss'?bossOf(x):MONSTERS[x.mon];
+const necroCand=x=>!!(x&&x.rev&&((x.ev==='monster'&&!x.visited&&x.mon!=null&&(x.mon!==7||x.mimicOpen))||x.ev==='boss'));
 const COOP_SCROLLS=['harmony','teleport','necro'];   // в «Спуске» — только свитки, которые не вредят своим
 const randomScroll=()=>{const ids=coopOn()?COOP_SCROLLS:SCROLL_IDS;return ids[rnd(ids.length)];};
 // стартовый свиток: в «Спуске» — как раньше; в режимах «Арены дракона» не выдаём «Сердце некроманта» и «Призыв зверя» (найти их позже можно, как и прежде)
@@ -5286,17 +5474,17 @@ async function castScroll(p,id,pickTarget,pickLoot){
   if(sc.t==='self'&&sc.self){const why=sc.self(p);
     if(why){if(!p.cpu)await modal({icon:sc.icon,tone:sc.tone,title:sc.n,sub:'Сейчас нельзя',text:`${sc.d}\n\nСейчас нельзя: ${why}.`});return false;}}
   if(coopOn()&&id==='necro'){   // цель — монстр на соседней клетке
-    const near=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const r=p.r+dr,c=p.c+dc;if((dr||dc)&&inB(r,c)){const x=cell(r,c);if(x.rev&&x.ev==='monster'&&!x.visited&&x.mon!=null)near.push([r,c,x]);}}
-    const okM=near.filter(([,,x])=>!MONSTERS[x.mon].undead&&x.mon!==7);
+    const near=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const r=p.r+dr,c=p.c+dc;if((dr||dc)&&inB(r,c)){const x=cell(r,c);if(necroCand(x))near.push([r,c,x]);}}
+    const okM=near.filter(([,,x])=>!necroMon(x).undead);
     if(!okM.length){if(!p.cpu)await modal({icon:sc.icon,tone:sc.tone,title:sc.n,sub:'Нет подходящей цели',text:sc.d+'\n\n'+(near.length?'Рядом только нежить — её сердце давно не бьётся.':'Рядом нет монстров. Подойди вплотную, можно наискосок.')});return false;}
     const v=okM.length===1?0:await modal({icon:sc.icon,tone:sc.tone,title:sc.n,sub:'Выбери монстра',text:sc.d,
-      buttons:[...okM.map(([r,c,x],i)=>({label:`${MONSTERS[x.mon].n} (${x.hp??monHp(x.mon)} ♥)`,value:i,cls:'tgt'})),{label:'Отмена',value:-1}]});
+      buttons:[...okM.map(([r,c,x],i)=>({label:`${necroMon(x).n} (${x.hp??monHp(x.mon)} ♥)`,value:i,cls:'tgt'})),{label:'Отмена',value:-1}]});
     if(v===-1||v==null)return false;
-    const [mr,mc,mx]=okM[v],m=MONSTERS[mx.mon];
+    const [mr,mc,mx]=okM[v],m=necroMon(mx),wasBoss=mx.ev==='boss';
     p.scrolls.splice(p.scrolls.indexOf(id),1);if(p.scrollTurn===S.turnNo){abilUse(p);addLog(`${p.name}: «Быстрое чтение» — второй свиток за ход.`);}p.scrollTurn=S.turnNo;sfx(sc.snd||'useScroll');
     if(mx.hpMax==null){mx.hpMax=monHp(mx.mon);mx.hp=mx.hpMax;}
     mx.hp--;const healed=p.hp<MAXHP;if(healed)p.hp++;mx.awake=true;let t=`${m.n} теряет сердце: ${mx.hp} из ${mx.hpMax}.${healed?` ${p.name} получает +1 ♥.`:` У ${p.name} и так полное здоровье.`}`;
-    if(mx.hp<=0){const g=between(m.loot);p.gold+=g;Object.assign(mx,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true});sfx('kill');t=`${m.n} падает замертво — сердце вырвано. ${healed?`${p.name} получает +1 ♥. `:''}Добыча: +${g} золотых.`;}
+    if(mx.hp<=0){const g=between(m.loot);p.gold+=g;Object.assign(mx,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,mimicOpen:false});sfx('kill');S.kills=(S.kills||0)+1;t=`${m.n} падает замертво — сердце вырвано. ${wasBoss?'Путь к лестнице свободен. ':''}${healed?`${p.name} получает +1 ♥. `:''}Добыча: +${g} золотых.`;}
     addLog(`${p.name}: «${sc.n}» на ${m.n.toLowerCase()} — ${t}`);boardDirty=true;render();
     await modal({icon:sc.icon,tone:sc.tone,title:sc.n,sub:`${p.name} → ${m.n}`,img:m.img,text:t});
     return true;}
@@ -5620,10 +5808,10 @@ function size(){
   const fit=Math.floor(Math.min(bw,bh)/N)*N;
   const zc=Math.max(28,Math.floor(Math.min(bw,bh)/21)*3);   // клетка в крупном виде — одинаковая на всех картах
   if(zoom===null)zoom=2;
-  W=zoom?Math.max(fit,Math.round(zc*N*(zoom===2?1.5:1))):fit;
+  W=zoom?Math.max(fit,Math.round(zc*N*(zoom>=2?1.5:1))):fit;
   // плотность пикселей: не больше 2 и не больше ~2000 px по стороне — иначе на телефоне холст огромный
-  const dpr=introOn?Math.max(1,Math.min(6,2600/W)):Math.max(1,Math.min(window.devicePixelRatio||1,2,(zoom===2?1900:1500)/W));   // при облёте поле рисуется крупнее — приближение остаётся чётким
-  const zb=$('bZoom'),big=zoom===2||zoom===true;zb.classList.toggle('big',!!big);zb.title=zb.ariaLabel=(big?'Отдалить':zoom===1?'Показать всё подземелье':'Приблизить к герою');
+  const dpr=introOn?Math.max(1,Math.min(6,2600/W)):Math.max(1,Math.min(window.devicePixelRatio||1,2,(zoom>=2?1900:1500)/W));   // при облёте поле рисуется крупнее — приближение остаётся чётким
+  const zb=$('bZoom'),big=zoom>=2||zoom===true;zb.classList.toggle('big',!!big);zb.title=zb.ariaLabel=(zoom===3?'Отдалить (сейчас самый близкий вид)':big?'Отдалить':zoom===1?'Показать всё подземелье':'Самый близкий вид');
   $('bZoom').disabled=false;
   // размер не поменялся (всплыло окно, спряталась полоска сна дракона) — холсты не пересоздаём: это самая дорогая операция
   const key=W+'|'+dpr+'|'+N;if(key===size.key){darkSig='';boardDirty=true;boardFull=true;fxRects=[[0,0,W,W]];return;}size.key=key;
@@ -6369,8 +6557,8 @@ function whyScroll(p,id){
   const sc=SCROLLS[id];if(!sc)return 'сейчас нельзя';
   if(sc.t==='self'&&sc.self){const w=sc.self(p);if(w)return w;}
   if(coopOn()&&id==='necro'){
-    const near=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const r=p.r+dr,c=p.c+dc;if((dr||dc)&&inB(r,c)){const x=cell(r,c);if(x.rev&&x.ev==='monster'&&!x.visited&&x.mon!=null)near.push(x);}}
-    const okM=near.filter(x=>!MONSTERS[x.mon].undead&&x.mon!==7);
+    const near=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const r=p.r+dr,c=p.c+dc;if((dr||dc)&&inB(r,c)){const x=cell(r,c);if(necroCand(x))near.push(x);}}
+    const okM=near.filter(x=>!necroMon(x).undead);
     if(!okM.length)return near.length?'рядом только нежить':'рядом нет монстров';
   }else if(sc.t==='one'){
     const ts=scrollTargets(p,id);
@@ -6528,9 +6716,9 @@ function paintCharSheet(){
   const empty=!fx.length&&!gear.length&&!cons.length&&!scs.length&&!arts.length;
   let clsH='';
   {const c=clsOf(p);if(c){const ok=abilOk(p),acts=c.kind==='active'&&inv?{kind:'abil',label:'Применить',why:ok?whyAbil(p):''}:null;
-    const when=c.kind==='prompt'?' · кнопка появится в окне проверки':c.kind==='passive'?' · действует сама':'';
+    const when=c.kind==='prompt'?(ABIL_STAT[c.ab]?` · кнопка появится в окне проверки: ${STATS[ABIL_STAT[c.ab]].n}`:' · кнопка появится в окне проверки'):c.kind==='passive'?' · действует сама':'';
     clsH=`<section class="cssec csclass"><h3>Класс: ${esc(c.cls)}</h3><div class="csstats">${STAT_KEYS.map(k=>{const v=c.st[k];return`<span class="cst${v>=2?' hi':v<0?' lo':''}" title="${STATS[k].n}"><i>${STATS[k].i}</i>${STATS[k].s}<b>${signed(v)}</b></span>`;}).join('')}</div>`+
-      csRow(c.ai,ok?'y':'f',`${c.an} · ${ok?'готова':coopOn()?'потрачена на этом этаже':'использована'}`,`${abilDesc(c)} (${abilFreq()})${when}`,null,ok?acts:null)+`</section>`;}}
+      csRow(c.ai,ok?'y':'f',`${c.an} · ${ok?'готова':coopOn()?'потрачена на этом этаже':'использована'}`,`${abilDesc(c)} (${abilFreq()})${when}`,null,ok?acts:null)+(rangedOf(p)?csRow(rangedOf(p).icon,'y',`Дальний бой: ${rangedOf(p).w}`,`До ${rangedOf(p).range} клеток по прямой, сквозь стены и чужие фигуры не стреляет. d20 + Ловкость${rangedOf(p).b?` + ${rangedOf(p).b} (арбалет)`:''}; тратит атаку хода. Ближний бой −${MELEE_PEN}.`,null,null):'')+`</section>`;}}
   $('csbody').innerHTML=clsH+(empty?`<p class="csempty">Сумка пуста — пока ничего нет.</p>`:'')+body+bonus;
 }
 
@@ -6660,7 +6848,7 @@ function render(){
   bp.classList.toggle('nopot',!(p.potions>0));   // нет зелий — кнопка чёрно-белая; появилось — цвет возвращается
   const adp=adPotAvail(p);bp.classList.toggle('adp',adp);   // t127: зелий нет, но есть ролик за зелье — на серой кнопке значок ▶
   if(adp)$('nPotion').textContent='▶';
-  $('bMenu').disabled=!S.online&&isCpuTurn();
+  $('bMenu').disabled=false;   // t133: меню доступно и в ход компьютера / других игроков (ход ИИ на это время встаёт на паузу)
   if(CS_IDX!=null&&$('charsheet')&&!$('charsheet').hidden)paintCharSheet();
   coachCheck();
   document.body.classList.toggle('cpu-turn',lockedTurn());
@@ -6731,12 +6919,13 @@ async function useScrollBag(d={}){
 };
 $('rollcard').onclick=()=>{if(S&&!lockedTurn())act('roll');};
 $('movedie').onclick=()=>{if(S&&!lockedTurn())act('roll');};
+$('rpShoot').onclick=e=>{e.stopPropagation();if(!S||!coopOn())return;if(AIM){aimOff();render();return;}aimOn();};
 $('rpSkip').onclick=()=>{if(S&&coopOn()&&S.phase==='move'){act('dend');return;}askSkip();};
 $('rpHide').onclick=()=>askHide();
 $('rpCloak').onclick=()=>act('cloak');$('rpGhost').onclick=()=>act('ghost');
-// кнопка-лупа по кругу, три фиксированных вида: 1 — крупно на герое, 2 — дальше, 3 — всё подземелье (и снова 1).
+// кнопка-лупа по кругу, четыре фиксированных вида: крупно на герое (zoom=2, с него начинается партия) → дальше (1) → всё подземелье (0) → t133: самый близкий (3) → снова крупно (2).
 // Ручной зум (щипок/колесо) при нажатии сбрасывается: camPreset() в three3d.js возвращает камеру в штатный вид.
-$('bZoom').onclick=()=>{if(introOn)return;const cur=!zoom?0:zoom===1?1:2;zoom=cur===2?1:cur===1?0:2;
+$('bZoom').onclick=()=>{if(introOn)return;zoom=zoom===3?2:zoom===1?0:!zoom?3:1;
   if(window.camPreset)camPreset(zoom);size();follow();};
 
 const RULES=`<ul>
@@ -6775,9 +6964,9 @@ const PRIVACY=`<div class="scrolls" style="font-size:14px">
 <p>Вопросы о данных — разработчику через страницу игры на платформе.</p></div>`;
 $('bMenu').onclick=async()=>{
   if(!S)return;
-  if(!S.online&&(isCpuTurn()||busy))return;
+  if(!S.online&&busy&&!isCpuTurn())return;
   if(!$('modal').hidden)return;
-  inMenu=true;
+  inMenu=true;MENU_HOLD=!S.online;
   try{
   // меню партии: продолжить · начать заново · звук · подсказки · выйти из партии
   // по сети «Начать заново» нет: партию нельзя перезапустить за всех игроков сразу
@@ -6798,7 +6987,7 @@ $('bMenu').onclick=async()=>{
     if(S.online){const ok=await modal({local:true,icon:'!',tone:'fire',title:'Выйти из партии?',text:'Твоим героем дальше будет играть компьютер.',buttons:[{label:'Остаться',value:false},{label:'Выйти',cls:'danger',value:true}]});if(ok){netLeave();leaveToMenu();}}
     else{const ok=await modal({local:true,icon:'!',tone:'fire',title:'Выйти из партии?',text:S.mission||S.players.some(q=>!q.cpu&&alive(q))?'Партия сохранится — её можно будет продолжить из главного меню.':'Ты вернёшься в главное меню.',buttons:[{label:'Остаться',value:false},{label:'Выйти',cls:'danger',value:true}]});if(ok){saveGame();leaveToMenu();}}
   }
-  }finally{inMenu=false;}
+  }finally{inMenu=false;MENU_HOLD=false;}
 };
 // выйти из партии в самое первое меню: партия останавливается (офлайн — сохранена заранее)
 function leaveToMenu(){
@@ -6825,7 +7014,7 @@ window.onAndroidBack=function(){
   if(!S)return false;
   if($('charsheet')&&!$('charsheet').hidden){closeCharSheet();return true;}
   if(!$('modal').hidden){if(inMenu&&modalPrimary)modalPrimary.click();return true;}
-  if(!S.online&&(isCpuTurn()||busy))return true;
+  if(!S.online&&busy&&!isCpuTurn())return true;
   $('bMenu').click();return true;
 };
 // Свернули приложение — сохранить

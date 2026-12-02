@@ -648,7 +648,7 @@ function hpBar(hp,max){const key=hp+'/'+max;if(!hpTexC[key]){const W=128,H=20,c=
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:hpTexC[key],depthTest:false,toneMapped:false}));sp.scale.set(.46,.072,1);sp.renderOrder=5;return sp;}
 function addEvent(g,k,r,c){
   const ev=k.ev;let spec=ev==='boss'?BOSS3[k.boss||0]:ev==='monster'?MON3[k.mon]:MON3[ev]||EV3[ev];
-  const spinner=ITEM_EV.has(ev)||(ev==='monster'&&k.mon===7);   // сундук и мимик выглядят одинаково — оба вращаются, как вещи
+  const spinner=ITEM_EV.has(ev)||(ev==='monster'&&k.mon===7&&!k.mimicOpen);   // t133: раскрытый мимик — монстр на подставке, с полоской здоровья   // сундук и мимик выглядят одинаково — оба вращаются, как вещи
   const item=spinner,mon=!spinner&&(ev==='monster'||ev==='boss'||BAD[ev]),boss=ev==='boss';
   if(item){const d=new THREE.Mesh(glowDisc,itemGlow);d.position.y=.015;g.add(d);}
   let lift=0,host=g;
@@ -677,7 +677,7 @@ function addMerchant(g,r,c){const f=FIG.merchP;if(!f.mesh){loadFig('merchP');ret
   const i=r*N+c;let y=B.monYaw.get(i);
   if(y==null){const q=P&&P();if(q&&q.r!=null){const [hx,hz]=cellXZ(q.r,q.c),[mx,mz]=cellXZ(r,c);y=Math.atan2(hx-mx,hz-mz);}else y=hsh(r,c,64)*Math.PI*2;B.monYaw.set(i,y);}
   w.rotation.y=y;g.add(w);}
-function decoSig(k){const st=k.stash;return (k.rev?'':'h')+(k.stairs?'S':'')+(S.rules==='trophy'||S.rules==='descent'?'T':'')+(k.ev?(k.visited?'v':'u')+k.ev+(k.mon??'')+(k.hp!=null?'h'+k.hp+'/'+k.hpMax:''):'')+'|'+(st?st.kind+(st.zombie?'z':'')+(st.left!=null?st.left:''):'')+'|'+(k.scar||'');}
+function decoSig(k){const st=k.stash;return (k.rev?'':'h')+(k.stairs?'S':'')+(S.rules==='trophy'||S.rules==='descent'?'T':'')+(k.ev?(k.visited?'v':'u')+k.ev+(k.mon??'')+(k.hp!=null?'h'+k.hp+'/'+k.hpMax:'')+(k.mimicOpen?'M':''):'')+'|'+(st?st.kind+(st.zombie?'z':'')+(st.left!=null?st.left:''):'')+'|'+(k.scar||'');}
 // --- мусор на полу: камни, бочки, доски (место и набор постоянны для клетки, как декор в 2D)
 const woodMat=new THREE.MeshStandardMaterial({color:0x6b4a2a,roughness:.85});
 const woodDark=new THREE.MeshStandardMaterial({color:0x4a3220,roughness:.9});
@@ -872,7 +872,7 @@ function makePoly(kind){const look=DICE_LOOK[kind],src=kind==='d4'?new THREE.Tet
 // по очереди и копирует картинку в его собственный холст. Если WebGL нет — остаются плоские 2D-кубики.
 const dice3d=(()=>{let R3=null,sc,cam3,cvs,dice={},slots=[],rs=0;
   const css=`body.three .rp-die::before,body.three .rp-die::after{display:none}body.three .rp-die>b,body.three .rp-die>small{visibility:hidden}
-    body.three .rp-die.rolling,body.three .rollcard.ready .rp-die,body.three .rollpop.done .rp-die{animation:none}
+    body.three .rp-die.rolling,body.three .rollcard.ready .rp-die,body.three .rollpop.done .rp-die,body.three .tdice .rp-die.rolling{animation:none}
     body.three .die.d3{background:none!important;color:transparent!important;text-shadow:none!important;position:relative;animation:none!important}
     .dice3d{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2}`;
   function init(){if(R3)return true;try{const s2=document.createElement('style');s2.textContent=css;document.head.appendChild(s2);
@@ -894,10 +894,11 @@ const dice3d=(()=>{let R3=null,sc,cam3,cvs,dice={},slots=[],rs=0;
   // какие поля с кубиками сейчас на экране (окно хода — d4; проверки, бой, кости с крысюком — d20)
   function findHosts(){const out=[],pop=document.getElementById('rollpop');
     if(pop&&!pop.hidden){const el=document.getElementById('rpDie');if(el&&el.offsetParent)out.push({el,kind:'d4',size:90,dist:4.5});}
+    {const t4=document.getElementById('tD4');if(t4&&t4.offsetParent)out.push({el:t4,kind:'d4',size:90,dist:4.5});}   // t133: d4 в обучении (шаг 2) — раньше 2D-кубик прятался стилями 3D, а 3D для него не рисовался
     for(const el of document.querySelectorAll('.die')){if(out.length>=4)break;if(el.offsetParent&&el.getBoundingClientRect().width>0)out.push({el,kind:'d20',size:80,dist:4.9});}
     return out;}
   function step(s,now){const t=now/1000;
-    if(s.kind==='d4'){const rl=s.el.classList.contains('rolling'),v=parseInt((document.getElementById('rpVal')||{}).textContent);
+    if(s.kind==='d4'){const rl=s.el.classList.contains('rolling'),v=parseInt((s.el.querySelector('b')||document.getElementById('rpVal')||{}).textContent);
       if(rl&&!s.d4Rolling)roll(s);if(!rl&&s.d4Rolling&&v>=1)settle(s,v);
       if(!rl&&!(v>=1)&&s.mode!=='idle')s.mode='idle';s.d4Rolling=rl;}
     if(s.mode==='idle'){eul.set(.5+Math.sin(t*.9+s.ph)*.15,t*.9+s.ph,.2);s.q.setFromEuler(eul);s.y=Math.sin(t*2.2+s.ph)*.05;s.k=1;}
@@ -1067,7 +1068,7 @@ const wholeDist=()=>{const key=cam.aspect.toFixed(3)+'|'+cam.fov+'|'+N+'|'+C;if(
 // пределы расстояния камеры: ближе — 3,4; дальше — «всё подземелье» + небольшой запас. Щипок, колесо и кнопка масштаба не выводят камеру за них.
 const CAM_MIN=3.4,CAM_MARGIN=1.08;
 const camMax=()=>wholeDist()*CAM_MARGIN;
-const zoomDist=()=>zoom===0||zoom===false?wholeDist():zoom===1?12:7.5;
+const zoomDist=()=>zoom===0||zoom===false?wholeDist():zoom===1?12:zoom===3?4.6:7.5;   // t133: 3 — самый близкий вид
 const clampMul=m=>{const base=zoomDist(),lo=CAM_MIN/base,hi=Math.max(lo,camMax()/base);return Math.min(hi,Math.max(lo,isFinite(m)?m:1));};
 let ovw=false;
 const ptr=new Map();let pinch0=0,dm0=1,moved=0,downAt=0;
@@ -1088,7 +1089,7 @@ addEventListener('keydown',wake3d);
 cv.addEventListener('wheel',e=>{e.preventDefault();distMul=clampMul(distMul*(1+Math.sign(e.deltaY)*.1));},{passive:false});
 // t114: кнопка-лупа: три ФИКСИРОВАННЫХ вида (крупно на герое → дальше → всё подземелье); ручной зум, поворот и наклон сбрасываются
 window.camPreset=function(z){const whole=z===0||z===false;
-  distMul=1;tAz=whole?0:.55;tEl=whole?1.2:.95;userUntil=0;
+  distMul=1;tAz=whole?0:.55;tEl=whole?1.2:z===3?.85:.95;userUntil=0;
   if(peekBack){peekBack.distMul=1;peekBack.tAz=tAz;peekBack.tEl=tEl;}   // «подглядывание» не вернёт старый ручной зум
   activeUntil=performance.now()+800;};
 // пилюля героя — камера к нему
@@ -1114,6 +1115,7 @@ function tap(x,y){
   const b=cv.getBoundingClientRect();ray.setFromCamera({x:(x-b.left)/b.width*2-1,y:-(y-b.top)/b.height*2+1},cam);
   if(!ray.ray.intersectPlane(plane,hit))return;
   const c=Math.round(hit.x)+C,r=Math.round(hit.z)+C;if(!inB(r,c))return;
+  if(window.aimTap&&aimTap(r,c))return;   // t133: прицеливание дальнего боя
   if(S.phase==='tp'){if(S.tp&&S.tp.spots.some(([a,b2])=>a===r&&b2===c))act('tp',{r,c});return;}
   if(busy)return;
   if(S.phase==='roll'){if(typeof hintRollDie==='function')hintRollDie();return;}
@@ -1123,6 +1125,18 @@ function tap(x,y){
   if(o)act('move',{r:o.r,c:o.c,j:o.jump?1:0});
 }
 
+// t133: экранные координаты точки над клеткой (прицелы дальнего боя)
+const csV=new THREE.Vector3();
+window.cellScreen=function(r,c,h){const [x,z]=cellXZ(r,c);csV.set(x,h||.9,z).project(cam);if(csV.z>1)return null;const b=cv.getBoundingClientRect();return{x:b.left+(csV.x+1)/2*b.width,y:b.top+(1-csV.y)/2*b.height};};
+// t133: полёт стрелы/болта от стрелка к цели (промах — пролетает мимо)
+const arrowMat=new THREE.MeshBasicMaterial({color:0xfff0b8}),arrowTip=new THREE.MeshBasicMaterial({color:0xbfe4ff});
+window.shotFx=function(r0,c0,r1,c1,hit){if(!S)return;const [x0,z0]=cellXZ(r0,c0);let [x1,z1]=cellXZ(r1,c1);
+  if(!hit){const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz)||1;x1+=(-dz/l)*.45+dx/l*.6;z1+=(dx/l)*.45+dz/l*.6;}
+  const g=new THREE.Group(),sh=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.42,6),arrowMat),tp=new THREE.Mesh(new THREE.ConeGeometry(.034,.09,6),arrowTip);
+  sh.rotation.z=Math.PI/2;tp.rotation.z=-Math.PI/2;tp.position.x=.25;g.add(sh,tp);g.rotation.y=Math.atan2(-(z1-z0),x1-x0);SC.add(g);
+  const t0=performance.now(),T=Math.max(260,Math.hypot(x1-x0,z1-z0)*80);
+  const st=()=>{const k=Math.min(1,(performance.now()-t0)/T);g.position.set(x0+(x1-x0)*k,.42+Math.sin(k*Math.PI)*.22,z0+(z1-z0)*k);activeUntil=performance.now()+120;
+    if(k<1)requestAnimationFrame(st);else setTimeout(()=>{SC.remove(g);sh.geometry.dispose();tp.geometry.dispose();},hit?60:400);};st();};
 // 2D-поле больше не рисуем — экономим батарею
 drawFrame=function(){};drawDark=function(){};
 // «Охотники»: как в 2D — охотник за краем видимой части поля показан аватаром у края окна игры,
