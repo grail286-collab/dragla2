@@ -99,6 +99,7 @@ canvas{display:block;touch-action:pan-x pan-y;cursor:pointer}
 #fx{position:absolute;inset:0;pointer-events:none}
 #fog{position:absolute;pointer-events:none;display:none}
 #dark{position:absolute;inset:0;pointer-events:none;animation:dkFlick 3.2s infinite}
+body.three #dark{animation:none}   /* t135 */
 @keyframes dkFlick{0%,100%{opacity:1}18%{opacity:.95}27%{opacity:.99}46%{opacity:.93}61%{opacity:1}79%{opacity:.96}}
 @media (prefers-reduced-motion:reduce){#dark{animation:none}}
 
@@ -946,6 +947,16 @@ body:has(#modal:not([hidden])) .coach,body:has(#tutor:not([hidden])) .coach{disp
   opacity:var(--ghead);filter:drop-shadow(0 3px 4px rgba(0,0,0,.7));animation:gEyes 3.8s ease-in-out infinite}
 @keyframes gEyes{0%,100%{--eg:.45}50%{--eg:1}}
 @media (prefers-reduced-motion:reduce){.boardslot::before{animation:none;--eg:.75}}
+/* t135: глаза — отдельным слоем (.geyes), голова без анимации: перерисовки головы с фильтром каждый кадр больше нет */
+.boardslot::before{animation:none;--eg:0}
+.boardslot>.geyes{position:absolute;z-index:9;pointer-events:none;left:50%;transform:translateX(-50%);
+  width:var(--hw);height:calc(var(--gs)*280px);top:calc(var(--gs)*-72.5px);opacity:var(--ghead)}
+.boardslot>.geyes::before{content:"";position:absolute;inset:0;will-change:opacity;animation:gEyesO 3.8s ease-in-out infinite;
+  background:
+    radial-gradient(circle calc(var(--gs)*34px) at 40.2% 51%,rgba(190,240,255,.85) 0,rgba(80,175,255,.5) 35%,rgba(40,110,255,0) 100%),
+    radial-gradient(circle calc(var(--gs)*34px) at 59.8% 51%,rgba(190,240,255,.85) 0,rgba(80,175,255,.5) 35%,rgba(40,110,255,0) 100%)}
+@keyframes gEyesO{0%,100%{opacity:.45}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.boardslot>.geyes::before{animation:none;opacity:.75}}
 /* t123: страховка рамки поля. Если img/frame3.webp не загрузился (файл не залит на хостинг / битый кэш), скрипт ниже ставит html.nof3 —
    тогда вместо картинки рисуется простая синяя каменная рамка, чтобы поле не оставалось «голым» (голова дракона остаётся сверху). */
 .nof3 .boardslot::after{border-image:none;border-color:#2b4c98;border-width:6px;border-radius:9px;left:0;right:0;top:0;bottom:0;
@@ -1158,8 +1169,6 @@ body #ld3d .s{color:#93a6cc}
 @media (max-height:560px){#sheet>.sbody,#csheet.frame{padding-top:calc(var(--ds)*196px - var(--ft) + 6px)}}
 /* окно с картинкой: значок выезжает на край картинки, как раньше */
 .sheet.frame .mimg{margin-top:0}
-/* t133: при прокрутке длинного текста картинка окна стоит на месте, текст уезжает под неё */
-#sheet>.sbody>.mimg:not([hidden]){position:sticky;top:var(--mimg-top,0px);z-index:4;flex:none}
 /* лист персонажа: рамка и голова вылезают над окном — отступаем от карточек героев на их высоту (--cs-top) и ещё на вылет рамки */
 body.cs-open #charsheet{padding-top:calc(var(--cs-top,16px) + var(--ds)*74px + 4px)}
 /* подсказка-«коуч» и чат: та же каменная кромка без головы */
@@ -1317,7 +1326,7 @@ button:focus-visible,.pick:focus-visible{outline:none}
 <div class="app">
   <div class="top" id="top"></div>
   <div class="srow" id="srow" hidden><div class="mgoal" id="mgoal" hidden></div><div class="wake" id="wake" hidden></div><div class="tmr" id="tmr" hidden></div></div>
-  <div class="boardslot">
+  <div class="boardslot"><i class="geyes" aria-hidden="true"></i>
   <div class="dphase" id="dphase" hidden></div>
   <div class="dask" id="dask" hidden><div class="dq" id="daskQ"></div><button type="button" class="primary" id="daskYes">Да</button><button type="button" id="daskNo">Нет</button></div>
   <div class="board frame" id="box"><div class="stage" id="stage"><canvas id="board" aria-label="Игровое поле 21 на 21"></canvas><canvas id="dark" aria-hidden="true"></canvas><canvas id="fog" aria-hidden="true"></canvas><canvas id="fx" aria-hidden="true"></canvas></div></div>
@@ -2822,7 +2831,7 @@ function modal(o){
       if(sb.b){bonus+=sb.b;bonusText=bonusT(bonusText,sb.t);}
       let cpuWant='roll',rerolled=false;o.cpuPick=()=>cpuWant;   // выбор компьютера в окне броска
       const chance=b=>Math.max(0,Math.min(1,(21-(dc-b))/20));
-      const bLine=(b,t)=>b?`<br>${b>0?'Бонус +':'Штраф −'}${Math.abs(b)} (${t})`:'';
+      const bLine=(b,t)=>(b||t)?`<br>${b>0?'Бонус +':b<0?'Штраф −':'Бонус +'}${Math.abs(b)} (${t})`:'';   // t135: строка видна и когда бонус и штраф сошлись в ноль (ловкость +2 и ближний бой −2)
       // t131: почему способности нет в этом окне: не та характеристика, уже потрачена, заговор на неудачу
       const hintLine=post=>{
         const need=cl&&ABIL_STAT[cl.ab];if(!need||!sk||!STATS[sk])return '';
@@ -4558,9 +4567,9 @@ async function ratDice(p){
    если прямая идёт точно через угол клетки — открыты должны быть все четыре стенки вокруг этого угла и обе боковые клетки свободны.
    Стрелу останавливают стена, завал, другой монстр (в т. ч. босс, раскрытый мимик), другой живой герой и грибной торговец.
    Бросок d20 + Ловкость + те же бафы/дебафы, что в бою (амулет, проклятие, ожог −3, заговор на неудачу); арбалет +1.
-   Попадание: урон как в ближнем бою; промах — ответного удара нет. Выстрел тратит атаку хода. Ближний бой этих героев в «Спуске» −4. */
+   Попадание: урон как в ближнем бою; промах — ответного удара нет. Выстрел тратит атаку хода. Ближний бой этих героев в «Спуске» −2. */
 const RANGED={archer:{w:'лук',range:5,b:0,icon:'➶',img:'img/shot-bow.jpg',verb:'натягивает тетиву'},ranger:{w:'арбалет',range:4,b:1,icon:'➹',img:'img/shot-xbow.jpg',verb:'вскидывает арбалет'}};
-const MELEE_PEN=4;
+const MELEE_PEN=2;
 const rangedOf=p=>{if(!coopOn())return null;const c=clsOf(p);return c&&RANGED[c.id]||null;};
 // стоит ли на клетке то, что останавливает стрелу (кроме самого стрелка)
 function shotBlock(p,r,c){const x=cell(r,c);if(!x||!x.rev||x.block)return true;
@@ -5292,7 +5301,7 @@ let AC=null,gSfx=null,gMus=null;
 function acInit(){if(AC)return AC;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();
   gSfx=AC.createGain();gMus=AC.createGain();gSfx.connect(AC.destination);gMus.connect(AC.destination);acGains();}catch(e){AC=null;}return AC;}
 function acGains(){if(!AC)return;try{gSfx.gain.value=sfxVol/100;gMus.gain.value=musicVol/100;}catch(e){}}
-function acWake(){acInit();if(AC&&AC.state!=='running'){try{AC.resume();}catch(e){}}}
+function acWake(){acInit();if(AC&&AC.state!=='running'&&!window.__adHold){try{AC.resume();}catch(e){}}if(AC)sbufWarm();}
 ['pointerdown','touchend','keydown'].forEach(t=>document.addEventListener(t,acWake,true));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)acWake();});
 // звук через свой усилитель: v — громкость этого звука (0..1) до общей громкости раздела
@@ -5300,14 +5309,38 @@ function aVol(a,kind,v){
   if(AC&&!a.__g){try{const src=AC.createMediaElementSource(a),g=AC.createGain();src.connect(g);g.connect(kind==='music'?gMus:gSfx);a.__g=g;}catch(e){a.__g=null;}}
   if(a.__g){a.__g.gain.value=v;a.volume=1;}
   else a.volume=Math.max(0,Math.min(1,v*(kind==='music'?musicVol:sfxVol)/100));}
+/* t135: короткие звуки — через Web Audio. Файл скачивается и раскодируется ОДИН раз, дальше играет из памяти.
+   Раньше каждый звук был элементом <audio>: на iPhone Safari при каждом проигрывании заново подкачивал файл,
+   а одиночные звуки атмосферы создавали новый <audio> + узел Web Audio, которые никогда не освобождались — со временем игра тормозила. */
+const SBUF={},SBUF_P={};
+function sbufLoad(src){
+  if(!AC||SBUF[src]!=null)return SBUF_P[src]||Promise.resolve(SBUF[src]);
+  if(!SBUF_P[src])SBUF_P[src]=fetch(src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})
+    .then(ab=>new Promise((ok,no)=>{try{const pr=AC.decodeAudioData(ab,ok,no);if(pr&&pr.then)pr.then(ok,no);}catch(e){no(e);}}))
+    .then(b=>{SBUF[src]=b;return b;}).catch(()=>{SBUF[src]=false;return false;});
+  return SBUF_P[src];}
+// true — звук взят Web Audio (играет сейчас или как только раскодируется); false — играть старым способом
+function sbufPlay(src,v){
+  if(!AC||!gSfx||SBUF[src]===false)return false;
+  const go=b=>{try{if(AC.state!=='running'&&!window.__adHold){try{AC.resume();}catch(e){}}
+    const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=v;s.connect(g);g.connect(gSfx);
+    s.onended=()=>{try{s.disconnect();g.disconnect();}catch(e){}};s.start(0);}catch(e){}};
+  const b=SBUF[src];if(b){go(b);return true;}
+  const t0=performance.now();sbufLoad(src).then(b=>{if(b&&performance.now()-t0<900&&soundOn&&!window.__adHold)go(b);});return true;}
+// частые звуки раскодируем сразу после первого касания (когда появляется AudioContext), остальные — при первом проигрывании
+function sbufWarm(){if(!AC||sbufWarm.done)return;sbufWarm.done=true;
+  const q=['btn','dice','step','monster','trap','coins','success','fail','kill','chest'].map(k=>SFX[k]).filter(Boolean);
+  const next=()=>{const u=q.shift();if(u)sbufLoad(u).then(()=>setTimeout(next,60));};next();}
 function sfx(name){
   if(!soundOn||!SFX[name]||window.__adHold)return;   // t127: на время ролика звуки игры молчат
+  if(sbufPlay(SFX[name],1))return;   // t135
   try{let a=sfxCache[name];if(!a){a=sfxCache[name]=new Audio(SFX[name]);a.preload='auto';}
     aVol(a,'sfx',1);a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}
 }
 // звуки: самые частые — сразу, остальные — фоном по одному, чтобы не забивать сеть на старте
 {const first=['btn','dice','step','monster','trap','coins','success','fail','kill','chest'];
- const pre=k=>{if(sfxCache[k]||!SFX[k])return;try{sfxCache[k]=new Audio(SFX[k]);sfxCache[k].preload='auto';}catch(e){}};
+ const pre=k=>{if(window.AudioContext||window.webkitAudioContext)return;   // t135: с Web Audio элементы <audio> заранее не нужны
+   if(sfxCache[k]||!SFX[k])return;try{sfxCache[k]=new Audio(SFX[k]);sfxCache[k].preload='auto';}catch(e){}};
  first.forEach(pre);const rest=Object.keys(SFX).filter(k=>!first.includes(k));
  const next=()=>{const k=rest.shift();if(!k)return;pre(k);setTimeout(next,350);};setTimeout(next,4000);}
 // щелчок на любую кнопку интерфейса; броски кубиков звучат своим звуком, поэтому их пропускаем
@@ -5321,7 +5354,7 @@ document.addEventListener('click',e=>{
 /* ---------- музыка: вступление на экране выбора игроков, подземелье — фоном по кругу ---------- */
 const MUSIC={wake:{src:'sfx/dragon_not_wait.mp3',vol:0.4},intro:{src:'sfx/intro_music.mp3',vol:0.7},dungeon:{src:['sfx/dungeon_back_music1.mp3','sfx/dungeon_back_music2.mp3'],vol:0.35}};
 let musicVol=loadVol('dragon-music-vol','dragon-music'),musicOn=musicVol>0;
-let musicTrack=null,musicWant=null;
+let musicTrack=null,musicWant=null;const musicEl={};
 function splashUp(){const sp=document.getElementById('splash');return !!(sp&&!window.SPLASH_DONE);}
 function playMusic(name){
   musicWant=name;
@@ -5329,7 +5362,9 @@ function playMusic(name){
   if(name==='intro'&&splashUp())return;   // интро-музыка — сразу после заставки студии, не под логотипом
   if(musicTrack&&musicTrack.__name===name&&!musicTrack.paused)return;
   stopMusic(true);
-  try{const src=MUSIC[name].src,a=new Audio(Array.isArray(src)?src[Math.floor(Math.random()*src.length)]:src);a.loop=true;aVol(a,'music',MUSIC[name].vol);a.__name=name;musicTrack=a;
+  try{const src0=MUSIC[name].src,src=Array.isArray(src0)?src0[Math.floor(Math.random()*src0.length)]:src0;
+    let a=musicEl[src];if(!a){a=musicEl[src]=new Audio(src);a.loop=true;}else{try{a.currentTime=0;}catch(e){}}   // t135: элемент на файл — один, повторно
+    aVol(a,'music',MUSIC[name].vol);a.__name=name;musicTrack=a;
     const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}
 }
 function setVol(kind,v){
@@ -5372,7 +5407,9 @@ const AMB_ONE={hEye:['sfx/hunter_eye.mp3',0.6],hHound:['sfx/hunter_hound.mp3',0.
 const ambA={},ambNext={haunt:0,fast:0,stone:0};let ambHold=false,ambLastStone=0;
 window.ambPause=v=>{ambHold=!!v;ambTick();};
 function ambOn(){return soundOn&&!ambHold&&!document.hidden&&S&&!S.over&&S.phase!=='intro'&&$('mainmenu').hidden;}
-function ambOne(k,mul=1){if(!ambOn())return;try{const [src,v]=AMB_ONE[k],a=new Audio(src);aVol(a,'sfx',Math.min(1,v*mul));const pr=a.play();pr&&pr.catch(()=>{});}catch(e){}}
+const ambEl={};   // t135: одиночные звуки атмосферы — из памяти (Web Audio); без него — один элемент <audio> на звук, а не новый каждый раз
+function ambOne(k,mul=1){if(!ambOn())return;try{const [src,v]=AMB_ONE[k],vol=Math.min(1,v*mul);if(sbufPlay(src,vol))return;
+  let a=ambEl[k];if(!a)a=ambEl[k]=new Audio(src);aVol(a,'sfx',vol);try{a.currentTime=0;}catch(e){}const pr=a.play();pr&&pr.catch(()=>{});}catch(e){}}
 function ambTick(){
   const on=ambOn();
   for(const k in AMB_LOOP){let a=ambA[k];
@@ -6747,7 +6784,11 @@ function pill(i){
   const html=`<div class="crest">${p.portrait!=null?`<img alt="" src="${PORTRAITS[p.portrait]}">`:esc((p.name||'?').slice(0,1).toUpperCase())}</div>
     <div class="pl1"><span class="pname">${esc(p.short)}</span>${p.cpu?'<span class="ai">ИИ</span>':''}${S&&S.rules==='trophy'?`<span class="tro" title="Трофеи охотника">⚔<b>${p.tro||0}</b></span>`:''}</div>
     <div class="pl2"><span class="coin"><b>${p.gold}</b></span><span class="st">${st}</span><span class="hp">${'♥'.repeat(Math.max(0,p.hp))}${'♡'.repeat(Math.max(0,maxHP(p)-p.hp))}${p.lock>0?`<span class="hplock" title="Сердце в залоге у демона: ещё ${p.lock} ${plural(p.lock,'ход','хода','ходов')}">♥</span>`:''}</span></div>`;
-  if(el.__h!==html){el.__h=html;el.innerHTML=html;}   // плашка не пересобирается, если ничего не поменялось (портрет не мигает, нет лишней вёрстки)
+  if(el.__h!==html){el.__h=html;
+    // t135: портрет (первый элемент) не трогаем, если он тот же — меняем только строки с именем, золотом и сердцами
+    const ci=html.indexOf('</div>')+6,crest=html.slice(0,ci);
+    if(el.__c===crest&&el.firstElementChild){while(el.lastChild&&el.lastChild!==el.firstElementChild)el.removeChild(el.lastChild);el.insertAdjacentHTML('beforeend',html.slice(ci));}
+    else{el.__c=crest;el.innerHTML=html;}}   // плашка не пересобирается, если ничего не поменялось (портрет не мигает, нет лишней вёрстки)
 }
 function renderWake(){
   const w=$('wake'),on=!!(S&&S.rules==='wake');
@@ -7033,7 +7074,7 @@ setTimeout(()=>{if(document.getElementById('ld3d')&&window.__3d&&__3d.loader){tr
 </script>
 <script src="lib/three.min.js"></script>
 <script src="assets.js?v=models1"></script>
-<script src="three3d.js?v=t121"></script>
+<script src="three3d.js?v=t135"></script>
 <script src="die3d.js?v=bottom1"></script>
 <script>
 /* ===== fx3: отдельный экран выбора героя =====

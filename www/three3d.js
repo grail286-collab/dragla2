@@ -25,6 +25,17 @@ const moon=new THREE.DirectionalLight(0x9aa6c4,.3);moon.position.set(-8,14,6);mo
 // --- текстуры из игры
 const TL=new THREE.TextureLoader();
 const tex=(u,srgb=true)=>{const t=TL.load(u);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;};
+// t135: одна текстура на картинку — портреты героев и охотников раньше загружались заново в каждой партии и не освобождались
+const texCache={};const texC=(u,near)=>{const k=u+(near?'|n':'');let t=texCache[k];if(!t){t=texCache[k]=tex(u);if(near)t.magFilter=THREE.NearestFilter;}return t;};
+// t135: освобождение 3D-объектов (фишки прошлой партии, поле прошлого этажа). Свои геометрии/материалы узнаём по id:
+// всё, что создано после отметки id0. Общие модели (FIG), общие материалы и кэш-текстуры не трогаем.
+const idMark=()=>({g:new THREE.BufferGeometry().id,m:new THREE.Material().id});
+function figShared(){const s=new Set();for(const k in FIG){const f=FIG[k];if(!f)continue;for(const key in f){const v=f[key];if(v&&v.isObject3D)v.traverse(o=>{if(o.geometry)s.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>s.add(m));});}}return s;}
+function freeObj(root,id0,keep){if(!root||!id0)return;try{keep=keep||figShared();root.traverse(o=>{
+    if(o.geometry&&o.geometry.id>=id0.g&&!o.geometry._shared&&!keep.has(o.geometry))o.geometry.dispose();
+    if(o.material)[].concat(o.material).forEach(m=>{if(m&&m.id>=id0.m&&!keep.has(m))m.dispose();});
+    if(o.isLight&&o.shadow&&o.shadow.map){o.shadow.map.dispose();o.shadow.map=null;}});}catch(e){}}
+window.__t135free={freeObj,idMark,texCache};
 const texRock=tex('img/rock-black.jpg');texRock.wrapS=texRock.wrapT=THREE.RepeatWrapping;
 /* Атлас пола: положить файл в img/floor_atlas.png
    Сетка FLOOR_ATLAS_COLS×FLOOR_ATLAS_ROWS (сейчас 4×3 = 12 плиток), порядок row-major (слева направо, сверху вниз).
@@ -379,8 +390,9 @@ function stampRim(rims,rimN,rimEdges){
 const dm=new THREE.Object3D();
 function cellXZ(r,c){return [c-C,r-C];}
 function build(){
-  if(B){SC.remove(B.g);B.g.traverse(o=>{if(o.geometry&&!o.geometry._shared)o.geometry.dispose();});
+  if(B){SC.remove(B.g);if(B.id0)freeObj(B.g,B.id0);else B.g.traverse(o=>{if(o.geometry&&!o.geometry._shared)o.geometry.dispose();});   // t135: и материалы тоже
     if(B.rockGeo)B.rockGeo.dispose();if(B.wallGeo)B.wallGeo.dispose();if(B.rimGeo)B.rimGeo.dispose();}
+  const _bid0=idMark();   // t135: всё, что создано дальше, принадлежит этому полю
   const g=new THREE.Group();SC.add(g);
   const n=N*N;
   // скала закрытых клеток: по одной InstancedMesh на плитку атласа (общий материал нельзя развести по экземплярам)
@@ -437,7 +449,7 @@ function build(){
   const flames=[new THREE.InstancedMesh(fgeo1,flameMat,n),new THREE.InstancedMesh(fgeo2,flameMat2,n)];
   flames.forEach(f=>{f.frustumCulled=false;f.count=0;f.visible=false;g.add(f);});
   const sh=N/2+1;Object.assign(moon.shadow.camera,{left:-sh,right:sh,top:sh,bottom:-sh,near:1,far:40});moon.shadow.camera.updateProjectionMatrix();
-  B={g,n,N,rocks,walls,wallsCh,rims,floors,zero,rim:rims[0],rimN,rimEdges,rockGeo,wallGeo,rimGeo,cache:new Array(n).fill(''),deco:[],arches:new Set(),archG:new Map(),torches:[],flames,fireN:-1,lair,pitLight,anim:[],G:S,cells:S.cells,monYaw:new Map()};
+  B={id0:_bid0,g,n,N,rocks,walls,wallsCh,rims,floors,zero,rim:rims[0],rimN,rimEdges,rockGeo,wallGeo,rimGeo,cache:new Array(n).fill(''),deco:[],arches:new Set(),archG:new Map(),torches:[],flames,fireN:-1,lair,pitLight,anim:[],G:S,cells:S.cells,monYaw:new Map()};
   if(S.rules==='descent'){lair.g.visible=false;}   // в «Спуске» логова нет — в центре просто провал
   {const need=['dragon',...new Set(S.players.map(heroKind))];if(S.awake)need.push('wake');if(S.rules==='hunt'&&(S.hunters||[]).length)need.push(...S.hunters.map(h=>h.k));
    const todo=need.filter(k=>!FIG[k].mesh);
@@ -839,7 +851,7 @@ function bgLoad(){const q=['dead','wake',...(S&&S.rules==='hunt'?['hound','eye',
 function attachFigure(T,kind){const f=FIG[kind];if(!f)return;loadFig(kind);
   const go=()=>{const FS=FIG_S*heroK(kind);const m=f.mesh.clone();m.scale.setScalar(FS);m.position.y=.5*FS+.0132;   // ступни на одной и той же высоте у всех (как было у орка)
       // фигурка стоит прямо на плитке: лишняя подставка и ободок убраны
-    if(T.base){T.g.remove(T.base);T.base=null;}if(T.rim){T.g.remove(T.rim);T.rim=null;}
+    if(T.base){T.g.remove(T.base);T.base.geometry.dispose();T.base.material.dispose();T.base=null;}if(T.rim){T.g.remove(T.rim);T.rim.geometry.dispose();T.rim.material.dispose();T.rim=null;}   // t135: и освобождаем
     const fig=new THREE.Group();fig.add(m);T.g.add(fig);T.fig=fig;
     T.torch.visible=false;                                   // у фигурки свой факел в руке
     const tp=new THREE.Vector3(...f.torch).multiplyScalar(FS);tp.y+=m.position.y;
@@ -993,10 +1005,11 @@ const tokens=new Map();
 // для автотестов: сколько фишек героев сейчас на сцене
 window.dbg3d={cam:()=>({dist,distMul,min:CAM_MIN,max:camMax(),whole:wholeDist(),tgt:[tgt.x,tgt.z],az:tAz,el:tEl,pos:cam.position.toArray(),d:Math.hypot(cam.position.x-tgt.x,cam.position.y,cam.position.z-tgt.z)}),arches:()=>B?B.archG.size:-1,dice:()=>dice3d.slots(),heroes:()=>[...tokens.values()].filter(T=>SC.children.includes(T.g)).length,tokens:()=>tokens.size,groups:()=>[...tokens.values()].map(T=>T.g),inScene:g=>SC.children.includes(g)};
 function heroToken(p){
+  const id0=idMark();   // t135
   const g=new THREE.Group(),colr=new THREE.Color(pcol(p));
   const base=new THREE.Mesh(new THREE.CylinderGeometry(.28,.32,.09,24),new THREE.MeshStandardMaterial({color:0x1b1f2e,metalness:.6,roughness:.4}));base.position.y=.05;base.castShadow=true;g.add(base);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(.29,.028,8,32),new THREE.MeshStandardMaterial({color:colr,emissive:colr,emissiveIntensity:.7,metalness:.8,roughness:.3}));rim.rotation.x=Math.PI/2;rim.position.y=.1;g.add(rim);   // подставка + цветной ободок — только запасной вариант, пока фигурка героя не загрузилась (с фигуркой убираются)
-  const pt=tex(PORTRAITS[p.portrait]||PORTRAITS[0]);pt.magFilter=THREE.NearestFilter;
+  const pt=texC(PORTRAITS[p.portrait]||PORTRAITS[0],true);
   const stand=new THREE.Group();
   const back=new THREE.Mesh(new THREE.CircleGeometry(.29,32),new THREE.MeshStandardMaterial({color:colr,metalness:.7,roughness:.3,side:THREE.DoubleSide}));back.position.z=-.005;
   stand.add(back,new THREE.Mesh(new THREE.CircleGeometry(.25,32),new THREE.MeshBasicMaterial({map:pt})));stand.position.y=.48;g.add(stand);
@@ -1008,7 +1021,7 @@ function heroToken(p){
   const lt=new THREE.PointLight(0xff9a48,2,4.6,1.6);lt.position.set(.28,1,.05);lt.shadow.mapSize.set(384,384);lt.shadow.bias=-.004;g.add(lt);
   const halo=new THREE.Mesh(new THREE.RingGeometry(.34,.42,40),new THREE.MeshBasicMaterial({color:0xecc66a,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));halo.rotation.x=-Math.PI/2;halo.position.y=.03;g.add(halo);
   SC.add(g);
-  const T={g,stand,lt,fo,halo,torch,colr,base,rim,ph:Math.random()*9,x:null,z:null};
+  const T={id0,g,stand,lt,fo,halo,torch,colr,base,rim,ph:Math.random()*9,x:null,z:null};
   attachFigure(T,heroKind(p));   // портрет 8 — орк Грок
   return T;
 }
@@ -1017,14 +1030,15 @@ function roomSpot(i){const a=i/4*Math.PI*2+.6;return [Math.cos(a)*.95,Math.sin(a
 // --- охотники
 const hTok=new Map();
 function hunterToken(h){
+  const id0=idMark();   // t135
   const d=HUNTERS[h.k],g=new THREE.Group(),col=new THREE.Color(d.col);
   const base=new THREE.Mesh(new THREE.CylinderGeometry(.3,.34,.1,24),new THREE.MeshStandardMaterial({color:0x140a12,metalness:.5,roughness:.5}));base.position.y=.05;g.add(base);
-  const t=tex(d.ava);
+  const t=texC(d.ava);
   const disc=new THREE.Mesh(new THREE.CircleGeometry(.28,32),new THREE.MeshBasicMaterial({map:t}));
   const back=new THREE.Mesh(new THREE.CircleGeometry(.32,32),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}));back.position.z=-.005;
   const stand=new THREE.Group();stand.add(back,disc);stand.position.y=.5;g.add(stand);
   const l=new THREE.PointLight(col,1.2,2.6,2);l.position.y=.6;g.add(l);
-  SC.add(g);const T={g,stand,l,x:null,z:null,fly:0};
+  SC.add(g);const T={id0,g,stand,l,x:null,z:null,fly:0};
   const f=FIG[h.k],hf=HFIG[h.k];
   if(f&&hf){const go=()=>{const m=f.mesh.clone();m.scale.setScalar(hf.k);m.position.y=.1+hf.y*hf.k;const fig=new THREE.Group();fig.add(m);g.add(fig);T.fig=fig;T.fly=hf.fly?1:0;
       stand.scale.setScalar(.5);stand.position.y=hf.fly?1.45:(h.k==='hound'?.85:1.4);l.position.y=.9;
@@ -1212,10 +1226,10 @@ function frame(){
     if(k>=1){hideRock(a.i);return false;}
     rockAt(a.i,a.r,a.c,k);return true;});
   // герои: фишки прошлой партии убираем (новая игра с меньшим числом героев не должна показывать «лишних»)
-  tokens.forEach((T,i)=>{if(T.G!==S||i>=S.players.length){SC.remove(T.g);tokens.delete(i);}});
+  tokens.forEach((T,i)=>{if(T.G!==S||i>=S.players.length){SC.remove(T.g);freeObj(T.g,T.id0);tokens.delete(i);}});   // t135: и освобождаем
   const cur=P();
   S.players.forEach((p,i)=>{
-    let T=tokens.get(i);if(!T||T.G!==S){if(T)SC.remove(T.g);T=heroToken(p);T.G=S;tokens.set(i,T);}
+    let T=tokens.get(i);if(!T||T.G!==S){if(T){SC.remove(T.g);freeObj(T.g,T.id0);}T=heroToken(p);T.G=S;tokens.set(i,T);}
     const down=p.mode==='dead'&&S.rules==='descent'&&p.r!=null;   // «Спуск»: герой без сил лежит на поле, пока его не поднимут
     const vis=(p.mode!=='dead'||down)&&p.mode!=='home';T.g.visible=vis;if(!vis)return;
     let x,z;if(p.mode==='room'){[x,z]=roomSpot(i);}else{[x,z]=cellXZ(p.r,p.c);}
@@ -1241,7 +1255,7 @@ function frame(){
   if(curLt&&S.rules!=='descent'&&curLt.x*curLt.x+curLt.z*curLt.z<6.5*6.5)rareShadow=true;   // логово в центре поля, свет бьёт на ~4.8
   // охотники
   const act0=(S.hunters||[]).filter(h=>!h.away);
-  hTok.forEach((T,id)=>{if(!act0.some(h=>h.id===id)||T.G!==S){SC.remove(T.g);hTok.delete(id);}});
+  hTok.forEach((T,id)=>{if(!act0.some(h=>h.id===id)||T.G!==S){SC.remove(T.g);freeObj(T.g,T.id0);hTok.delete(id);}});
   act0.forEach(h=>{let T=hTok.get(h.id);if(!T){T=hunterToken(h);T.G=S;hTok.set(h.id,T);}
     const [x,z]=cellXZ(h.r,h.c);if(T.x===null){T.x=x;T.z=z;}const k=Math.min(1,dt*5);
     {const dx=x-T.x,dz=z-T.z;if(Math.hypot(dx,dz)>.03){T.hdT=Math.atan2(dx,dz);shadowDirty=true;}if(T.hd==null)T.hd=T.hdT??0;if(T.hdT!=null){let d=T.hdT-T.hd;d=Math.atan2(Math.sin(d),Math.cos(d));T.hd+=d*Math.min(1,dt*8);}}
@@ -1337,7 +1351,7 @@ window.__3d={R,cam,cv,loader,B:()=>B,FIG:()=>FIG,tokens:()=>tokens,edgeOpen,info
   const worker=async()=>{while(q.length)await one(q.shift());};
   Promise.all(Array.from({length:6},worker)).then(()=>{
     // звуки — сразу готовые объекты Audio (файлы уже в кеше браузера)
-    try{Object.keys(SFX).forEach(k=>{if(!sfxCache[k]){sfxCache[k]=new Audio(SFX[k]);sfxCache[k].preload='auto';}});}catch(e){}
+    try{if(!(window.AudioContext||window.webkitAudioContext))Object.keys(SFX).forEach(k=>{if(!sfxCache[k]){sfxCache[k]=new Audio(SFX[k]);sfxCache[k].preload='auto';}});}catch(e){}   // t135: с Web Audio звуки играют из памяти (sbuf)
     return Promise.all([...figKeys].map(k=>loadFig(k).then(tick,tick)));
   }).then(()=>loader.hide());
 })();
