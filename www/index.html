@@ -838,6 +838,37 @@ body:has(#modal:not([hidden])) .coach,body:has(#tutor:not([hidden])) .coach{disp
 .floorcard small{font:800 12px var(--body);letter-spacing:.32em;text-transform:uppercase;color:var(--frame-hi,#8fd0ff)}
 .floorcard b{font:400 clamp(34px,8vw,54px)/1.05 var(--display);color:var(--gold);letter-spacing:.04em;text-shadow:0 2px 0 #000,0 0 18px rgba(236,198,106,.55)}
 .floorcard span{font-size:14px;color:var(--muted)}
+/* t136: кнопки-значки (камень из набора иконок): завершить ход ✓, пропустить », затаиться, дальний бой; чат; значки действий на поле */
+:root button.rpskip.ic{box-sizing:border-box;width:58px;height:58px;min-width:0;min-height:0;padding:0;border:0;border-image:none;border-radius:50%;background-color:transparent;background-repeat:no-repeat;background-position:center;background-size:contain;font-size:0;line-height:0;color:transparent;text-shadow:none;box-shadow:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.65));transition:transform .12s ease-out,filter .12s}
+:root button.rpskip.ic[data-ic=check]{background-image:url(img/ic-check.webp)}
+:root button.rpskip.ic[data-ic=skip]{background-image:url(img/ic-skip.webp)}
+:root button.rpskip.ic[data-ic=hood]{background-image:url(img/ic-hood.webp)}
+:root button.rpskip.ic[data-ic=bow]{background-image:url(img/ic-bow.webp)}
+:root button.rpskip.ic:hover:not(:disabled){transform:scale(1.07);filter:brightness(1.12) drop-shadow(0 4px 8px rgba(0,0,0,.65))}
+:root button.rpskip.ic:active:not(:disabled){transform:scale(.94)}
+:root button.rpskip.ic:disabled{filter:grayscale(.85) brightness(.55) drop-shadow(0 4px 6px rgba(0,0,0,.65));cursor:default}
+:root button.rpskip.ic.hot{animation:icHot 1.4s ease-in-out infinite}
+:root button.rpskip.ic.on{filter:drop-shadow(0 0 7px #ff5a45) drop-shadow(0 4px 6px rgba(0,0,0,.65))}
+:root button.rpskip.ic.on::after{content:"✕";position:absolute;right:-2px;top:-2px;width:20px;height:20px;border-radius:50%;background:#c3281c;color:#fff;font:800 13px/20px var(--body);text-align:center;box-shadow:0 0 0 2px #1a0806}
+:root button.rpskip.ic{position:relative}
+@keyframes icHot{0%,100%{filter:drop-shadow(0 0 3px rgba(236,198,106,.5)) drop-shadow(0 4px 6px rgba(0,0,0,.65))}50%{filter:drop-shadow(0 0 12px rgba(255,214,110,.95)) drop-shadow(0 4px 6px rgba(0,0,0,.65))}}
+@media (prefers-reduced-motion:reduce){:root button.rpskip.ic.hot{animation:none;filter:drop-shadow(0 0 9px rgba(255,214,110,.9)) drop-shadow(0 4px 6px rgba(0,0,0,.65))}}
+:root button.chatfab{background:none;border:0;border-image:none;box-shadow:none;border-radius:50%;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6));overflow:visible}
+:root button.chatfab:hover{box-shadow:none;filter:brightness(1.15) drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.chatfab .icimg{width:100%;height:100%;display:block;pointer-events:none}
+.chatfab.gchat{width:44px;height:44px}
+.chatfab.gchat.on{box-shadow:none;filter:drop-shadow(0 0 8px var(--glow)) drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+.actlayer{position:fixed;inset:0;z-index:12;pointer-events:none}
+:root button.acti{position:fixed;box-sizing:border-box;min-width:0;min-height:0;width:54px;height:54px;margin:-27px 0 0 -27px;padding:0;border:0;border-image:none;border-radius:50%;background-color:transparent;background-repeat:no-repeat;background-position:center;background-size:contain;font-size:0;box-shadow:none;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 3px 6px rgba(0,0,0,.75)) drop-shadow(0 0 8px rgba(120,190,255,.55));animation:actBob 1.7s ease-in-out infinite}
+:root button.acti[data-k=door]{background-image:url(img/ic-door.webp)}
+:root button.acti[data-k=revive]{background-image:url(img/ic-revive.webp)}
+:root button.acti:active{transform:scale(.92)}
+:root button.acti:hover{box-shadow:none;filter:brightness(1.15) drop-shadow(0 3px 6px rgba(0,0,0,.75)) drop-shadow(0 0 10px rgba(120,190,255,.8))}
+@keyframes actBob{0%,100%{translate:0 0}50%{translate:0 -4px}}
+@media (prefers-reduced-motion:reduce){:root button.acti{animation:none}}
+.dask .daski{float:left;width:38px;height:38px;margin:0 8px 0 0}
+.micon.ic.pic{overflow:visible;background:none;border:0;box-shadow:none}.micon.ic img{border-radius:0;object-fit:contain}
+
 .chatpeek{position:fixed;z-index:26;right:10px;top:calc(env(safe-area-inset-top,0px) + 62px);max-width:min(300px,75vw);padding:7px 11px;border-radius:10px;background:rgba(6,14,32,.94);
   border:1px solid var(--gold);font-size:13px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.5);overflow-wrap:anywhere}.chatpeek b{color:var(--gold);margin-right:5px}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:30;max-width:92vw;padding:8px 14px;border-radius:6px;background:rgba(6,14,32,.94);border:1px solid var(--frame);color:var(--ink);font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none}
@@ -1333,11 +1364,11 @@ button:focus-visible,.pick:focus-visible{outline:none}
   <div class="diehud" id="diehud" hidden>
     <div class="apchip" id="apchip" hidden></div>
     <div class="dieacts" id="dieacts">
-      <button type="button" class="rpskip rphunt" id="rpHide" hidden>Затаиться</button>
+      <button type="button" class="rpskip rphunt ic" id="rpHide" data-ic="hood" title="Затаиться" hidden>Затаиться</button>
       <button type="button" class="rpskip rphunt" id="rpCloak" hidden>❖ Плащ</button>
       <button type="button" class="rpskip rphunt" id="rpGhost" hidden>≋ Сквозь стены</button>
-      <button type="button" class="rpskip rpshoot" id="rpShoot" hidden>➶ Дальний бой</button>
-      <button type="button" class="rpskip" id="rpSkip" hidden>Пропустить ход</button>
+      <button type="button" class="rpskip rpshoot ic" id="rpShoot" data-ic="bow" title="Дальний бой" hidden>➶ Дальний бой</button>
+      <button type="button" class="rpskip ic" id="rpSkip" data-ic="skip" title="Пропустить ход" hidden>Пропустить ход</button>
     </div>
     <button type="button" class="movedie" id="movedie" aria-label="Кубик движения d4"><canvas id="mdCv" aria-hidden="true"></canvas><span class="d4" id="mdDie"><b id="mdVal">?</b><small>d4</small></span></button>
   </div>
@@ -1383,9 +1414,10 @@ button:focus-visible,.pick:focus-visible{outline:none}
 <div class="coach" id="coach" hidden role="status"><div class="ci">?</div><div class="cb"><p id="coachText"></p>
   <div class="cr"><button type="button" class="primary" id="coachOk">Понятно</button><button type="button" class="off" id="coachOff">Выключить подсказки</button></div></div></div>
 <div class="toast" id="toast" hidden></div>
-<button type="button" class="chatfab" id="chatFab" hidden aria-label="Чат комнаты"><span aria-hidden="true">💬</span><b class="n" id="nChatFab"></b></button>
-<button type="button" class="chatfab gchat" id="gChat" hidden aria-label="Чат партии"><span aria-hidden="true">💬</span><b class="n" id="nGChat"></b></button>
+<button type="button" class="chatfab" id="chatFab" hidden aria-label="Чат комнаты"><img class="icimg" alt="" src="img/ic-chat.webp" width="46" height="46" decoding="async"><b class="n" id="nChatFab"></b></button>
+<button type="button" class="chatfab gchat" id="gChat" hidden aria-label="Чат партии"><img class="icimg" alt="" src="img/ic-chat.webp" width="46" height="46" decoding="async"><b class="n" id="nGChat"></b></button>
 <div class="aimlayer" id="aimLayer" hidden></div>
+<div class="actlayer" id="actLayer" hidden></div>
 <div class="floorcard" id="floorcard" hidden></div>
 <div class="chatpeek" id="chatPeek" hidden role="status"></div>
 <div class="chat" id="chat" hidden role="dialog" aria-label="Чат">
@@ -1855,20 +1887,20 @@ const HERO_CLASSES=[
   {id:'guard',cls:'Страж',st:{str:1,dex:0,int:-1,spi:2},ab:'aegis',an:'Плащ-щит',ai:'⛨',kind:'prompt',
     ad:'Отменяет урон одного проигранного боя (в «Спуске» — и соседа рядом)'},
   {id:'archer',cls:'Лучница',st:{str:0,dex:2,int:1,spi:-1},ab:'surestep',an:'Верный шаг',ai:'➶',kind:'prompt',
-    ad:'Перебросить проваленную проверку Ловкости: ловушка, пропасть, обвал'},
+    ad:'Перебросить любую проваленную проверку: ловушка, пропасть, обвал, бой, встреча'},
   {id:'mage',cls:'Чародейка',st:{str:-1,dex:0,int:2,spi:1},ab:'quickread',an:'Быстрое чтение',ai:'§',kind:'passive',
     ad:'Лишний свиток на старте и второй свиток за один ход'},
   {id:'seer',cls:'Ведунья',st:{str:0,dex:-1,int:1,spi:2},ab:'frost',an:'Иней',ai:'❄',kind:'prompt',
-    ad:'Автоуспех одной проверки Духа: нежить, призраки, охотники'},
+    ad:'Автоуспех одной любой проверки: нежить, призраки, охотники, ловушки, бой'},
   {id:'alch',cls:'Алхимик',st:{str:-1,dex:1,int:2,spi:0},ab:'brew',an:'Котелок',ai:'⚗',kind:'active',
     ad:'Сварить одно зелье здоровья ✚'},
   {id:'ranger',cls:'Следопыт',st:{str:1,dex:2,int:0,spi:-1},ab:'scout',an:'Тропа следопыта',ai:'◎',kind:'active',
     ad:'Открыть плиты 5×5 вокруг себя, как обрывок карты',adD:'Лишний бросок d4 на шаги в свой ход',adP:'Открыть плиты 5×5 вокруг; в «Спуске» — лишний бросок d4'},
   {id:'warrior',cls:'Воин',st:{str:2,dex:1,int:-1,spi:0},ab:'second',an:'Второй удар',ai:'⚔',kind:'prompt',
-    ad:'Перебросить проваленную проверку Силы: бой или встреча'},
+    ad:'Перебросить любую проваленную проверку: бой, встреча, ловушка'},
   {id:'orc',cls:'Берсерк',st:{str:2,dex:-1,int:0,spi:1},ab:'rage',an:'Ярость',ai:'✊',kind:'prompt',
-    ad:'+3 к одной проверке Силы (бой, встреча героев) — объявить до броска'}];
-const ABIL_STAT={surestep:'dex',second:'str',rage:'str',frost:'spi'};   // t131: на какой характеристике предлагается способность в окне проверки
+    ad:'+3 к одной любой проверке (бой, встреча героев, ловушка) — объявить до броска'}];
+const ABIL_STAT={surestep:'dex',second:'str',rage:'str',frost:'spi'};   // t131: «родная» характеристика способности. С t136 это только подсказка в листе героя — кнопка есть в любой проверке
 window.HERO_CLASSES=HERO_CLASSES;window.HERO_STATS=STATS;
 const clsOf=p=>p&&p.portrait!=null?HERO_CLASSES[p.portrait]||null:null;
 const statV=(p,k)=>{const c=clsOf(p);return c&&k?c.st[k]||0:0;};
@@ -2784,7 +2816,7 @@ function modal(o){
     $('micon').textContent=o.icon||'';
     if(o.iconImg){$('micon').innerHTML=`<img alt="" src="${o.iconImg}">`;}
     $('micon').classList.toggle('pic',!!o.iconImg);
-    $('micon').classList.toggle('zombie',o.iconCls==='zombie');
+    $('micon').classList.toggle('zombie',o.iconCls==='zombie');$('micon').classList.toggle('ic',o.iconCls==='ic');
     $('mtitle').textContent=o.title||'';
     $('msub').textContent=o.sub||'';
     $('mtext').classList.toggle('pre',o.html==null);
@@ -2834,8 +2866,7 @@ function modal(o){
       const bLine=(b,t)=>(b||t)?`<br>${b>0?'Бонус +':b<0?'Штраф −':'Бонус +'}${Math.abs(b)} (${t})`:'';   // t135: строка видна и когда бонус и штраф сошлись в ноль (ловкость +2 и ближний бой −2)
       // t131: почему способности нет в этом окне: не та характеристика, уже потрачена, заговор на неудачу
       const hintLine=post=>{
-        const need=cl&&ABIL_STAT[cl.ab];if(!need||!sk||!STATS[sk])return '';
-        if(sk!==need)return post?'':`«${cl.an}» — только на проверках: ${STATS[need].n} (сейчас: ${STATS[sk].n})`;
+        const need=cl&&ABIL_STAT[cl.ab];if(!need)return '';   // t136: способность действует в любой проверке — «не та характеристика» больше нет
         if(!abilOk(pl))return `«${cl.an}» уже использована ${coopOn()?'на этом этаже':'в этой партии'}`;
         if(forced)return `«${cl.an}» не действует: заговор на неудачу`;
         return '';};
@@ -2867,7 +2898,7 @@ function modal(o){
       };
       const afterThrow=(r,tot,b,t)=>{
         if(tot>=dc){finish(r,true,tot);return;}
-        const rr=!forced&&!rerolled&&cl&&abilOk(pl)&&((cl.ab==='surestep'&&sk==='dex')||(cl.ab==='second'&&sk==='str'));
+        const rr=!forced&&!rerolled&&cl&&abilOk(pl)&&(cl.ab==='surestep'||cl.ab==='second');
         if(!rr){if(!rerolled&&cl&&(cl.ab==='surestep'||cl.ab==='second')){const h=hintLine(true);if(h)$('dc').innerHTML+=`<span class="abh">${h}</span>`;}afterFail(r);return;}
         cpuWant='rr';
         setBtns([{label:`${cl.an}: перебросить`,cls:'primary',value:'rr',onClick:()=>{rerolled=true;abilUse(pl);addLog(`${pl.name}: «${cl.an}» — переброс.`);throwDie(b,t,afterThrow);}},
@@ -2875,14 +2906,14 @@ function modal(o){
       };
       const pre=[{label:'Бросить d20',cls:'primary',value:'roll',onClick:el=>{if(el.__rolled)return;el.__rolled=true;throwDie(bonus,bonusText,afterThrow);}}];
       if(!forced&&cl&&abilOk(pl)){
-        if(cl.ab==='rage'&&sk==='str'){
+        if(cl.ab==='rage'){
           pre.push({label:'Ярость: +3 и бросить',value:'rage',onClick:el=>{if(el.__rolled)return;el.__rolled=true;abilUse(pl);addLog(`${pl.name}: «Ярость» — +3 к броску.`);
             throwDie(bonus+3,bonusT(bonusText,'Ярость +3'),afterThrow);}});
           if(chance(bonus)<.5)cpuWant='rage';}
-        if(cl.ab==='frost'&&sk==='spi'){
-          pre.push({label:'Иней: автоуспех',value:'frost',onClick:el=>{if(el.__rolled)return;el.__rolled=true;abilUse(pl);addLog(`${pl.name}: «Иней» — проверка Духа пройдена без броска.`);
+        if(cl.ab==='frost'){
+          pre.push({label:'Иней: автоуспех',value:'frost',onClick:el=>{if(el.__rolled)return;el.__rolled=true;abilUse(pl);addLog(`${pl.name}: «Иней» — проверка пройдена без броска.`);
             sfx('success');const die=$('die');die.classList.remove('spin','idle');die.textContent='❄';
-            $('dc').innerHTML=`Иней: проверка Духа пройдена<br><span class="g">Успех</span>`;
+            $('dc').innerHTML=`Иней: проверка пройдена<br><span class="g">Успех</span>`;
             finish(Math.max(1,Math.min(20,dc-bonus)),true,dc);}});   // наименьший успешный бросок — без лишнего урона в «Спуске»
           if(chance(bonus)<.55)cpuWant='frost';}
       }
@@ -2941,7 +2972,8 @@ const NET_SERVER=(()=>{let u='';try{u=new URLSearchParams(location.search).get('
     (/\.relaxdev\.ru$/.test(location.hostname)?'wss://'+location.host:'wss://dragla2.relaxdev.ru');   // второй сервер: список открытых комнат (игра 0.7+)
   if(!/\/ws$/.test(u))u=u.replace(/\/+$/,'')+'/ws';return u;})();
 // версия правил: в одной комнате могут играть только телефоны с одинаковой версией игры
-const NET_PROTO=27;   // 27: t133 — дальний бой в «Спуске» (действие a:'shoot', штраф ближнего боя лучнице и следопыту), мимик — один бой за ход, «Сердце некроманта» на боссов, пауза 2 с перед сменой героя в Арене, табличка этажа
+const NET_PROTO=28;   // 28: t136 — способности героев (Второй удар, Ярость, Верный шаг, Иней) доступны в любой проверке (кнопки окна броска и встречи героев считаются иначе), значок двери вместо вопроса «Исследовать дальше?» (то же действие a:'dact' k:'door')
+// было: const NET_PROTO=27;   // 27: t133 — дальний бой в «Спуске» (действие a:'shoot', штраф ближнего боя лучнице и следопыту), мимик — один бой за ход, «Сердце некроманта» на боссов, пауза 2 с перед сменой героя в Арене, табличка этажа
 // было: const NET_PROTO=26;   // 26: t131 — «Ярость» берсерка во встрече героев (лишнее окно), урон героя в «Спуске» считается от итогового броска (сила + «Ярость»)
 // было: const NET_PROTO=25;   // 25: реклама VK — «Второй шанс» после гибели (окно с роликом через синхронные окна партии) и действие a:'adpot' (зелье за ролик); без них старые клиенты разошлись бы
 // было: const NET_PROTO=24;   // 24: Арена — другой набор стартовых свитков (без «Сердца некроманта» и «Призыва зверя»)
@@ -3540,7 +3572,7 @@ function showRollPop(p){
 // пропуск хода до броска d4: герой остаётся на месте, ход переходит дальше
 async function askSkip(){
   const p=P();if(!S||S.phase!=='roll'||rolling||!isLocal(p)||p.cpu||lockedTurn())return;
-  const v=await modal({local:true,icon:'⏭',tone:'gold',title:'Пропустить ход?',sub:p.name,
+  const v=await modal({local:true,icon:'⏭',iconImg:'img/ic-skip.webp',iconCls:'ic',tone:'gold',title:'Пропустить ход?',sub:p.name,
     text:`Ты не будешь бросать кубик, и ${p.name} останется на месте. Ход перейдёт к следующему игроку.`,
     buttons:[{label:'Отмена',cls:'primary',value:false},{label:'Да, пропустить ход',cls:'danger',value:true}]});
   if(v&&S&&S.phase==='roll'&&P()===p&&!rolling)act('skip');
@@ -4098,18 +4130,45 @@ function daskCand(p){
   descDown(p).forEach(q=>out.push({key:'revive'+S.players.indexOf(q),q:'Помочь соратнику?',sub:`${q.name} без сил — поднять с 1 ♥ (действие)`,d:{k:'revive',q:S.players.indexOf(q)}}));
   descTraps(p).forEach(t=>{const tr=TRAPS[t.room?roomAt(p.r,p.c).trap:cell(t.r,t.c).trap??0];
     out.push({key:t.room?'trapR':'trap'+t.r+','+t.c,q:'Обезвредить ловушку?',sub:`«${tr?tr.n:'ловушка'}» — d20, действие`,d:t.room?{k:'disarm',room:1}:{k:'disarm',r:t.r,c:t.c}});});
-  const dd=descDoor(p);if(dd)out.push({key:'door'+dd.r+','+dd.c,q:'Исследовать дальше?',sub:'Открыть дверь в неизведанный зал (действие)',d:{k:'door'}});
+  // t136: вопрос «Исследовать дальше?» убран — дверь открывает значок на арке прохода (paintActIcons), то же действие
   const m=descMerch(p);if(m)out.push({key:'shop'+m.r+','+m.c,q:m.kind==='P'?'Заглянуть к Мухомору-зельевару?':'Поторговать с Боровиком-старьёвщиком?',sub:'Покупка — действие (если ничего не купишь, оно не тратится)',d:{k:'shop'}});
   return out;
 }
+// t136: значки действий прямо на поле. Дверь — на арке прохода, когда герой стоит у неизведанного зала; «поднять» — над павшим соратником рядом.
+// Нажатие делает то же, что «Да» в вопросе: act('dact'). DOM пересобирается только когда набор значков меняется; кадровый цикл идёт, пока значки есть.
+const ACTI={key:'',list:[],raf:0};
+function paintActIcons(p,ok){
+  const L=$('actLayer');if(!L)return;
+  const list=[];
+  if(ok&&p){const dd=descDoor(p);
+    if(dd)list.push({k:'door',key:'door'+dd.r+','+dd.c,a:[p.r,p.c],b:[dd.r,dd.c],h:.95,d:{k:'door'},t:'Открыть дверь (действие)'});
+    descDown(p).forEach(q=>{const i=S.players.indexOf(q);list.push({k:'revive',key:'revive'+i,a:[q.r,q.c],h:1.55,d:{k:'revive',q:i},t:`Поднять: ${q.name} (действие)`});});}
+  const key=list.map(x=>x.key).join('|');
+  if(key===ACTI.key)return;
+  ACTI.key=key;ACTI.list=list;L.textContent='';
+  list.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='acti';b.dataset.k=x.k;b.title=x.t;b.setAttribute('aria-label',x.t);b.style.display='none';
+    b.onclick=e=>{e.stopPropagation();ACTI.key='';ACTI.list=[];L.textContent='';L.hidden=true;act('dact',x.d);};L.appendChild(b);});
+  L.hidden=!list.length;
+  if(list.length&&!ACTI.raf)ACTI.raf=requestAnimationFrame(actPlace);
+}
+function actPlace(){ACTI.raf=0;if(!ACTI.list.length)return;
+  const L=$('actLayer'),bx=$('box').getBoundingClientRect();
+  ACTI.list.forEach((x,i)=>{const el=L.children[i];if(!el)return;
+    let q=cellScreenPos(x.a[0],x.a[1],x.h);
+    if(q&&x.b){const q2=cellScreenPos(x.b[0],x.b[1],x.h);q=q2?{x:(q.x+q2.x)/2,y:(q.y+q2.y)/2}:null;}
+    const ok=!!q&&q.x>=bx.left-4&&q.x<=bx.right+4&&q.y>=bx.top-4&&q.y<=bx.bottom+4;
+    const d=ok?'':'none';if(el.style.display!==d)el.style.display=d;
+    if(ok){const lx=Math.round(q.x)+'px',ly=Math.round(q.y)+'px';if(el.style.left!==lx)el.style.left=lx;if(el.style.top!==ly)el.style.top=ly;}});
+  ACTI.raf=requestAnimationFrame(actPlace);}
 function paintAsk(p){
   const el=$('dask');if(!el)return;
   if(DASK.turn!==S.turnNo){DASK.turn=S.turnNo;DASK.no.clear();}
   const ok=coopOn()&&!S.over&&S.phase==='move'&&(S.dph||'hero')==='hero'&&p&&p.ap&&p.ap.act>0&&alive(p)&&isLocal(p)&&!p.cpu&&!lockedTurn()&&
     !busy&&!rolling&&$('modal').hidden&&$('mainmenu').hidden&&!(S.online&&(NET.sent||NET.queue.length));
+  try{paintActIcons(p,ok&&!AIM);}catch(e){}   // t136: значки на поле (дверь, «поднять»)
   const c=ok?daskCand(p).find(x=>!DASK.no.has(x.key)):null;
   if(!c){if(!el.hidden){el.hidden=true;DASK.key='';}return;}
-  if(DASK.key!==c.key||el.hidden){DASK.key=c.key;DASK.cur=c;$('daskQ').innerHTML=`${esc(c.q)}<small>${esc(c.sub)}</small>`;el.hidden=false;}
+  if(DASK.key!==c.key||el.hidden){DASK.key=c.key;DASK.cur=c;$('daskQ').innerHTML=`${c.d.k==='revive'?'<img class="daski" alt="" src="img/ic-revive.webp" width="38" height="38">':''}${esc(c.q)}<small>${esc(c.sub)}</small>`;el.hidden=false;}
 }
 $('daskYes').onclick=()=>{const c=DASK.cur;$('dask').hidden=true;DASK.key='';if(!c)return;DASK.no.add(c.key);act('dact',c.d);};
 $('daskNo').onclick=()=>{const c=DASK.cur;$('dask').hidden=true;DASK.key='';if(c)DASK.no.add(c.key);if(S)render();};
@@ -4179,7 +4238,7 @@ function paintAP(){
   const ph=$('dphase'),chip=$('apchip'),sk=$('rpSkip');
   const on=coopOn()&&!S.over&&S.phase!=='intro'&&$('mainmenu').hidden;
   const p=P();
-  if(!on){$('rpShoot').hidden=true;if(AIM)aimOff();if(!ph.hidden)ph.hidden=true;dphKey='';chip.hidden=true;$('dask').hidden=true;if(sk.textContent!=='Пропустить ход'){sk.textContent='Пропустить ход';sk.classList.remove('hot');}return;}
+  if(!on){if(ACTI.key)paintActIcons(p,false);$('rpShoot').hidden=true;if(AIM)aimOff();if(!ph.hidden)ph.hidden=true;dphKey='';chip.hidden=true;$('dask').hidden=true;if(sk.textContent!=='Пропустить ход'){sk.textContent='Пропустить ход';sk.dataset.ic='skip';sk.title='Пропустить ход';sk.classList.remove('hot');}return;}
   const k=S.dph||'hero';
   if(dphKey!==k){dphKey=k;ph.className='dphase '+k;ph.innerHTML=`${DPH[k]} <i>${['hero','mon','env'].map(x=>x===k?'●':'○').join('')}</i>`;ph.hidden=false;void ph.offsetWidth;ph.classList.add('pop');try{if(coachCur)coachPlace();}catch(e){}}
   const mv=k==='hero'&&S.phase==='move'&&p&&p.ap;
@@ -4187,8 +4246,8 @@ function paintAP(){
     if(chip.innerHTML!==h)chip.innerHTML=h;chip.hidden=false;}
   else chip.hidden=true;
   const mine=mv&&isLocal(p)&&!p.cpu&&!lockedTurn();
-  if(mv){sk.textContent='Завершить ход';sk.hidden=!mine;sk.classList.toggle('hot',!!mine&&!options(p).length&&!canShoot(p));}
-  else{if(sk.textContent!=='Пропустить ход'){sk.textContent='Пропустить ход';sk.classList.remove('hot');}}
+  if(mv){sk.textContent='Завершить ход';sk.dataset.ic='check';sk.title='Завершить ход';sk.hidden=!mine;sk.classList.toggle('hot',!!mine&&!options(p).length&&!canShoot(p));}
+  else{if(sk.textContent!=='Пропустить ход'){sk.textContent='Пропустить ход';sk.dataset.ic='skip';sk.title='Пропустить ход';sk.classList.remove('hot');}}
   {const sb=$('rpShoot'),R=mv&&mine&&rangedOf(p);   // t133: «Дальний бой» — у лучницы и следопыта в их ход
     if(AIM&&(!R||AIM.turn!==S.turnNo||busy||!!MODAL))aimOff();
     sb.hidden=!R;if(R){const w=whyShoot(p);sb.disabled=!!w&&!AIM;sb.classList.toggle('on',!!AIM);const tx=AIM?'✕ Отменить выстрел':`${R.icon} Дальний бой`;if(sb.textContent!==tx)sb.textContent=tx;sb.title=AIM?'Отменить прицеливание':w?`Дальний бой: ${w}`:`Выстрелить: ${R.w}, до ${R.range} клеток`;}}
@@ -4221,12 +4280,13 @@ async function duel(a,b){
   sfx('dice');let ra,rb,guard=0;do{ra=duelRoll(a,'str',rx(a));rb=duelRoll(b,'str',rx(b));}while(ra.t===rb.t&&++guard<20);
   if(ra.t===rb.t){ra.t++;}
   {const l0=ra.t>rb.t?b:a;   // «Второй удар» воина: проигравший может перебросить свой d20 (решает он сам)
-   if(abilOk(l0,'second')&&!l0.jinxTurn){const lr=l0===a?ra:rb,wr=l0===a?rb:ra;
-    const v=await modal({owner:l0,icon:'⚔',tone:'gold',img:'img/duel.jpg',title:'Второй удар?',sub:`${l0.short} проигрывает встречу`,
-      text:`${l0.name}: ${lr.t} против ${wr.t}. Воин может перебросить свой d20 (${abilFreq()}).`,
-      buttons:[{label:'Второй удар: перебросить',cls:'primary',value:'rr'},{label:'Принять',value:'no'}],cpuPick:()=>'rr'});
+   const rrK=['second','surestep'].find(k=>abilOk(l0,k)),rrC=rrK&&clsOf(l0);   // t136: и «Верный шаг» перебрасывает проигранную встречу
+   if(rrK&&!l0.jinxTurn){const lr=l0===a?ra:rb,wr=l0===a?rb:ra;
+    const v=await modal({owner:l0,icon:'⚔',tone:'gold',img:'img/duel.jpg',title:`${rrC.an}?`,sub:`${l0.short} проигрывает встречу`,
+      text:`${l0.name}: ${lr.t} против ${wr.t}. ${rrC.cls} может перебросить свой d20 (${abilFreq()}).`,
+      buttons:[{label:`${rrC.an}: перебросить`,cls:'primary',value:'rr'},{label:'Принять',value:'no'}],cpuPick:()=>'rr'});
     if(v==='rr'){abilUse(l0);let n,g2=0;do{n=duelRoll(l0,'str',rx(l0));}while(n.t===wr.t&&++g2<20);if(n.t===wr.t)n.t--;
-      if(l0===a)ra=n;else rb=n;addLog(`${l0.name}: «Второй удар» — переброс во встрече: ${n.t}.`);}}}
+      if(l0===a)ra=n;else rb=n;addLog(`${l0.name}: «${rrC.an}» — переброс во встрече: ${n.t}.`);}}}
   const w=ra.t>rb.t?a:b,l=w===a?b:a,loot=Math.floor(l.gold*0.25);
   w.gold+=loot;l.gold-=loot;
   if(!warded(l)){l.stun+=1;l.wound=1;}
@@ -5114,7 +5174,7 @@ async function askHide(){
   if(c==='near'){toast('Охотник уже рядом — спрятаться не выйдет. Беги или дерись!',3200);return;}
   if(c==='twice'){toast('Ты прятался в прошлый ход — твари чуют твой след. Сейчас не спрятаться.',3200);return;}
   if(c!=='ok')return;
-  const v=await modal({local:true,icon:'☁',tone:'sleep',title:'Затаиться?',sub:p.name,
+  const v=await modal({local:true,icon:'☁',iconImg:'img/ic-hood.webp',iconCls:'ic',tone:'sleep',title:'Затаиться?',sub:p.name,
     text:'Ты замрёшь в тени и пропустишь ход. До твоего следующего хода охотники не видят тебя и выберут другую цель.\n\nПрятаться два хода подряд нельзя, а если охотник уже рядом — поздно.',
     buttons:[{label:'Затаиться',cls:'primary',value:true},{label:'Отмена',value:false}]});
   if(v&&S&&S.phase==='roll'&&P()===p&&!rolling)act('hide');
@@ -6753,7 +6813,7 @@ function paintCharSheet(){
   const empty=!fx.length&&!gear.length&&!cons.length&&!scs.length&&!arts.length;
   let clsH='';
   {const c=clsOf(p);if(c){const ok=abilOk(p),acts=c.kind==='active'&&inv?{kind:'abil',label:'Применить',why:ok?whyAbil(p):''}:null;
-    const when=c.kind==='prompt'?(ABIL_STAT[c.ab]?` · кнопка появится в окне проверки: ${STATS[ABIL_STAT[c.ab]].n}`:' · кнопка появится в окне проверки'):c.kind==='passive'?' · действует сама':'';
+    const when=c.kind==='prompt'?(ABIL_STAT[c.ab]?` · кнопка появится в окне любой проверки (родная: ${STATS[ABIL_STAT[c.ab]].n})`:' · кнопка появится в окне проверки'):c.kind==='passive'?' · действует сама':'';
     clsH=`<section class="cssec csclass"><h3>Класс: ${esc(c.cls)}</h3><div class="csstats">${STAT_KEYS.map(k=>{const v=c.st[k];return`<span class="cst${v>=2?' hi':v<0?' lo':''}" title="${STATS[k].n}"><i>${STATS[k].i}</i>${STATS[k].s}<b>${signed(v)}</b></span>`;}).join('')}</div>`+
       csRow(c.ai,ok?'y':'f',`${c.an} · ${ok?'готова':coopOn()?'потрачена на этом этаже':'использована'}`,`${abilDesc(c)} (${abilFreq()})${when}`,null,ok?acts:null)+(rangedOf(p)?csRow(rangedOf(p).icon,'y',`Дальний бой: ${rangedOf(p).w}`,`До ${rangedOf(p).range} клеток по прямой, сквозь стены и чужие фигуры не стреляет. d20 + Ловкость${rangedOf(p).b?` + ${rangedOf(p).b} (арбалет)`:''}; тратит атаку хода. Ближний бой −${MELEE_PEN}.`,null,null):'')+`</section>`;}}
   $('csbody').innerHTML=clsH+(empty?`<p class="csempty">Сумка пуста — пока ничего нет.</p>`:'')+body+bonus;
@@ -6864,7 +6924,7 @@ function paintMovedie(p){
   if(!rolling){
     die.classList.remove('rolling');btn.classList.remove('rolling');
     if(S.phase==='roll')val.textContent='?';
-    else if(S.phase==='move'&&p.moves)val.textContent=p.moves;
+    else if(S.phase==='move')val.textContent=p.moves>0?p.moves:'X';   // t136: шаги кончились — вместо цифры «X»
     else if(S.roll)val.textContent=S.roll;
     else val.textContent='?';
   }
@@ -7073,7 +7133,7 @@ setTimeout(()=>{if(document.getElementById('ld3d')&&window.__3d&&__3d.loader){tr
 (function(){var i=new Image();i.onerror=function(){document.documentElement.classList.add('nof3');try{console.warn('frame3.webp не загрузился — запасная рамка');}catch(e){}};i.src='img/frame3.webp?v=t123';})();
 </script>
 <script src="lib/three.min.js"></script>
-<script src="assets.js?v=models1"></script>
+<script src="assets.js?v=t136"></script>
 <script src="three3d.js?v=t135"></script>
 <script src="die3d.js?v=bottom1"></script>
 <script>
