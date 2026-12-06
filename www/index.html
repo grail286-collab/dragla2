@@ -1954,6 +1954,9 @@ async function askNames(){
     if(m==='train')return{mode:'train'};
     if(m==='camp'){const id=await campaignMenu();if(id)return{mode:'mission',id};continue;}
     if(m==='lessons'){const id=await lessonMenu();if(id)return{mode:'lesson',id};continue;}
+    // DARKNESS:BEGIN «Время тьмы» (t154): своя настройка отряда; «← Назад» — в главное меню
+    if(m==='darkness'){if(window.DARK&&DARK.on){const r=await DARK.setup();if(r)return{mode:'darkness',cfg:r};}continue;}
+    // DARKNESS:END
     const cfg=await setupGame(m,m==='descent'?null:arenaRules);
     if(cfg)return cfg;
     if(m!=='descent'){arenaJump=true;arenaPartyJump=true;}   // «← Назад» из настройки — к выбору типа партии (правила уже выбраны)
@@ -2095,6 +2098,9 @@ function mainMenu(startSub){
           `<div class="mmhead"><b>Играть</b><small>Выбери, куда отправится отряд</small></div>`+
           `<button type="button" class="mmtut primary" data-m="camp"><i>♜</i><span><b>Приключение</b><small>Акт I · Тайный вход · ★ ${cs} из ${cTot}</small></span>${camp.seen?'':'<em>Новое</em>'}</button>`+
           `<button type="button" class="mmtut" data-m="descent"><i>⇣</i><span><b>Спуск</b><small>Вместе: 1–4 героя ищут путь вглубь</small></span><em>BETA</em></button>`+
+          // DARKNESS:BEGIN кнопка режима «Время тьмы» (t154)
+          (window.DARK&&DARK.on?DARK.menuBtn():'')+
+          // DARKNESS:END
           `<button type="button" data-m="arena"><i>⚔</i><span><b>Арена дракона</b><small>Против ИИ, вдвоём или по сети</small></span></button>`+
           `<button type="button" class="mmback" data-m="back">← Назад</button>`:
         `<button type="button" class="mmtut" data-m="tutor"><i>✦</i><span><b>Обучение</b><small>${lesDoneN()?`Уроки: пройдено ${lesDoneN()} из ${LESSONS.length}`:`${LESSONS.length} уроков — от простого к сложному`}</small></span>${fresh?'<em>Новичку</em>':''}</button>`+
@@ -2185,6 +2191,9 @@ async function newGame(){
   if(cfg.mode==='train'){startTraining();return;}
   if(cfg.mode==='mission'){startMission(cfg.id);return;}
   if(cfg.mode==='lesson'){startLesson(cfg.id);return;}
+  // DARKNESS:BEGIN «Время тьмы» (t154)
+  if(cfg.mode==='darkness'){DARK.start(cfg.cfg);return;}
+  // DARKNESS:END
   if(cfg.mode==='net'){
     const st=await netLobby(cfg);
     if(!st){if(cfg.rules!=='descent'){arenaJump=true;arenaPartyJump=true;if(cfg.rules&&RULES_SET[cfg.rules])arenaRules=cfg.rules;}newGame();return;}
@@ -7190,6 +7199,11 @@ setTimeout(()=>{if(document.getElementById('ld3d')&&window.__3d&&__3d.loader){tr
 <script src="assets.js?v=t136"></script>
 <script src="three3d.js?v=t135"></script>
 <script src="die3d.js?v=bottom1"></script>
+<!-- DARKNESS:BEGIN режим «Время тьмы» (t154): выключатель и файлы режима; удалить блок целиком — см. DARKNESS_README.txt -->
+<script>const DARKNESS_ENABLED=true;   // true — режим «Время тьмы» в меню; false — кнопка скрыта, модуль ничего не делает</script>
+<script src="darkness_data.js?v=t154"></script>
+<script src="darkness.js?v=t154"></script>
+<!-- DARKNESS:END -->
 <script>
 /* ===== fx3: отдельный экран выбора героя =====
    Фон — тот же экран главного меню: арка (img/menu-arch-live.png), синее пламя и факелы — их рисует код MMFIRE
