@@ -216,11 +216,13 @@ function reach(G,h,maxD,opt){opt=opt||{};
   // конечная клетка должна быть свободна
   const out=[];dist.forEach((d,k)=>{const r=Math.floor(k/100),c=k%100;if(r===h.r&&c===h.c){out.push({r,c,d});return;}
     if(heroAt(G,r,c)||monAt(G,r,c))return;if(blockMove(G,r,c))return;out.push({r,c,d});});
-  out.prev=prev;return out;}
+  out.prev=prev;out.from=key(h.r,h.c);return out;}
+// t157: путь по клеткам (для пошаговой анимации) из карты предков поиска reach
+function pathOf(rr,r,c){const out=[];let k=r*100+c,g=0;while(k!=null&&g++<300){out.push([Math.floor(k/100),k%100]);if(k===rr.from)return out.reverse();k=rr.prev.get(k);}return null;}
 function move(G,r,c){
   const h=curHero(G);if(!h||!G.turn.rolled)return false;
-  const tgt=reach(G,h,G.turn.od).find(p=>p.r===r&&p.c===c);if(!tgt||tgt.d===0)return false;
-  const fr=[h.r,h.c];h.r=r;h.c=c;G.turn.od-=tgt.d;ev(G,{k:'move',i:h.i,from:fr,to:[r,c]});
+  const rr=reach(G,h,G.turn.od),tgt=rr.find(p=>p.r===r&&p.c===c);if(!tgt||tgt.d===0)return false;
+  const fr=[h.r,h.c],path=pathOf(rr,r,c);h.r=r;h.c=c;G.turn.od-=tgt.d;ev(G,{k:'move',i:h.i,from:fr,to:[r,c],path});
   const x=cell(G,r,c);
   if(x.trap){x.trap=false;G.turn.od=0;dmgHero(G,h,3,'ловушка');log(G,`${h.name} попадает в ловушку: 3 урона, движение кончилось.`);}
   return true;}
@@ -438,9 +440,9 @@ function pickIntent(G,m){const d=monDef(m.id);
 function monReach(G,m){const d=monDef(m.id);let mv=d.move+(m.rage>0?2:0);if(hasTag(m,'slow'))mv=Math.max(0,mv-1);if(hasTag(m,'rooted'))mv=0;return reach(G,m,mv);}
 function canHit(G,m,r,c,h){const d=monDef(m.id);const dd=cheb(r,c,h.r,h.c);if(dd>d.range)return false;
   const ex=[m,h];const mr=m.r,mc=m.c;m.r=r;m.c=c;const ok=canSee(G,r,c,h.r,h.c,ex);m.r=mr;m.c=mc;return ok;}
-function moveMonTo(G,m,p){if(p.r===m.r&&p.c===m.c)return;const fr=[m.r,m.c];const d=monDef(m.id);
+function moveMonTo(G,m,p){if(p.r===m.r&&p.c===m.c)return;const fr=[m.r,m.c];const d=monDef(m.id);let path=null;try{path=pathOf(reach(G,m,40),p.r,p.c);}catch(x){}
   if(d.id==='slime'){cell(G,m.r,m.c).acid=3;}
-  m.r=p.r;m.c=p.c;ev(G,{k:'move',uid:m.uid,from:fr,to:[p.r,p.c]});
+  m.r=p.r;m.c=p.c;ev(G,{k:'move',uid:m.uid,from:fr,to:[p.r,p.c],path});
   const x=cell(G,p.r,p.c);if(x.snare){x.snare=false;m.tags.rooted=1;dmgMon(G,m,2,{raw:true});log(G,`${d.name} попадает в капкан!`);}
   if(d.id==='imp'&&x.oil>0){x.fire=2;x.oil=0;}}
 function approach(G,m,h,keepRange){const P=monReach(G,m);const d=monDef(m.id);
@@ -557,7 +559,7 @@ function exitRoom(G,via){const h=curHero(G);if(!h)return false;const opt=exitOpt
     else{addThreat(G,tpl.fail.threat||1,'провал цели');const was=G.threat;G.threat=Math.max(0,G.threat+b.exit_fail);ev(G,{k:'threat',from:was,to:G.threat,why:'выход после провала −2'});log(G,`Цель провалена: +1, затем −2 (часы ${G.threat}). ${tpl.fail.other||''}`);
       if(m.key==='altar')G.carry={curse:2};if(m.key==='flood')G.carry={wet:2};}
   }
-  // павшие встают сами, но часы +2
+  // павшие встают сами, но часы +self_rise_threat
   G.heroes.forEach(x=>{if(x.down){x.down=false;x.hp=b.rise_hp;addThreat(G,b.self_rise_threat,'павший встал сам');log(G,`${x.name} встаёт сам (5 HP), часы +${b.self_rise_threat}.`);}});
   rec.threatOut=G.threat;G.stats.rooms.push(rec);
   // следующий узел
@@ -762,91 +764,69 @@ let root=null,G=null,sel=null,timer=null,busy=false,fast=false,auto=false,info=n
 let T3=null;   // 3D-сцена
 // ---------- стили ----------
 const CSS=`
-#dk{position:fixed;inset:0;z-index:17;background:radial-gradient(ellipse at 50% 30%,#0d1834,#03060f 75%);color:var(--ink,#eef4ff);font-family:var(--body,inherit);display:grid;overflow:hidden;
-  grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top" "info" "stage" "bot";user-select:none;-webkit-user-select:none}
+#dk{position:fixed;inset:0;z-index:17;background:#03060f;color:var(--ink,#eef4ff);font-family:var(--body,inherit);overflow:hidden;user-select:none;-webkit-user-select:none;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--ah:86px;--rw:0px}
 #dk[hidden]{display:none}
-#dk .dkt{grid-area:top;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 4px}
-#dk .dki{grid-area:info;display:flex;gap:6px;padding:0 6px 4px;overflow-x:auto;scrollbar-width:none}
-#dk .dki::-webkit-scrollbar{display:none}
-#dk .dks{grid-area:stage;position:relative;min-height:0;min-width:0}
-#dk .dkb{grid-area:bot;padding:4px 6px calc(env(safe-area-inset-bottom,0px) + 6px);display:flex;flex-direction:column;gap:5px}
-#dk .dkL,#dk .dkR{display:contents}
-#dk canvas.dkgl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#dk .dks{position:absolute;inset:0;min-height:0;min-width:0}
+#dk canvas.dkgl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#dk canvas.dkgl.drag{cursor:grabbing}
 #dk .dklab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+/* верх: кнопка меню + один блок часов */
+#dk .dkh{position:absolute;left:0;right:0;top:0;padding:calc(var(--st) + 6px) 6px 0;display:flex;flex-direction:column;gap:4px;pointer-events:none;z-index:3}
+#dk .dkh>*{pointer-events:auto}
+#dk .dkt{display:flex;align-items:center;gap:6px;align-self:flex-start;max-width:100%}
 #dk .pan{background:linear-gradient(180deg,rgba(27,39,80,.92),rgba(8,14,34,.94));border:1px solid var(--line,#2b4380);border-radius:8px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.4)}
-#dk .ttl{font:600 15px var(--display,serif);color:#ffd27a;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
-#dk .nodes{display:flex;gap:3px;flex:none}
-#dk .nodes i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10px;background:#0b1530;border:1px solid #2b4380;color:#93a6cc}
-#dk .nodes i.on{background:#ffd27a;color:#2a1d05;border-color:#ffe9b0;box-shadow:0 0 8px rgba(255,206,110,.7)}
-#dk .nodes i.ok{background:#22406f;color:#cfe3ff}
-#dk .mbtn{min-height:34px;height:34px;width:38px;padding:0;flex:none;font-size:17px}
-#dk .clock{flex:none;display:flex;align-items:center;gap:6px;padding:4px 8px 4px 4px}
-#dk .clock svg{width:46px;height:46px;display:block}
-#dk .clock b{font:800 15px var(--body);}
-#dk .clock small{display:block;font-size:10.5px;color:#93a6cc;line-height:1.15;max-width:92px}
+#dk .mbtn{min-height:44px;height:44px;width:46px;min-width:0;padding:0;flex:none;font-size:20px}
+#dk .clock{flex:none;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;min-width:0}
+#dk .clock svg{width:42px;height:42px;display:block;flex:none}
+#dk .clock b{font:800 14px var(--body);white-space:nowrap}
+#dk .clock small{display:block;font-size:10.5px;color:#93a6cc;line-height:1.15;white-space:nowrap}
 #dk .clock.pulse{animation:dkp .6s 2}
-@keyframes dkp{50%{transform:scale(1.08);filter:brightness(1.5)}}
-#dk .tok{display:flex;gap:2px;align-items:center;font-size:10.5px;color:#93a6cc}
-#dk .tok i{font-style:normal;font-size:15px;color:#2b4380}
+@keyframes dkp{50%{transform:scale(1.06);filter:brightness(1.5)}}
+#dk .tok{display:inline-flex;gap:1px;align-items:center;margin-left:4px;vertical-align:-1px}
+#dk .tok i{font-style:normal;font-size:12px;color:#2b4380}
 #dk .tok i.on{color:#ffd27a;text-shadow:0 0 6px rgba(255,206,110,.8)}
-#dk .card{flex:none;width:156px;padding:5px 7px;position:relative;font-size:11.5px;line-height:1.25}
-#dk .card h4{margin:0 0 2px;font:700 12.5px var(--body);color:#ffb38a;display:flex;gap:5px;align-items:baseline}
-#dk .card h4 span{font-size:10px;color:#93a6cc;font-weight:600;margin-left:auto;white-space:nowrap}
-#dk .card.calm h4{color:#9fd3ff}
-#dk .card p{margin:0;color:#dbe6ff}
-#dk .card .cp{color:#9fe0a0;margin-top:2px}
-#dk .obj{flex:none;width:176px;padding:5px 7px;font-size:11.5px;line-height:1.25}
-#dk .obj h4{margin:0 0 2px;font:700 12.5px var(--body);color:#ffd27a}
-#dk .obj .pr{color:#fff;font-weight:700}
-#dk .obj .fb{color:#93a6cc;margin-top:2px}
-#dk .obj.done h4{color:#8fdc7a}
-#dk .ints{flex:none;width:186px;padding:4px 6px;font-size:11.5px;display:flex;flex-direction:column;gap:2px}
-#dk .ints h4,#dk .lg h4{margin:0 0 1px;font:700 12px var(--body);color:#ffd27a}
-#dk .int{display:flex;align-items:center;gap:5px;cursor:pointer;border-radius:5px;padding:1px 2px}
-#dk .int.sel{background:rgba(255,210,122,.15)}
-#dk .int img{width:22px;height:22px;border-radius:50%;object-fit:cover;border:1px solid #e0523a;flex:none}
-#dk .int .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;background:none;border:0;border-radius:0;padding:0;gap:0}
-#dk .int .hp{font-size:10.5px;color:#ffb3a8;flex:none;margin-left:0;letter-spacing:0;text-shadow:none}
-#dk .int .iv{flex:none;font-weight:800;display:flex;align-items:center;gap:2px}
-#dk .int .iv img{width:16px;height:16px;border:1px solid #fff}
-#dk .party{display:flex;gap:4px}
-#dk .ph{flex:1;min-width:0;display:flex;align-items:center;gap:4px;padding:3px 4px;border-radius:7px;background:rgba(8,14,34,.8);border:1px solid #2b4380;cursor:pointer}
+/* низ (t157): справа — 3D-кубик d4, под ним ряд действий (без подложки), под ними — карточки героев */
+#dk .dkf{position:absolute;left:0;right:0;bottom:0;padding:0 6px calc(var(--sb) + 6px);display:flex;flex-direction:column;gap:4px;z-index:3;pointer-events:none}
+#dk .dkf>*{pointer-events:none}
+#dk .dkr{height:64px;display:flex;justify-content:flex-end;align-items:flex-end}
+#dk .dka{display:flex;align-items:flex-end;min-height:var(--ah);min-width:0}
+#dk .dka>*,#dk .dkr>*{pointer-events:auto}
+#dk .acts{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-end;justify-content:center;min-width:0;flex:1}
+#dk .acts button{min-height:40px;min-width:0;padding:2px 8px;font-size:12px;line-height:1.05;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  background:rgba(10,18,40,.72)!important;border:1px solid rgba(120,150,220,.55)!important;border-image:none!important;border-radius:9px;box-shadow:0 2px 6px rgba(0,0,0,.45);color:#eef4ff;filter:none;text-shadow:0 1px 2px #000}
+#dk .acts button small{font-size:9.5px;color:#b9c8ea;font-weight:600;white-space:nowrap}
+#dk .acts button.cb{border-color:rgba(255,120,100,.7)!important}
+#dk .acts button.ib{border-color:rgba(110,170,255,.7)!important}
+#dk .acts button.prim{background:rgba(120,86,20,.85)!important;border-color:#ffd27a!important;color:#fff3cf}
+#dk .acts button.on{border-color:#ffd27a!important;box-shadow:0 0 0 2px #ffd27a inset,0 0 10px rgba(255,206,110,.6)}
+#dk .acts button:disabled{opacity:.42}
+#dk.walk .dka button,#dk.walk .dkr button{pointer-events:none}
+@media (min-width:700px){#dk{--ah:44px}}
+#dk .acts button.done{opacity:.35}
+#dk .acts button .cd{position:absolute;top:-5px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:#e0523a;color:#fff;font-size:10px;display:grid;place-items:center;font-weight:800;border:1px solid #fff3}
+#dk .acts .wait{font-size:12px;color:#cfe3ff;padding:6px 10px;border-radius:9px;background:rgba(6,12,28,.6);text-shadow:0 1px 2px #000}
+#dk .sub{display:flex;gap:4px;width:100%}
+#dk .sub button{min-height:32px;flex:1}
+#dk .dkd4{flex:none;width:150px;height:64px;min-height:0;min-width:0;padding:0;position:relative;background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;filter:none!important;opacity:1!important;display:block;color:#ffd27a}
+#dk .dkd4 .dv{position:absolute;right:70px;left:0;top:50%;transform:translateY(-50%);text-align:right;font:800 13px var(--body);text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap}
+#dk .dkd4 .dv small{display:block;font-size:9.5px;color:#cfe3ff;font-weight:700}
+#dk .dkd4.go .dv{animation:dkp 1.2s infinite}
+/* низ: компактные карточки героев */
+body.dk-on .toast{top:calc(env(safe-area-inset-top,0px) + 64px);font-size:13px}   /* t157: тосты режима — под часами (низ занят кнопками) */
+#dk .dkb{display:flex;gap:4px;justify-content:center}
+#dk .ph{pointer-events:auto;flex:1;min-width:0;max-width:260px;display:flex;align-items:center;gap:4px;padding:2px 5px 2px 2px;border-radius:18px;background:rgba(6,12,28,.72);border:1px solid #2b4380;cursor:pointer}
 #dk .ph.cur{border-color:#ffd27a;box-shadow:0 0 0 1px #ffd27a,0 0 10px rgba(255,206,110,.45)}
 #dk .ph.down{filter:grayscale(1) brightness(.6)}
 #dk .ph img{width:28px;height:28px;border-radius:50%;border:2px solid var(--pc);flex:none}
 #dk .ph div{min-width:0;flex:1}
-#dk .ph b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#dk .bar{display:block;height:5px;border-radius:3px;background:#2a1418;overflow:hidden;margin-top:2px}
+#dk .ph b{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
+#dk .ph small{font-size:10px;color:#cfe3ff}
+#dk .bar{display:block;height:5px;border-radius:3px;background:#2a1418;overflow:hidden;margin-top:1px}
 #dk .bar i{display:block;height:100%;background:linear-gradient(90deg,#e0523a,#ff9f6b)}
 #dk .bar.g i{background:linear-gradient(90deg,#4caf50,#a5e88f)}
-#dk .ph small{font-size:10px;color:#cfe3ff}
-#dk .hero{padding:6px;display:flex;flex-direction:column;gap:5px}
-#dk .hrow{display:flex;align-items:center;gap:7px}
-#dk .hrow img.pt{width:40px;height:40px;border-radius:50%;border:2px solid var(--pc);flex:none}
-#dk .hrow .hn{flex:1;min-width:0}
-#dk .hrow .hn b{font:700 14px var(--body)}
-#dk .hrow .hn small{color:#93a6cc;font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #dk .tags{display:flex;gap:3px;flex-wrap:wrap}
 #dk .tags span{font-size:10.5px;padding:0 4px;border-radius:4px;background:#13224a;border:1px solid #2b4380;white-space:nowrap}
-#dk .d4{flex:none;min-height:44px;min-width:76px;padding:4px 8px;font-size:13px;display:flex;flex-direction:column;align-items:center;line-height:1.05}
-#dk .d4 b{font-size:20px;color:#ffd27a}
-#dk .d4.rolled{pointer-events:none;background:#0b1530 !important;border:1px solid #3a5a9e !important;border-image:none !important;border-radius:10px;filter:none !important;opacity:1 !important;justify-content:center;color:#cfe0ff}
-#dk .acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-#dk .acts button{min-height:40px;padding:3px 4px;font-size:11.5px;line-height:1.1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-#dk .acts button small{font-size:9.5px;color:#93a6cc;font-weight:600}
-#dk .acts button.on{border-color:#ffd27a;box-shadow:0 0 0 2px #ffd27a inset,0 0 10px rgba(255,206,110,.5)}
-#dk .acts button.cb{background:linear-gradient(180deg,#3a1d24,#1d0f14)}
-#dk .acts button.ib{background:linear-gradient(180deg,#1d2f54,#0f1a33)}
-#dk .acts button.prim{background:linear-gradient(180deg,#e2b04a,#8c6522);color:#1d1404}
-#dk .acts button .cd{position:absolute;top:-5px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:#e0523a;color:#fff;font-size:10.5px;display:grid;place-items:center;font-weight:800;border:1px solid #fff3}
-#dk .acts button.done{opacity:.35}
-#dk .hint{font-size:11.5px;color:#cfe3ff;min-height:15px;line-height:1.25}
-#dk .hint b{color:#ffd27a}
-#dk .sub{display:flex;gap:4px}
-#dk .sub button{min-height:32px;flex:1;font-size:12px;padding:2px}
-#dk .sub button.on{box-shadow:0 0 0 2px #ffd27a inset}
-#dk .lg{font-size:11px;color:#bcd0f5;line-height:1.3;padding:4px 6px;max-height:3.9em;overflow:hidden}
-#dk .lg p{margin:0}
 #dk .lab{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none;font-size:11px;font-weight:800;text-shadow:0 1px 2px #000}
 #dk .lab .ic{display:flex;align-items:center;gap:2px;padding:1px 5px;border-radius:9px;background:rgba(20,6,8,.88);border:1px solid #e0523a;white-space:nowrap}
 #dk .lab .ic img{width:15px;height:15px;border-radius:50%}
@@ -860,19 +840,20 @@ const CSS=`
 #dk .fl{position:absolute;transform:translate(-50%,-50%);font:900 18px var(--body);color:#ff6b5a;text-shadow:0 2px 3px #000,0 0 6px #000;pointer-events:none;animation:dkfl 1.1s ease-out forwards}
 #dk .fl.heal{color:#7dff8a}#dk .fl.sh{color:#9fc6ff}#dk .fl.o{color:#ffd27a}
 @keyframes dkfl{0%{opacity:0;margin-top:6px}15%{opacity:1}100%{opacity:0;margin-top:-34px}}
-#dk .banner{position:absolute;left:50%;top:18%;transform:translateX(-50%);padding:6px 18px;font:700 18px var(--display,serif);color:#ffd27a;background:rgba(4,8,20,.82);border:1px solid #ffd27a66;border-radius:10px;pointer-events:none;white-space:nowrap;animation:dkbn 1.6s forwards}
+#dk .banner{position:absolute;left:50%;top:40%;transform:translateX(-50%);padding:6px 18px;font:700 18px var(--display,serif);color:#ffd27a;background:rgba(4,8,20,.82);border:1px solid #ffd27a66;border-radius:10px;pointer-events:none;white-space:nowrap;animation:dkbn 1.6s forwards;z-index:4}
 @keyframes dkbn{0%{opacity:0}15%{opacity:1}75%{opacity:1}100%{opacity:0}}
-#dk .det{position:absolute;left:6px;right:6px;bottom:6px;padding:6px 8px;font-size:12px;line-height:1.3;max-width:420px;margin:0 auto}
+#dk .det{position:absolute;left:6px;right:6px;top:calc(var(--st) + 64px);padding:6px 30px 6px 8px;font-size:12px;line-height:1.3;max-width:420px;margin:0 auto;z-index:4}
 #dk .det h4{margin:0 0 2px;color:#ffb38a;font-size:13px}
-#dk .det .x{position:absolute;right:4px;top:2px;min-height:26px;height:26px;width:28px;padding:0}
-#dk .aiwait{font-size:12px;color:#93a6cc;text-align:center;padding:6px}
+#dk .det .x{position:absolute;right:3px;top:3px;min-height:26px;height:26px;width:26px;min-width:0;padding:0}
 /* выбор отряда */
-#dk .setup{position:absolute;inset:0;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;background:radial-gradient(ellipse at 50% 20%,#14234a,#03060f 80%);z-index:5}
+#dk .setup{position:absolute;inset:0;overflow:auto;padding:calc(var(--st) + 12px) 12px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;background:radial-gradient(ellipse at 50% 20%,#14234a,#03060f 80%);z-index:5}
 #dk .setup h2{margin:4px 0 0;font:600 26px var(--display,serif);color:#ffd27a;text-align:center}
 #dk .setup .sl{font-size:13px;color:#93a6cc;text-align:center;max-width:520px;margin:0}
 #dk .seg{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 #dk .seg button{min-height:38px;font-size:13px;padding:6px 12px}
 #dk .seg button.on{border-color:#ffd27a;box-shadow:0 0 0 2px #ffd27a inset;color:#ffd27a}
+#dk .seg.cnt{flex-wrap:nowrap;width:min(560px,100%);gap:4px}
+#dk .seg.cnt button{flex:1 1 0;min-width:0;padding:6px 2px;font-size:12.5px;white-space:nowrap}
 #dk .slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(560px,100%)}
 #dk .slot{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px;font-size:11.5px;text-align:center;cursor:pointer;border:1px solid #2b4380}
 #dk .slot.on{border-color:#ffd27a;box-shadow:0 0 0 1px #ffd27a}
@@ -890,41 +871,42 @@ const CSS=`
 #dk .hinfo ul{margin:4px 0 0;padding-left:16px}
 #dk .go{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #dk .go button{min-width:150px}
-/* альбом/десктоп: панели по бокам */
-@media (orientation:landscape) and (min-width:700px){
-  #dk{grid-template-columns:var(--lw,250px) minmax(0,1fr) var(--rw,270px);grid-template-rows:minmax(0,1fr);grid-template-areas:"L stage R"}
-  #dk .dkL,#dk .dkR{display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;padding:6px;scrollbar-width:thin}
-  #dk .dkL{grid-area:L;padding-top:calc(env(safe-area-inset-top,0px) + 6px)}#dk .dkR{grid-area:R}
-  #dk .dkt,#dk .dki,#dk .dkb{grid-area:auto;padding:0}
-  #dk .dkt{flex-wrap:wrap}
-  #dk .dki{flex-direction:column;overflow:visible}
-  #dk .card,#dk .obj,#dk .ints{width:auto}
-  #dk .acts{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #dk .det{left:8px;right:8px}
-}
-@media (orientation:landscape) and (min-width:700px) and (max-height:500px){
-  #dk{--lw:212px;--rw:236px}
-  #dk .clock svg{width:36px;height:36px}
-  #dk .card,#dk .obj,#dk .ints{font-size:10.5px;padding:3px 5px}
-  #dk .card h4,#dk .obj h4{font-size:11.5px}
-  #dk .card .cp{display:none}
-  #dk .acts button{min-height:34px;font-size:10.5px}
-  #dk .hrow img.pt{width:30px;height:30px}
-  #dk .d4{min-height:36px;min-width:60px}
-  #dk .d4 b{font-size:16px}
-  #dk .ph img{width:22px;height:22px}
-  #dk .lg{display:none}
-  #dk .ttl{font-size:13px;flex-basis:100%}
-}
-@media (min-width:1100px) and (min-height:700px){#dk{--lw:300px;--rw:320px}#dk .card,#dk .obj,#dk .ints{font-size:12.5px}#dk .acts button{min-height:46px;font-size:12.5px}}
-@media (max-width:420px) and (orientation:portrait){#dk .acts button{font-size:10.5px}#dk .card{width:146px}#dk .obj{width:160px}#dk .ints{width:170px}}
+/* t157/t158: игра в портрете; на широком экране (ПК) — тот же нижний расклад */
+/* меню режима (в окне игры) */
+.dkm{text-align:left;font-size:13px;line-height:1.35;display:flex;flex-direction:column;gap:8px}
+.dkm h5{margin:2px 0 0;font:700 13px var(--body);color:#ffd27a;letter-spacing:.02em}
+.dkm .blk{background:rgba(8,14,34,.55);border:1px solid #2b4380;border-radius:7px;padding:6px 8px}
+.dkm .card h4,.dkm .obj h4{margin:0 0 2px;font:700 13px var(--body);color:#ffb38a;display:flex;gap:5px;align-items:baseline}
+.dkm .card h4 span{font-size:10.5px;color:#93a6cc;font-weight:600;margin-left:auto;white-space:nowrap}
+.dkm .card.calm h4{color:#9fd3ff}.dkm .obj h4{color:#ffd27a}.dkm .obj.done h4{color:#8fdc7a}
+.dkm .card p{margin:0}.dkm .card .cp{color:#9fe0a0}.dkm .obj .pr{font-weight:700}.dkm .obj .fb{color:#93a6cc}
+.dkm .cards{display:flex;flex-direction:column;gap:5px}
+.dkm .int{display:flex;align-items:center;gap:6px;padding:1px 0}
+.dkm .int img{width:24px;height:24px;border-radius:50%;object-fit:cover;border:1px solid #e0523a;flex:none}
+.dkm .int .nmm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dkm .int .iv{flex:none;font-weight:800;display:flex;align-items:center;gap:3px}
+.dkm .int .iv img{width:16px;height:16px;border:1px solid #fff}
+.dkm .nodes{display:flex;gap:4px;flex-wrap:wrap}
+.dkm .nodes span{display:flex;align-items:center;gap:3px;padding:1px 6px;border-radius:9px;border:1px solid #2b4380;font-size:11.5px;background:#0b1530;color:#93a6cc}
+.dkm .nodes span.on{background:#ffd27a;color:#2a1d05;border-color:#ffe9b0}
+.dkm .nodes span.ok{background:#22406f;color:#cfe3ff}
+.dkm .hr{display:flex;gap:7px;align-items:flex-start;padding:3px 0;border-top:1px solid #1b2a52}
+.dkm .hr:first-of-type{border-top:0}
+.dkm .hr img{width:32px;height:32px;border-radius:50%;border:2px solid var(--pc);flex:none}
+.dkm .hr small{color:#93a6cc}
+.dkm .tags{display:flex;gap:3px;flex-wrap:wrap}.dkm .tags span{font-size:10.5px;padding:0 4px;border-radius:4px;background:#13224a;border:1px solid #2b4380}
+#sheet>.dkm.mx{position:absolute!important;right:14px!important;top:14px!important;left:auto!important;bottom:auto!important;margin:0!important;min-height:34px;height:34px;width:34px;min-width:0;padding:0;font-size:16px;z-index:3}
+.dkm-sw{touch-action:pan-y}
 `;
 function ensureRoot(){if(root)return root;const st=document.createElement('style');st.id='dkcss';st.textContent=CSS;document.head.appendChild(st);
-  root=document.createElement('div');root.id='dk';root.hidden=true;root.innerHTML=`<div class="dkL"><div class="dkt"></div><div class="dki"></div></div><div class="dks"><canvas class="dkgl" aria-label="Комната «Времени тьмы»"></canvas><div class="dklab"></div></div><div class="dkR"><div class="dkb"></div></div>`;
+  root=document.createElement('div');root.id='dk';root.hidden=true;root.innerHTML=`<div class="dks"><canvas class="dkgl" aria-label="Комната «Времени тьмы»: тап — клетка, перетаскивание — сдвиг поля, щипок или колесо — масштаб"></canvas><div class="dklab"></div></div><div class="dkh"><div class="dkt"></div></div><div class="dkf"><div class="dkr"></div><div class="dka"></div><div class="dkb"></div></div>`;
   document.body.appendChild(root);
-  const cv=$q('canvas.dkgl',root);cv.addEventListener('pointerdown',onDown);cv.addEventListener('pointerup',onUp);
-  addEventListener('resize',()=>{if(T3)T3.resized=true;layout();});
+  const cv=$q('canvas.dkgl',root);cv.addEventListener('pointerdown',onDown);cv.addEventListener('pointermove',onMove);cv.addEventListener('pointerup',onUp);cv.addEventListener('pointercancel',onCancel);cv.addEventListener('wheel',onWheel,{passive:false});
+  addEventListener('resize',()=>{if(T3)T3.resized=true;});
+  guardMenu();
   return root;}
+// t156: «страховка меню» игры (ensureMenu по таймерам после загрузки) не должна открывать главное меню поверх режима
+function guardMenu(){const f=window.ensureMenu;if(typeof f!=='function'||f._dk)return;const g=function(){if(root&&!root.hidden)return;return f.apply(this,arguments);};g._dk=1;window.ensureMenu=g;}
 function layout(){if(!root||root.hidden)return;}
 // ---------- выбор отряда ----------
 function setup(){ensureRoot();root.hidden=false;document.body.classList.add('dk-on');
@@ -939,7 +921,7 @@ function setup(){ensureRoot();root.hidden=false;document.body.classList.add('dk-
       const hd=E.heroDef(cls[slot]);
       el.innerHTML=`<h2>Время тьмы</h2><p class="sl">Тактический режим: раунд — герои, монстры, злодеяние. Монстры заранее показывают намерения, злодеяние предупреждает за раунд. В бою бросков нет — только d4 на движение.</p>
       <div class="seg" role="group" aria-label="Режим"><button type="button" data-mode="cpu" class="${mode==='cpu'?'on':''}">С союзниками-ИИ<br><small>ты ведёшь первого героя</small></button><button type="button" data-mode="hot" class="${mode==='hot'?'on':''}">На одном устройстве<br><small>все герои — люди</small></button></div>
-      <div class="seg" role="group" aria-label="Героев в отряде">${[1,2,3,4].map(k=>`<button type="button" data-n="${k}" class="${k===n?'on':''}">${k} ${k===1?'герой':k<5?'героя':'героев'}</button>`).join('')}</div>
+      <div class="seg cnt" role="group" aria-label="Героев в отряде">${[1,2,3,4].map(k=>`<button type="button" data-n="${k}" class="${k===n?'on':''}">${k} ${k===1?'герой':k<5?'героя':'героев'}</button>`).join('')}</div>
       <div class="slots">${[0,1,2,3].map(i=>{const d=E.heroDef(cls[i]);return i<n?`<div class="slot pan ${i===slot?'on':''}" data-slot="${i}" style="--pc:${COL[i]}"><img alt="" src="${PORT(d.portrait)}"><b>${escH(d.name)}</b><small>${escH(d.role)} · ${d.hp} HP</small><span class="who">${mode==='hot'||i===0?'Человек':'ИИ'}</span></div>`:`<div class="slot pan" style="opacity:.25;--pc:#333"><small>—</small></div>`;}).join('')}</div>
       <div class="pick" role="group" aria-label="Выбор героя">${order.map(k=>{const d=E.heroDef(k);const tk=cls.slice(0,n).includes(k)&&cls[slot]!==k;return `<button type="button" data-k="${k}" class="${cls[slot]===k?'on':''} ${tk?'taken':''}" aria-label="${escH(d.name)}"><img alt="" src="${PORT(d.portrait)}"></button>`;}).join('')}</div>
       <div class="hinfo pan"><b>${escH(hd.name)}</b> — ${escH(hd.role)}. HP ${hd.hp}, ОД = d4 ${hd.od_bonus>0?'+'+hd.od_bonus:hd.od_bonus<0?'−'+(-hd.od_bonus):''}${hd.od_min?` (минимум ${hd.od_min})`:''}, атака ${hd.atk.dmg} урона на ${hd.atk.range} ${hd.atk.range===1?'клетку':'клетки'}.
@@ -955,15 +937,16 @@ function setup(){ensureRoot();root.hidden=false;document.body.classList.add('dk-
       if(b.dataset.back){el.remove();hide();res(null);return;}
       if(b.dataset.go){const heroes=cls.slice(0,n).map((k,i)=>({cls:k,human:mode==='hot'||i===0}));try{localStorage.setItem('dark-setup',JSON.stringify({mode,n,cls}));}catch(e){}el.remove();res({heroes,mode});}};
   });}
-const RULES_HTML=`<div style="text-align:left;font-size:14px;line-height:1.4">
+function rulesHtml(){const b=D().balance;return `<div style="text-align:left;font-size:14px;line-height:1.4">
 <p><b>Раунд:</b> фаза героев → фаза монстров → фаза злодеяния. В начале раунда монстры показывают намерения (⚔ атака с целью и уроном, ➜ сдвиг, ⛨ защита, ✦ особое), а карта злодеяния открывается за раунд до срабатывания.</p>
-<p><b>Ход героя:</b> бросок d4 + бонус = очки движения (ОД); ходить можно до и после действий. Одно взаимодействие (дверь, рычаг, поднять друга, умение) и одно боевое действие (атака или боевое умение). Выпала 1 — отряд получает жетон манёвра (+2 ОД любому, до 3).</p>
-<p><b>Бой без бросков:</b> атака попадает, если цель в дальности и на линии видимости. Метка +2, Проклятие +1, Щит поглощает 2. Дальний выстрел вплотную −1.</p>
-<p><b>Часы угрозы 0–15:</b> +1 за раунд, за шум (бомба, исцеление, удары по объектам; не больше +2 за раунд) и за провал цели. На 5 — тяжёлые карты, на 10 — две карты за раунд и монстры +1 урона, на 15 — охотник. Выполнил цель — при выходе часы делятся пополам.</p>
-<p><b>Павший</b> лежит; его поднимает соседний герой (5 HP, поднявший теряет атаку). Не подняли до выхода — встанет сам, но часы +2. Пали все — поражение.</p>
-<p><b>Этаж:</b> вход → бой → развилка → две особые комнаты → привал → босс. У особых комнат есть основное решение (по ролям) и запасное — дороже, но доступное любому.</p></div>`;
+<p><b>Ход героя:</b> брось 3D-кубик d4 (кнопка под часами): d4 + бонус = очки движения (ОД); ходить можно до и после действий. Одно взаимодействие (дверь, рычаг, поднять друга, умение) и одно боевое действие (атака или боевое умение). Выпала 1 — отряд получает жетон манёвра (+${b.token_od} ОД любому, до ${b.tokens_max}).</p>
+<p><b>Бой без бросков:</b> атака попадает, если цель в дальности и на линии видимости. Метка +${b.mark}, Проклятие +${b.curse}, Щит поглощает ${b.shield}. Дальний выстрел вплотную −${b.adjacent_ranged_pen}.</p>
+<p><b>Часы угрозы 0–${b.threat_max}:</b> +1 за раунд, за шум (бомба, исцеление, удары по объектам; не больше +${b.noise_cap} за раунд) и за провал цели. На ${b.threat_heavy} — тяжёлые карты и подкрепления, на ${b.threat_double} — две карты за раунд и монстры +1 урона, на ${b.threat_hunter} — охотник (потом часы ${b.threat_after_hunter}). Выход с выполненной целью — часы пополам вниз, без цели — +1 и ${b.exit_fail} (итого ${1+b.exit_fail}). Привал: ${b.rest_bonus}.</p>
+<p><b>Павший</b> лежит; его поднимает соседний герой (${b.rise_hp} HP, поднявший теряет атаку). Не подняли до выхода — встанет сам, но часы +${b.self_rise_threat}. Пали все — поражение.</p>
+<p><b>Поле:</b> перетаскивай пальцем, приближай щипком или колесом мыши. Тап по клетке — ход или цель. Кнопка ☰ — цель комнаты, карты злодеяния, намерения, этаж и отряд.</p>
+<p><b>Этаж:</b> вход → бой → развилка → две особые комнаты → привал → босс. У особых комнат есть основное решение (по ролям) и запасное — дороже, но доступное любому.</p></div>`;}
 function rules(force){try{if(!force&&localStorage.getItem('dark-rules')==='1')return Promise.resolve();localStorage.setItem('dark-rules','1');}catch(e){}
-  return modal({local:true,icon:'☾',tone:'gold',title:'Время тьмы',sub:'Коротко о правилах',html:RULES_HTML,buttons:[{label:'Понятно',cls:'primary',value:1}]});}
+  return modal({local:true,icon:'☾',tone:'gold',title:'Время тьмы',sub:'Коротко о правилах',html:rulesHtml(),buttons:[{label:'Понятно',cls:'primary',value:1}]});}
 function hide(){if(root)root.hidden=true;document.body.classList.remove('dk-on');}
 // ---------- запуск партии ----------
 async function start(cfg){ensureRoot();root.hidden=false;document.body.classList.add('dk-on');ended=false;introShown={};roomSeen=-1;clearTimeout(timer);
@@ -976,11 +959,13 @@ async function start(cfg){ensureRoot();root.hidden=false;document.body.classList
   await rules(false);
   await roomIntro();
   pump();}
-function quit(){clearTimeout(timer);timer=null;G=null;window.DARK.G=null;if(T3){T3.stop=true;}hide();}
+function quit(){clearTimeout(timer);timer=null;G=null;window.DARK.G=null;if(T3){T3.stop=true;}clearLabels();hide();}
+function clearLabels(){const l=root&&$q('.dklab',root);if(l)l.innerHTML='';if(T3&&T3.labels)T3.labels.clear();}
 // ---------- цикл партии ----------
 function delay(ms){return fast?0:ms;}
 function pump(){clearTimeout(timer);if(!G||ended)return;
   drain();
+  if(walking()){timer=setTimeout(pump,60);return;}
   if(G.over){finish();return;}
   if(G.phase==='hero'){const h=E.curHero(G);if(!h)return;
     if(!h.human||auto){busy=true;render();timer=setTimeout(aiStep,delay(G.turn.rolled?520:650));}else{busy=false;render();}}
@@ -1000,7 +985,7 @@ function afterAct(){const n0=G.node;drain();render();
 let roomSeen=-1;
 async function roomIntro(){if(!G||G.over)return;if(roomSeen===G.node)return;roomSeen=G.node;const t=G.room.tpl;
   const rows=t.kind==='safe'?`<p>${escH(t.text)}</p>`:
-   `<p>${escH(t.text)}</p><ul style="text-align:left;padding-left:18px;margin:6px 0">${t.threat?`<li><b>Угроза:</b> ${escH(t.threat)}</li>`:''}${t.constraint?`<li><b>Ограничение:</b> ${escH(t.constraint)}</li>`:''}${t.main?`<li><b>Основное решение:</b> ${escH(t.main)}</li>`:''}${t.alt?`<li><b>Запасное:</b> ${escH(t.alt)}</li>`:''}${t.fail&&t.kind!=='boss'?`<li><b>Провал:</b> +${t.fail.threat} к часам, затем −2${t.fail.other?'; '+escH(t.fail.other):''}</li>`:''}${t.reward_text?`<li><b>Награда:</b> ${escH(t.reward_text)}</li>`:''}</ul>`;
+   `<p>${escH(t.text)}</p><ul style="text-align:left;padding-left:18px;margin:6px 0">${t.threat?`<li><b>Угроза:</b> ${escH(t.threat)}</li>`:''}${t.constraint?`<li><b>Ограничение:</b> ${escH(t.constraint)}</li>`:''}${t.main?`<li><b>Основное решение:</b> ${escH(t.main)}</li>`:''}${t.alt?`<li><b>Запасное:</b> ${escH(t.alt)}</li>`:''}${t.fail&&t.kind!=='boss'?`<li><b>Провал:</b> +${t.fail.threat} к часам, затем ${D().balance.exit_fail}${t.fail.other?'; '+escH(t.fail.other):''}</li>`:''}${t.reward_text?`<li><b>Награда:</b> ${escH(t.reward_text)}</li>`:''}</ul>`;
   if(fast||auto)return;
   await modal({local:true,icon:NODEI[G.nodes[G.node]]||'☾',tone:'gold',title:t.name,sub:`Узел ${G.node+1} из 7 · ${NODEN[G.nodes[G.node]]}`,html:`<div style="font-size:14px;line-height:1.4">${rows}</div>`,buttons:[{label:'Вперёд',cls:'primary',value:1}]});}
 function finish(){if(ended)return;ended=true;render();const win=G.over==='win';
@@ -1013,6 +998,8 @@ function finish(){if(ended)return;ended=true;render();const win=G.over==='win';
 function banner(t){if(!root||fast)return;const b=document.createElement('div');b.className='banner';b.textContent=t;$q('.dks',root).appendChild(b);setTimeout(()=>b.remove(),1700);}
 // события движка → звук, всплывающие числа, баннеры
 function drain(){if(!G)return;const evs=G.ev.splice(0);evs.forEach(e=>{
+  if(e.k==='move')walkQueue(e);
+  if(e.k==='roll'){dieRoll(e.v);if(e.v===1&&!fast&&!auto){try{if(typeof toast==='function')toast('Выпала 1 — отряд получает жетон манёвра (+'+D().balance.token_od+' ОД)',2200);}catch(x){}}}
   if(e.k==='room'){G.roomChanged=true;SND('door');}
   if(e.k==='dmg'){floatAt(e.r,e.c,(e.n>0?'−'+e.n:'0')+(e.sh?` (⛨${e.sh})`:''),e.t==='o'?'o':e.n===0?'sh':'');}
   if(e.k==='heal')floatHero(e.i,'+'+e.n,'heal');
@@ -1030,11 +1017,25 @@ function drain(){if(!G)return;const evs=G.ev.splice(0);evs.forEach(e=>{
   if(e.k==='reward'&&e.got&&e.got.length)SND('coins');
 });}
 // ---------- ввод ----------
-let downAt=null;
-function onDown(e){downAt={x:e.clientX,y:e.clientY,t:performance.now()};}
-function onUp(e){if(!downAt)return;const d=Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y);downAt=null;if(d>12)return;const p=pick(e.clientX,e.clientY);if(p)tapCell(p[0],p[1]);}
+// t156: один палец — двигать поле, два — масштаб, колесо — масштаб. Тап — если палец сдвинулся меньше TAP_PX.
+const TAP_PX=10;const ptr=new Map();let gest=null;
+function onDown(e){const cv=e.currentTarget;try{cv.setPointerCapture(e.pointerId);}catch(x){}
+  ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptr.size===1)gest={moved:0,multi:false,x0:e.clientX,y0:e.clientY};
+  else{gest=gest||{moved:0};gest.multi=true;const [a,b]=[...ptr.values()];gest.d0=Math.hypot(a.x-b.x,a.y-b.y)||1;gest.z0=CAM.zoom;}}
+function onMove(e){const p=ptr.get(e.pointerId);if(!p||!gest)return;const nx=e.clientX,ny=e.clientY;
+  if(ptr.size===1){gest.moved=Math.max(gest.moved,Math.hypot(nx-gest.x0,ny-gest.y0));
+    if(gest.moved>=TAP_PX){e.currentTarget.classList.add('drag');panBy(p.x,p.y,nx,ny);}}
+  p.x=nx;p.y=ny;
+  if(ptr.size===2){const [a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1;setZoom(gest.z0*gest.d0/d);}}
+function onUp(e){const had=ptr.has(e.pointerId);ptr.delete(e.pointerId);e.currentTarget.classList.remove('drag');if(!had||!gest)return;
+  const g=gest;if(ptr.size===0)gest=null;
+  if(g.multi||g.moved>=TAP_PX)return;
+  const p=pick(e.clientX,e.clientY);if(p)tapCell(p[0],p[1]);}
+function onCancel(e){ptr.delete(e.pointerId);if(ptr.size===0)gest=null;e.currentTarget.classList.remove('drag');}
+function onWheel(e){e.preventDefault();setZoom(CAM.zoom*Math.exp(e.deltaY*.0015));}
 function myTurn(){const h=G&&E.curHero(G);return !!(h&&h.human&&!auto&&!busy&&!G.over);}
-function tapCell(r,c){if(!G)return;
+function tapCell(r,c){if(!G)return;if(walking())return;
   const m=E.monAt(G,r,c);
   if(!myTurn()){if(m){info={uid:m.uid};render();}return;}
   const h=E.curHero(G);
@@ -1050,12 +1051,12 @@ function applySel(r,c){const h=E.curHero(G);const t=targetsOf().find(p=>p.r===r&
   const s=sel;sel=null;
   if(s.kind==='combat')E.doCombat(G,s.id,r,c);else E.doInter(G,s.id,r,c,s.extra);
   afterAct();return true;}
-async function onAct(b){if(!myTurn())return;const h=E.curHero(G);const k=b.dataset.k,id=b.dataset.id;
+async function onAct(b){if(!myTurn()||walking())return;const h=E.curHero(G);const k=b.dataset.k,id=b.dataset.id;
   if(k==='roll'){E.roll(G);SND('dice');afterAct();return;}
   if(k==='token'){E.useToken(G);afterAct();return;}
   if(k==='end'){sel=null;E.endTurn(G);afterAct();return;}
   if(k==='exit'){const via=b.dataset.via;const m=G.room;
-    if(!m.obj.done&&via!=='X'){const ok=await modal({local:true,icon:'⚠',tone:'gold',title:'Цель не выполнена',text:`Уйти сейчас — провал цели: +${m.tpl.fail.threat||1} к часам, затем −2.${m.tpl.fail.other?' '+m.tpl.fail.other:''}`,buttons:[{label:'Уйти',cls:'danger',value:true},{label:'Остаться',cls:'primary',value:false}]});if(!ok)return;}
+    if(!m.obj.done&&via!=='X'){const ok=await modal({local:true,icon:'⚠',tone:'gold',title:'Цель не выполнена',text:`Уйти сейчас — провал цели: +${m.tpl.fail.threat||1} к часам, затем ${D().balance.exit_fail}.${m.tpl.fail.other?' '+m.tpl.fail.other:''}`,buttons:[{label:'Уйти',cls:'danger',value:true},{label:'Остаться',cls:'primary',value:false}]});if(!ok)return;}
     if(via==='X'){const ok=await modal({local:true,icon:'⚠',tone:'gold',title:'Пролезть в щель?',text:`Каждый герой получит ${m.tpl.fallback.dmg} урона.`,buttons:[{label:'Пролезть',cls:'danger',value:true},{label:'Остаться',cls:'primary',value:false}]});if(!ok)return;}
     E.exitRoom(G,via);afterAct();return;}
   if(k==='flaskKind'){sel.extra=b.dataset.kind;render();return;}
@@ -1065,16 +1066,16 @@ async function onAct(b){if(!myTurn())return;const h=E.curHero(G);const k=b.datas
     if(o.targets.length===1&&['intercept','taunt','trail','trade'].includes(id)){E.doInter(G,id,o.targets[0].r,o.targets[0].c);afterAct();return;}
     sel={kind:'inter',id,extra:id==='flask'?'oil':undefined};render();return;}}
 // ---------- панели ----------
-function clockSvg(v,max){const R=19,C=2*Math.PI*R;let segs='';for(let i=0;i<max;i++){const a0=-Math.PI/2+i/max*2*Math.PI+.04,a1=-Math.PI/2+(i+1)/max*2*Math.PI-.04;
-    const col=i<v?(i>=10?'#ff4d3a':i>=5?'#ff9f43':'#5ec8ff'):'#1b2750';const x0=23+R*Math.cos(a0),y0=23+R*Math.sin(a0),x1=23+R*Math.cos(a1),y1=23+R*Math.sin(a1);
+function clockSvg(v,max){const b=D().balance,R=19;let segs='';for(let i=0;i<max;i++){const a0=-Math.PI/2+i/max*2*Math.PI+.05,a1=-Math.PI/2+(i+1)/max*2*Math.PI-.05;
+    const col=i<v?(i>=b.threat_double?'#ff4d3a':i>=b.threat_heavy?'#ff9f43':'#5ec8ff'):'#1b2750';const x0=23+R*Math.cos(a0),y0=23+R*Math.sin(a0),x1=23+R*Math.cos(a1),y1=23+R*Math.sin(a1);
     segs+=`<path d="M${x0.toFixed(2)} ${y0.toFixed(2)} A${R} ${R} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}" stroke="${col}" stroke-width="5" fill="none"/>`;}
-  [5,10].forEach(t=>{const a=-Math.PI/2+t/max*2*Math.PI;segs+=`<line x1="${23+14*Math.cos(a)}" y1="${23+14*Math.sin(a)}" x2="${23+23*Math.cos(a)}" y2="${23+23*Math.sin(a)}" stroke="#ffd27a" stroke-width="1.5"/>`;});
-  return `<svg viewBox="0 0 46 46" aria-hidden="true">${segs}<text x="23" y="28" text-anchor="middle" font-size="14" font-weight="800" fill="${v>=10?'#ff6b5a':v>=5?'#ffb36b':'#eef4ff'}">${v}</text></svg>`;}
-function threatNote(v){const b=D().balance;if(v>=b.threat_double)return `две карты за раунд, монстры +1 урона; на ${b.threat_hunter} — охотник`;if(v>=b.threat_heavy)return `тяжёлые карты; на ${b.threat_double} — две карты`;return `на ${b.threat_heavy} — тяжёлые карты`;}
+  [b.threat_heavy,b.threat_double].forEach(t=>{const a=-Math.PI/2+t/max*2*Math.PI;segs+=`<line x1="${(23+14*Math.cos(a)).toFixed(2)}" y1="${(23+14*Math.sin(a)).toFixed(2)}" x2="${(23+23*Math.cos(a)).toFixed(2)}" y2="${(23+23*Math.sin(a)).toFixed(2)}" stroke="#ffd27a" stroke-width="1.5"/>`;});
+  return `<svg viewBox="0 0 46 46" aria-hidden="true">${segs}<text x="23" y="28" text-anchor="middle" font-size="14" font-weight="800" fill="${v>=b.threat_double?'#ff6b5a':v>=b.threat_heavy?'#ffb36b':'#eef4ff'}">${v}</text></svg>`;}
+function threatNote(v){const b=D().balance;if(v>=b.threat_double)return `2 карты, монстры +1 · на ${b.threat_hunter} охотник`;if(v>=b.threat_heavy)return `тяжёлые карты · на ${b.threat_double} — 2 карты`;return `на ${b.threat_heavy} — тяжёлые карты`;}
 function cardHtml(c,when){const d=E.cardDef(c.id);const can=c.cancelled?` (отменена: ${escH(E.cardDef(c.cancelled).name)})`:'';
   const mon=c.mon&&G.room.mons.find(x=>x.uid===c.mon&&x.hp>0);
-  return `<div class="card pan ${d.punish?'':'calm'}"><h4>${CARDI[d.type]||'☾'} ${escH(d.name)}<span>${when}</span></h4><p>${escH(d.warning_text)}${mon?' Цель: '+escH(E.monDef(mon.id).name)+'.':''}${can}</p>${d.punish?`<p class="cp">Контригра: ${escH(d.counterplay)}</p>`:''}</div>`;}
-function objHtml(){const m=G.room,t=m.tpl,o=t.objective;if(t.kind==='safe')return `<div class="obj pan done"><h4>${escH(t.name)}</h4><div>${escH(t.text)}</div></div>`;
+  return `<div class="card blk ${d.punish?'':'calm'}"><h4>${CARDI[d.type]||'☾'} ${escH(d.name)}<span>${when}</span></h4><p>${escH(d.warning_text)}${mon?' Цель: '+escH(E.monDef(mon.id).name)+'.':''}${can}</p>${d.punish?`<p class="cp">Контригра: ${escH(d.counterplay)}</p>`:''}</div>`;}
+function objHtml(){const m=G.room,t=m.tpl,o=t.objective;if(t.kind==='safe')return `<div class="obj blk done"><h4>${escH(t.name)}</h4><div>${escH(t.text)}</div></div>`;
   let pr='';
   if(o.action==='kill_all')pr=`Врагов осталось: ${E.liveMons(G).length}`;
   if(o.action==='kill_target'){const b=m.mons.find(x=>x.id===o.target);pr=b?`Пустотник: ${b.hp}/${b.hpMax} HP${m.cells.some(x=>x.t==='K')?' · кристаллов: '+m.cells.filter(x=>x.t==='K').length:''}`:'';}
@@ -1085,7 +1086,7 @@ function objHtml(){const m=G.room,t=m.tpl,o=t.objective;if(t.kind==='safe')retur
     if(o.target==='B')pr=`Жаровни: ${m.braziers.filter(b=>E.cell(G,b[0],b[1]).lit).length}/${m.braziers.length}`;}
   if(m.key==='flood'&&!m.obj.done)pr+=` · вода: ${m.waterRows} ряд.`;
   const roles=(o.roles||[]).map(k=>E.heroDef(k).name).join(', ');
-  return `<div class="obj pan ${m.obj.done?'done':''}"><h4>${m.obj.done?'✔ ':''}${escH(t.name)}</h4><div class="pr">${escH(pr)}</div>${m.obj.done?`<div>${m.obj.via==='fallback'?'Закрыта запасным решением.':'Цель выполнена.'} Идите к выходу.</div>`:`${roles?`<div>Роли: ${escH(roles)}</div>`:''}<div class="fb">Запасное: ${escH(t.fallback.cost)}</div>`}</div>`;}
+  return `<div class="obj blk ${m.obj.done?'done':''}"><h4>${m.obj.done?'✔ ':''}${escH(t.name)}</h4><div class="pr">${escH(pr)}</div>${m.obj.done?`<div>${m.obj.via==='fallback'?'Закрыта запасным решением.':'Цель выполнена.'} Идите к выходу.</div>`:`${roles?`<div>Роли: ${escH(roles)}</div>`:''}<div class="fb">Запасное: ${escH(t.fallback.cost)}</div>`}</div>`;}
 function intentTxt(m){const it=m.intent;if(!it)return '';const d=E.monDef(m.id);
   if(it.type==='attack'){const h=G.heroes[it.target];return `⚔${it.dmg}${h?` <img alt="" src="${PORT(h.portrait)}" style="border-color:${COL[h.i]}">`:''}`;}
   if(it.type==='shift')return '➜';if(it.type==='defend')return '⛨';
@@ -1096,34 +1097,28 @@ function intentLong(m){const it=m.intent;if(!it)return '';const d=E.monDef(m.id)
   if(d.id==='spider')return `Особое: Паутина в ${h?h.name:'героя'} (обездвижит)`;if(d.id==='cultist')return 'Особое: Тёмная молитва (лечит союзника)';if(d.id==='void')return 'Особое: Волна пустоты — 3 урона всем в радиусе 2';return 'Особое';}
 function tagsHtml(u){return Object.keys(u.tags||{}).filter(k=>u.tags[k]>0).map(k=>`<span>${TAGI[k]||''} ${TAGN[k]||k}${k==='shield'?' '+u.tags[k]:''}</span>`).join('');}
 function render(){if(!root||!G)return;
-  const m=G.room,t=m.tpl,h=E.curHero(G);
-  // верх: название, узлы, меню
-  $q('.dkt',root).innerHTML=`<button type="button" class="mbtn" data-menu="1" aria-label="Меню">☰</button><div class="ttl">${escH(t.name)}${t.kind!=='safe'?` · раунд ${m.round}`:''}</div><div class="nodes" aria-label="Узлы этажа">${G.nodes.map((k,i)=>`<i class="${i===G.node?'on':i<G.node?'ok':''}" title="${NODEN[k]}">${NODEI[k]}</i>`).join('')}</div>`;
-  // инфо: часы, жетоны, карты, цель, намерения
-  const b=D().balance;
-  let info1=`<div class="clock pan" title="Часы угрозы">${clockSvg(G.threat,b.threat_max)}<div><b>Угроза ${G.threat}/${b.threat_max}</b><small>${threatNote(G.threat)}</small><div class="tok" title="Жетоны манёвра">Жетоны: ${[0,1,2].map(i=>`<i class="${i<G.tokens?'on':''}">◆</i>`).join('')}</div></div></div>`;
-  info1+=objHtml();
-  if(t.kind!=='safe'){m.cur.forEach(c=>{info1+=cardHtml(c,'в конце раунда');});if(!m.cur.length)info1+=`<div class="card pan calm"><h4>☾ Затишье<span>в конце раунда</span></h4><p>Отряд только вошёл.</p></div>`;
-    m.next.forEach(c=>{info1+=cardHtml(c,'след. раунд');});}
-  const L=E.liveMons(G);
-  if(L.length)info1+=`<div class="ints pan"><h4>Намерения</h4>${L.map(x=>{const d=E.monDef(x.id);return `<div class="int ${info&&info.uid===x.uid?'sel':''}" data-uid="${x.uid}"><img alt="" src="${d.img}"><span class="nm">${escH(d.name)}</span><span class="hp">${x.hp}/${x.hpMax}${x.tags.shield?' ⛨':''}</span><span class="iv">${intentTxt(x)}</span></div>`;}).join('')}</div>`;
-  $q('.dki',root).innerHTML=info1;
-  // низ: отряд, герой, действия, журнал
-  let bot=`<div class="party">${G.heroes.map(x=>`<div class="ph ${h===x?'cur':''} ${x.down?'down':''}" data-hero="${x.i}" style="--pc:${COL[x.i]}"><img alt="" src="${PORT(x.portrait)}"><div><b>${escH(x.name)}${x.human?'':' · ИИ'}</b><div class="bar g"><i style="width:${x.hp/x.hpMax*100}%"></i></div><small>${x.down?'пал':x.hp+'/'+x.hpMax}</small></div></div>`).join('')}</div>`;
-  if(G.phase==='hero'&&h){const d=E.heroDef(h.cls);
-    bot+=`<div class="hero pan"><div class="hrow" style="--pc:${COL[h.i]}"><img class="pt" alt="" src="${PORT(h.portrait)}"><div class="hn"><b>${escH(h.name)}</b> <small>${escH(d.role)} · ${h.hp}/${h.hpMax} HP${E.rageOf(G,h)?' · Ярость +'+E.rageOf(G,h):''}${h.cls==='alchemist'?' · зелий '+h.potions:''}${h.items.length?' · '+h.items.map(i=>E.itemDef(i).name).join(', '):''}</small><div class="tags">${tagsHtml(h)}</div></div>
-      <button type="button" class="d4 ${G.turn.rolled?'rolled':''}" data-k="roll" ${myTurn()&&!G.turn.rolled?'':'disabled'} aria-label="Бросить d4">${G.turn.rolled?`<small>d4: ${G.turn.d4}</small><b>${G.turn.od} ОД</b>`:`<b>d4</b><small>бросить</small>`}</button></div>`;
-    if(myTurn()&&G.turn.rolled){bot+=`<div class="acts">`;
-      E.combatList(G,h).forEach(s=>{const cd=E.cdLeft(h,s.id);const can=E.canCombat(G,h,s.id);bot+=`<button type="button" class="cb ${sel&&sel.id===s.id?'on':''} ${G.turn.combat?'done':''}" data-k="combat" data-id="${s.id}" ${can?'':'disabled'} title="${escH(s.text)}">${escH(s.name)}<small>${s.id==='attack'?`${s.dmg} · ${s.range} кл.`:'бой'}</small>${cd?`<span class="cd">${cd}</span>`:''}</button>`;});
-      E.interOptions(G,h).forEach(o=>{const cd=o.skill?E.cdLeft(h,o.id):0;bot+=`<button type="button" class="ib ${sel&&sel.id===o.id?'on':''}" data-k="inter" data-id="${o.id}" ${o.why?'disabled':''} title="${escH(o.text||'')}">${escH(o.name)}<small>${o.why?escH(o.why):'взаимод.'}</small>${cd?`<span class="cd">${cd}</span>`:''}</button>`;});
-      if(G.tokens>0)bot+=`<button type="button" data-k="token">Жетон<small>+2 ОД (${G.tokens})</small></button>`;
-      E.exitOptions(G,h).forEach(o=>{const nm=o.via==='X'?'Щель':o.via==='1'||o.via==='2'?D().rooms[G.forkChoices[+o.via-1]].name:'Выход';bot+=`<button type="button" class="prim" data-k="exit" data-via="${o.via}">${escH(nm)}<small>${o.done?'цель есть':o.via==='X'?'запасное':'провал цели'}</small></button>`;});
-      bot+=`<button type="button" data-k="end">Конец хода<small>${G.turn.od} ОД сгорит</small></button></div>`;
-      if(sel&&sel.id==='flask')bot+=`<div class="sub">${[['oil','Масло'],['poison','Яд'],['acid','Кислота']].map(([k,n])=>`<button type="button" data-k="flaskKind" data-kind="${k}" class="${sel.extra===k?'on':''}">${n}</button>`).join('')}</div>`;}
-    bot+=`<div class="hint">${hintTxt(h)}</div></div>`;}
-  else if(G.phase==='monsters'||G.phase==='villainy'||G.phase==='end')bot+=`<div class="hero pan"><div class="aiwait">Ходят монстры…</div></div>`;
-  const lg=G.log.slice(-3);bot+=`<div class="lg pan">${lg.map(x=>`<p>${escH(x)}</p>`).join('')}</div>`;
-  $q('.dkb',root).innerHTML=bot;
+  const m=G.room,t=m.tpl,h=E.curHero(G),b=D().balance;
+  $q('.dkt',root).innerHTML=`<button type="button" class="mbtn" data-menu="1" aria-label="Меню режима: цель, карты злодеяния, этаж, отряд, правила">☰</button><div class="clock pan" title="Часы угрозы">${clockSvg(G.threat,b.threat_max)}<div><b>Угроза ${G.threat}/${b.threat_max}<span class="tok" title="Жетоны манёвра: ${G.tokens}">${Array.from({length:b.tokens_max},(_,i)=>`<i class="${i<G.tokens?'on':''}">◆</i>`).join('')}</span></b><small>${threatNote(G.threat)}</small><small>${escH(t.name)}${t.kind!=='safe'?' · раунд '+m.round:''}</small></div></div>`;
+  // действия: кубик d4 и короткие кнопки (урон и перезарядка — прямо на кнопке)
+  let a='',dieH='';
+  if(G.phase==='hero'&&h){const mine=myTurn(),rolling=dieBusy();
+    dieH=`<button type="button" class="dkd4 ${mine&&!G.turn.rolled?'go':''}" data-k="roll" ${mine&&!G.turn.rolled?'':'disabled'} aria-label="${G.turn.rolled?'Выпало '+G.turn.d4+', ОД '+G.turn.od:'Бросить d4'}"><span class="dv">${G.turn.rolled?(rolling?'':`${G.turn.od} ОД<small>d4: ${G.turn.d4}</small>`):mine?'Бросить<small>d4</small>':''}</span></button>`;a+=`<div class="acts">`;
+    if(mine&&G.turn.rolled&&!rolling){
+      E.combatList(G,h).forEach(s=>{const cd=E.cdLeft(h,s.id);const can=E.canCombat(G,h,s.id);const on=sel&&sel.id===s.id;
+        const meta=on?'цель?':cd?`перезар. ${cd}`:[s.dmg!=null?s.dmg+' ур.':'',s.range>1?s.range+' кл.':''].filter(Boolean).join(' · ')||'бой';
+        a+=`<button type="button" class="cb ${on?'on':''} ${G.turn.combat?'done':''}" data-k="combat" data-id="${s.id}" ${can?'':'disabled'} title="${escH(s.text||'')}">${escH(s.name)}<small>${escH(meta)}</small>${cd?`<span class="cd">${cd}</span>`:''}</button>`;});
+      E.interOptions(G,h).forEach(o=>{const cd=o.skill?E.cdLeft(h,o.id):0;const on=sel&&sel.id===o.id;
+        a+=`<button type="button" class="ib ${on?'on':''}" data-k="inter" data-id="${o.id}" ${o.why?'disabled':''} title="${escH(o.text||'')}">${escH(o.name)}<small>${on?'цель?':o.why?escH(o.why):'взаим.'}</small>${cd?`<span class="cd">${cd}</span>`:''}</button>`;});
+      if(G.tokens>0)a+=`<button type="button" data-k="token" title="Жетон манёвра: +${b.token_od} ОД">Жетон<small>+${b.token_od} ОД (${G.tokens})</small></button>`;
+      E.exitOptions(G,h).forEach(o=>{const nm=o.via==='X'?'Щель':o.via==='1'||o.via==='2'?D().rooms[G.forkChoices[+o.via-1]].name:'Выход';a+=`<button type="button" class="prim" data-k="exit" data-via="${o.via}">${escH(nm)}<small>${o.done?'цель есть':o.via==='X'?'запасное':'провал цели'}</small></button>`;});
+      a+=`<button type="button" data-k="end">Конец хода<small>${G.turn.od?G.turn.od+' ОД сгорит':'готово'}</small></button>`;
+      if(sel&&sel.id==='flask')a+=`<div class="sub">${[['oil','Масло'],['poison','Яд'],['acid','Кислота']].map(([k,n])=>`<button type="button" data-k="flaskKind" data-kind="${k}" class="${sel.extra===k?'on':''}">${n}</button>`).join('')}</div>`;}
+    else if(!mine)a+=`<div class="wait">${h.human?'':'ИИ · '}${escH(h.name)}</div>`;
+    a+='</div>';}
+  else if(G.phase==='monsters'||G.phase==='villainy'||G.phase==='end')a+=`<div class="acts"><div class="wait">Ходят монстры…</div></div>`;
+  $q('.dka',root).innerHTML=a;$q('.dkr',root).innerHTML=dieH;root.classList.toggle('walk',walking());
+  // низ: герои с HP
+  $q('.dkb',root).innerHTML=G.heroes.map(x=>`<div class="ph ${h===x?'cur':''} ${x.down?'down':''}" data-hero="${x.i}" style="--pc:${COL[x.i]}"><img alt="" src="${PORT(x.portrait)}"><div><b>${escH(x.name)}${x.human?'':' · ИИ'}</b><div class="bar g"><i style="width:${x.hp/x.hpMax*100}%"></i></div><small>${x.down?'пал':x.hp+'/'+x.hpMax}</small></div></div>`).join('');
   // подробности о выбранном монстре/герое
   let det=$q('.det',root);if(det)det.remove();
   if(info){let html='';if(info.uid){const x=m.mons.find(q=>q.uid===info.uid&&q.hp>0);if(x){const d=E.monDef(x.id);html=`<h4>${escH(d.name)} · ${x.hp}/${x.hpMax} HP · ход ${d.move} · урон ${d.damage}${d.range>1?' · дальность '+d.range:''}</h4><div>${escH(intentLong(x))}</div><div>${escH(d.special)}</div><div style="color:#9fe0a0">Против него: ${escH(d.counter)}</div><div class="tags">${tagsHtml(x)}</div>`;}else info=null;}
@@ -1131,16 +1126,31 @@ function render(){if(!root||!G)return;
     if(html){det=document.createElement('div');det.className='det pan';det.innerHTML=html+'<button type="button" class="x" aria-label="Закрыть">✕</button>';$q('.dks',root).appendChild(det);det.querySelector('.x').onclick=()=>{info=null;render();};}}
   bindPanels();
   if(T3)sync3D();}
-function hintTxt(h){if(!myTurn())return h&&!h.human?`Ходит ${escH(h.name)} (ИИ)…`:'';
-  if(!G.turn.rolled)return `Брось <b>d4</b>: ОД = d4 ${E.heroDef(h.cls).od_bonus?((E.heroDef(h.cls).od_bonus>0?'+':'−')+Math.abs(E.heroDef(h.cls).od_bonus)):''}.`;
-  if(sel){const n=targetsOf().length;const nm=sel.kind==='combat'?E.combatList(G,h).find(s=>s.id===sel.id).name:(E.interOptions(G,h).find(o=>o.id===sel.id)||{}).name;return `<b>${escH(nm||'')}</b>: выбери цель (подсвечено, ${n}). Нажми кнопку ещё раз — отмена.`;}
-  const parts=[];if(G.turn.od>0)parts.push(`Ходи: ${G.turn.od} ОД (золотые клетки)`);if(!G.turn.combat)parts.push('боевое действие есть');if(!G.turn.inter)parts.push('взаимодействие есть');return parts.join(' · ')||'Действия потрачены — конец хода.';}
 function bindPanels(){
-  root.querySelectorAll('.dkb button[data-k]').forEach(b=>b.onclick=()=>onAct(b));
+  root.querySelectorAll('.dka button[data-k],.dkr button[data-k]').forEach(b=>b.onclick=()=>onAct(b));
   const mb=$q('[data-menu]',root);if(mb)mb.onclick=menu;
-  root.querySelectorAll('.int[data-uid]').forEach(x=>x.onclick=()=>{info={uid:+x.dataset.uid};render();});
   root.querySelectorAll('.ph[data-hero]').forEach(x=>x.onclick=()=>{info={hero:+x.dataset.hero};render();});}
-async function menu(){const v=await modal({local:true,icon:'☾',tone:'gold',title:'Время тьмы',sub:G?`${G.room.tpl.name} · узел ${G.node+1}/7`:'',text:'Партия режима не сохраняется: выход в меню её завершит.',buttons:[{label:'Продолжить',cls:'primary',value:'go'},{label:'Правила',value:'rules'},{label:'Выйти в меню',cls:'danger',value:'quit'}]});
+// меню режима: цель, злодеяние, намерения, этаж, отряд — в окне игры (✕, свайп вниз или «Продолжить»)
+function menuHtml(){const m=G.room,t=m.tpl;let h='<div class="dkm">';
+  h+=`<h5>Цель комнаты</h5>${objHtml()}`;
+  if(t.kind!=='safe'){h+='<h5>Злодеяние</h5><div class="cards">';m.cur.forEach(c=>{h+=cardHtml(c,'в конце раунда');});if(!m.cur.length)h+=`<div class="card blk calm"><h4>☾ Затишье<span>в конце раунда</span></h4><p>Отряд только вошёл.</p></div>`;m.next.forEach(c=>{h+=cardHtml(c,'след. раунд');});h+='</div>';}
+  const L=E.liveMons(G);
+  if(L.length)h+=`<h5>Намерения монстров</h5><div class="blk">${L.map(x=>{const d=E.monDef(x.id);return `<div class="int"><img alt="" src="${d.img}"><span class="nmm">${escH(d.name)} · ${x.hp}/${x.hpMax}${x.tags.shield?' ⛨':''}</span><span class="iv">${intentTxt(x)}</span></div>`;}).join('')}</div>`;
+  h+=`<h5>Этаж</h5><div class="nodes">${G.nodes.map((k,i)=>{const rk=E.nodeRoomKey(G,i);const nm=rk&&i<=G.node?D().rooms[rk].name:NODEN[k];return `<span class="${i===G.node?'on':i<G.node?'ok':''}">${NODEI[k]} ${escH(nm)}</span>`;}).join('')}</div>`;
+  h+=`<h5>Отряд</h5><div class="blk">${G.heroes.map(x=>{const d=E.heroDef(x.cls);const sk=[...d.combat,...d.interact].map(s=>escH(s.name)+(E.cdLeft(x,s.id)?` (${E.cdLeft(x,s.id)})`:'')).join(', ');
+    return `<div class="hr" style="--pc:${COL[x.i]}"><img alt="" src="${PORT(x.portrait)}"><div><b>${escH(x.name)}</b> <small>${escH(d.role)} · ${x.down?'пал':x.hp+'/'+x.hpMax+' HP'}${E.rageOf(G,x)?' · Ярость +'+E.rageOf(G,x):''}${x.cls==='alchemist'?' · зелий '+x.potions:''}${x.items.length?' · '+x.items.map(i=>escH(E.itemDef(i).name)).join(', '):''}</small><div><small>${sk}</small></div><div class="tags">${tagsHtml(x)}</div></div></div>`;}).join('')}</div>`;
+  return h+'</div>';}
+async function menu(){if(!G)return;
+  const p=modal({local:true,icon:'☾',tone:'gold',title:G.room.tpl.name,sub:`Узел ${G.node+1} из 7${G.room.tpl.kind!=='safe'?' · раунд '+G.room.round:''} · угроза ${G.threat}/${D().balance.threat_max}`,html:menuHtml(),buttons:[{label:'Продолжить',cls:'primary',value:'go'},{label:'Правила',value:'rules'},{label:'Выйти в меню',cls:'danger',value:'quit'}]});
+  const sh=document.getElementById('sheet');let x=null,sw=null;
+  if(sh){if(getComputedStyle(sh).position==='static')sh.style.position='relative';
+    x=document.createElement('button');x.type='button';x.className='dkm mx';x.setAttribute('aria-label','Закрыть');x.textContent='✕';x.onclick=()=>{if(typeof MODAL!=='undefined'&&MODAL)MODAL.close();};sh.appendChild(x);
+    sw={y:0,x:0,t:0};sh.classList.add('dkm-sw');
+    sh._dkd=e=>{const sb=sh.querySelector('.sbody');sw={y:e.clientY,x:e.clientX,t:performance.now(),top:!sb||sb.scrollTop<=2};};
+    sh._dku=e=>{const dy=e.clientY-sw.y,dx=Math.abs(e.clientX-sw.x);if(sw.top&&dy>80&&dx<70&&performance.now()-sw.t<900&&typeof MODAL!=='undefined'&&MODAL)MODAL.close();};
+    sh.addEventListener('pointerdown',sh._dkd);sh.addEventListener('pointerup',sh._dku);}
+  const v=await p;
+  if(sh){if(x)x.remove();sh.classList.remove('dkm-sw');sh.removeEventListener('pointerdown',sh._dkd);sh.removeEventListener('pointerup',sh._dku);}
   if(v==='rules'){await rules(true);return;}
   if(v==='quit'){quit();try{newGame();}catch(e){}}}
 // ---------- 3D ----------
@@ -1157,6 +1167,7 @@ function init3D(){if(T3&&!T3.stop){return;}if(typeof THREE==='undefined')return;
   const im1=new Image();im1.onload=()=>{T3.floorTex=slice(im1,4,3,.035,256);if(G)buildScene();};im1.src='img/floor_atlas.png';
   const im2=new Image();im2.onload=()=>{T3.wallTex=slice(im2,2,2,.02,256);if(G)buildScene();};im2.src='img/wall_atlas.png';
   const im3=new Image();im3.onload=()=>{T3.rockTex=slice(im3,4,4,.042,128);if(G)buildScene();};im3.src='img/big_wall_atlas.png';
+  clearLabels();initDie();
   requestAnimationFrame(frame);}
 function loadModel(name){if(!T3)return null;const M=T3.models;if(M[name])return M[name];
   const rec=M[name]={mesh:null,minY:-.5,wait:[]};
@@ -1170,7 +1181,7 @@ const XZ=(r,c)=>[c-(G.room.w-1)/2,r-(G.room.h-1)/2];
 function hsh(r,c,s){let x=Math.sin(r*127.1+c*311.7+s*74.7)*43758.5453;return x-Math.floor(x);}
 function disposeGroup(g){g.traverse(o=>{if(o.geometry&&!o.geometry._keep)o.geometry.dispose();if(o.material&&!o.material._keep){[].concat(o.material).forEach(m=>m.dispose());}});}
 function buildScene(){if(!T3||!G)return;const {SC}=T3,m=G.room;
-  if(T3.room){SC.remove(T3.room);disposeGroup(T3.room);}T3.units.forEach(u=>SC.remove(u.g));T3.units.clear();T3.labels.forEach(l=>l.remove());T3.labels.clear();T3.flames=[];
+  if(T3.room){SC.remove(T3.room);disposeGroup(T3.room);}T3.units.forEach(u=>SC.remove(u.g));T3.units.clear();T3.labels.forEach(l=>l.remove());T3.labels.clear();clearLabels();T3.flames=[];if(T3.camRoom!==G.node){T3.camRoom=G.node;CAM.zoom=1;CAM.px=0;CAM.pz=0;T3.resized=true;}
   const g=new THREE.Group();T3.room=g;SC.add(g);T3.roomKey=G.node;
   const ft=T3.floorTex,wt=T3.wallTex,rt=T3.rockTex;
   const floorGeo=new THREE.PlaneGeometry(.98,.98);floorGeo.rotateX(-Math.PI/2);
@@ -1219,12 +1230,57 @@ function addObstacle(g,k,r,c,x,z,wm,rm){const t=k.t;
 function edgeDir(r,c){const m=G.room;if(r===0)return [0,-1];if(r===m.h-1)return [0,1];if(c===0)return [-1,0];return [1,0];}
 function glyph(ch,col){const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d');g.font='bold 40px serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=col||'#ffd27a';g.strokeStyle='#000';g.lineWidth=5;g.strokeText(ch,32,34);g.fillText(ch,32,34);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));sp.scale.setScalar(.45);return sp;}
-function fitCam(){if(!T3||!G)return;const cv=$q('canvas.dkgl',root);const w=cv.clientWidth||300,h=cv.clientHeight||300;T3.R.setSize(w,h,false);const cam=T3.cam;cam.aspect=w/h;
-  const m=G.room,el=58*Math.PI/180,W=m.w+1.4,H=m.h+1.4;cam.fov=w<h?50:40;cam.updateProjectionMatrix();
-  const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);
-  // глубина комнаты в кадре сжимается наклоном
-  const dV=(H*Math.sin(el)*.5+.9*Math.cos(el))/Math.tan(vf/2)+H*Math.cos(el)*.5,dH=(W/2)/Math.tan(hf/2)+H*.25;const dist=Math.max(dV,dH)*1.02;
-  cam.position.set(0,Math.sin(el)*dist,Math.cos(el)*dist+.2);cam.lookAt(0,0,.25);T3.resized=false;T3.dirty=true;}
+// t156: камера как в «Спуске» (наклон .95, поворот .55, обзор 55°/45°), но без вращения: сдвиг и масштаб с пределами.
+// Комната вписывается в свободную от панелей часть экрана (смещение кадра камеры), поэтому кнопки её не закрывают.
+const CAM={az:.55,el:.95,zoom:1,px:0,pz:0,fit:10,zmin:.38,zmax:1.2};
+function camInsets(W,H){const cr=$q('canvas.dkgl',root).getBoundingClientRect(),R=s=>{const e=$q(s,root);return e&&e.offsetParent!==null?e.getBoundingClientRect():null;};
+  const ins={l:6,r:6,t:6,b:6},hh=R('.dkh'),ff=R('.dkf');if(hh)ins.t=Math.max(ins.t,hh.bottom-cr.top+2);if(ff)ins.b=Math.max(ins.b,cr.bottom-ff.top+2);
+  return ins;}
+function fitCam(){if(!T3||!G)return;const cv=$q('canvas.dkgl',root);const W=cv.clientWidth||300,H=cv.clientHeight||300;T3.R.setSize(W,H,false);const cam=T3.cam;cam.aspect=W/H;cam.fov=W<H?55:45;
+  const ins=camInsets(W,H),rw=Math.max(80,W-ins.l-ins.r),rh=Math.max(80,H-ins.t-ins.b),cx=ins.l+rw/2,cy=ins.t+rh/2;T3.ins=ins;
+  cam.setViewOffset(W,H,-(cx-W/2),-(cy-H/2),W,H);
+  const m=G.room,hx=m.w/2+.6,hz=m.h/2+.6,pts=[];[-hx,hx].forEach(x=>[-hz,hz].forEach(z=>[0,.9].forEach(y=>pts.push(new THREE.Vector3(x,y,z)))));const v=new THREE.Vector3();
+  const fits=d=>{placeCam(0,0,d);cam.updateMatrixWorld(true);return pts.every(p=>{v.copy(p).project(cam);const px=(v.x+1)/2*W,py=(1-v.y)/2*H;return v.z<1&&px>=ins.l&&px<=W-ins.r&&py>=ins.t&&py<=H-ins.b;});};
+  let lo=2,hi=120;for(let i=0;i<28;i++){const md=(lo+hi)/2;if(fits(md))hi=md;else lo=md;}CAM.fit=hi;
+  applyCam();T3.resized=false;T3.dirty=true;}
+function placeCam(px,pz,d){const cam=T3.cam;cam.position.set(px+Math.sin(CAM.az)*Math.cos(CAM.el)*d,Math.sin(CAM.el)*d,pz+Math.cos(CAM.az)*Math.cos(CAM.el)*d);cam.lookAt(px,0,pz);}
+function applyCam(){if(!T3||!G)return;CAM.zoom=Math.min(CAM.zmax,Math.max(CAM.zmin,CAM.zoom||1));
+  const k=Math.min(1,Math.max(.12,(CAM.zmax-CAM.zoom)/(CAM.zmax-CAM.zmin))),lx=G.room.w/2*k,lz=G.room.h/2*k;   // чем ближе, тем дальше можно сдвинуть; поле не уезжает
+  CAM.px=Math.min(lx,Math.max(-lx,CAM.px));CAM.pz=Math.min(lz,Math.max(-lz,CAM.pz));
+  placeCam(CAM.px,CAM.pz,CAM.fit*CAM.zoom);T3.cam.updateMatrixWorld(true);T3.dirty=true;}
+function setZoom(z){CAM.zoom=z;applyCam();}
+function groundAt(x,y){const cv=$q('canvas.dkgl',root),b=cv.getBoundingClientRect();T3.cam.updateMatrixWorld();T3.ray.setFromCamera(new THREE.Vector2((x-b.left)/b.width*2-1,-(y-b.top)/b.height*2+1),T3.cam);const p=new THREE.Vector3();return T3.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p)?p:null;}
+function panBy(x0,y0,x1,y1){if(!T3||!G)return;const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;CAM.px+=a.x-b.x;CAM.pz+=a.z-b.z;applyCam();}
+// ---------- 3D-кубик d4 (как кубики игры: тетраэдр с цифрами на гранях; рисуется в прямоугольник кнопки) ----------
+function initDie(){if(!T3)return;const look={bg:'#e2b04a',fg:'#2a1d05',edge:0x8c6522,metal:.45};
+  const numTex=n=>{const k=128,c=document.createElement('canvas');c.width=c.height=k;const g=c.getContext('2d');g.fillStyle=look.bg;g.fillRect(0,0,k,k);g.fillStyle=look.fg;g.font=`800 60px 'Alegreya Sans',sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(n,k/2,k*.6);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;};
+  const src=new THREE.TetrahedronGeometry(1.15,0),base=src.toNonIndexed(),pos=base.attributes.position,n=pos.count/3,grp=new THREE.Group(),faces=[];
+  for(let f=0;f<n;f++){const a=new THREE.Vector3().fromBufferAttribute(pos,f*3),b=new THREE.Vector3().fromBufferAttribute(pos,f*3+1),c=new THREE.Vector3().fromBufferAttribute(pos,f*3+2);
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([...a.toArray(),...b.toArray(),...c.toArray()],3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute([.05,.12,.95,.12,.5,.95],2));g.computeVertexNormals();
+    grp.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:numTex(f+1),roughness:.35,metalness:look.metal,flatShading:true})));
+    const nrm=new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a)).normalize();
+    const up=new THREE.Vector3().subVectors(c,a.clone().add(b).multiplyScalar(.5));up.addScaledVector(nrm,-up.dot(nrm)).normalize();
+    const rt=new THREE.Vector3().crossVectors(up,nrm);faces.push(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,nrm)).invert());}
+  grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(src.clone().scale(1.005,1.005,1.005)),new THREE.LineBasicMaterial({color:look.edge})));
+  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xfff0d0,0x301018,1.05));const dl=new THREE.DirectionalLight(0xffffff,1.2);dl.position.set(2,4,4);sc.add(dl);sc.add(grp);
+  const cam=new THREE.PerspectiveCamera(30,1,.1,20);cam.position.set(0,.45,3.75);cam.lookAt(0,0,0);
+  T3.die={sc,cam,grp,faces,q:new THREE.Quaternion(),q0:new THREE.Quaternion(),qT:new THREE.Quaternion(),w:new THREE.Vector3(),mode:'idle',t0:0,val:0,y:0,k:1,tilt:new THREE.Quaternion().setFromEuler(new THREE.Euler(-.12,0,0))};}
+function dieBusy(){const d=T3&&T3.die;return !!(d&&(d.mode==='tumble'||d.mode==='settle'));}
+function dieRoll(v){const d=T3&&T3.die;if(!d||!(v>=1&&v<=4))return;d.val=v;d.qT.copy(d.tilt).multiply(d.faces[v-1]);
+  if(fast){d.q.copy(d.qT);d.mode='still';return;}
+  d.mode='tumble';d.t0=performance.now();d.w.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(16+Math.random()*6);SND('dice');}
+function stepDie(d,now){const t=now/1000;
+  if(G&&G.phase==='hero'&&!G.turn.rolled&&d.mode!=='idle')d.mode='idle';
+  if(d.mode==='idle'){d.q.setFromEuler(new THREE.Euler(.5+Math.sin(t*.9)*.15,t*.9,.2));d.y=Math.sin(t*2.2)*.05;d.k=1;}
+  else if(d.mode==='tumble'){const ang=d.w.length()/40;if(ang>0)d.q.premultiply(new THREE.Quaternion().setFromAxisAngle(d.w.clone().normalize(),ang));d.w.multiplyScalar(.95);d.y=Math.abs(Math.sin((now-d.t0)/90))*.2;
+    if(now-d.t0>620){d.q0.copy(d.q);d.mode='settle';d.t0=now;}}
+  else if(d.mode==='settle'){const k=Math.min(1,(now-d.t0)/300),e=1-Math.pow(1-k,3);THREE.Quaternion.slerp(d.q0,d.qT,d.q,e);d.y=(1-e)*.12;d.k=1+Math.sin(k*Math.PI)*.12;if(k>=1){d.mode='still';render();}}
+  else if(d.mode==='still'){d.q.copy(d.qT);d.y=0;d.k=1;}
+  d.grp.quaternion.copy(d.q);d.grp.position.y=d.y;d.grp.scale.setScalar(d.k);}
+function renderDie(now){const d=T3.die,b=root&&$q('.dkr .dkd4',root);if(!d||!b||!b.offsetParent)return;const cv=$q('canvas.dkgl',root),cr=cv.getBoundingClientRect(),r=b.getBoundingClientRect();
+  const sz=Math.min(r.width,r.height);if(sz<24)return;const x=r.right-cr.left-sz,y=r.top-cr.top;
+  stepDie(d,now);const R=T3.R,yb=cr.height-y-sz;R.setScissorTest(true);R.setViewport(x,yb,sz,sz);R.setScissor(x,yb,sz,sz);R.autoClear=false;R.clearDepth();R.render(d.sc,d.cam);R.autoClear=true;R.setScissorTest(false);R.setViewport(0,0,cr.width,cr.height);}
 function pick(x,y){if(!T3||!G)return null;const cv=$q('canvas.dkgl',root),b=cv.getBoundingClientRect();const v=new THREE.Vector2((x-b.left)/b.width*2-1,-(y-b.top)/b.height*2+1);
   T3.cam.updateMatrixWorld();T3.ray.setFromCamera(v,T3.cam);const pl=new THREE.Plane(new THREE.Vector3(0,1,0),0),p=new THREE.Vector3();if(!T3.ray.ray.intersectPlane(pl,p))return null;
   const c=Math.round(p.x+(G.room.w-1)/2),r=Math.round(p.z+(G.room.h-1)/2);return E.inB(G,r,c)?[r,c]:null;}
@@ -1263,6 +1319,26 @@ function sync3D(){if(!T3||!G)return;if(T3.roomKey!==G.node)buildScene();const m=
   E.liveMons(G).forEach(x=>{const id='m'+x.uid;want.add(id);let u=T3.units.get(id);if(!u){const d=E.monDef(x.id);u=mkUnit(id,d.model,false,x,d);T3.units.set(id,u);}u.r=x.r;u.c=x.c;});
   T3.units.forEach((u,id)=>{if(!want.has(id)){u.dying=u.dying||performance.now();}});
   T3.dirty=true;}
+// t157: ходьба как в «Спуске» — фигура идёт по клеткам фактического пути, по шагу за раз, лицом по ходу, с лёгким «подскоком».
+// Пока кто-то идёт, ввод и ИИ ждут (pump откладывается), кнопки не нажимаются.
+const STEP_MS=230;
+function walkQueue(e){if(fast||!T3||!e.path||e.path.length<2)return;const id=e.uid!=null?'m'+e.uid:'h'+e.i;const u=T3.units.get(id);if(!u)return;
+  const now=performance.now();const steps=e.path.slice(1).map(p=>[p[0],p[1]]);
+  u.path=(u.path&&u.path.length?u.path:[]).concat(steps);
+  let ms=0;for(let i=0;i<u.path.length;i++){const a=i?u.path[i-1]:[e.path[0][0],e.path[0][1]],b=u.path[i];ms+=STEP_MS*(a[0]!==b[0]&&a[1]!==b[1]?1.25:1);}
+  T3.walkEnd=Math.max(T3.walkEnd||0,now+ms+700);   // страховка: вкладка скрыта / кадры не идут — не зависнуть
+  if(root)root.classList.add('walk');}
+function walking(){if(!T3||fast)return false;let w=false;T3.units.forEach(u=>{if((u.path&&u.path.length)||u.seg)w=true;});
+  if(w&&performance.now()>(T3.walkEnd||0)){T3.units.forEach(u=>{u.path=null;u.seg=null;});w=false;}
+  return w;}
+function stepUnit(u,now){const g=u.g;
+  if(!u.seg&&u.path&&u.path.length){const [r,c]=u.path.shift();const [x,z]=XZ(r,c);const diag=Math.abs(x-g.position.x)>.5&&Math.abs(z-g.position.z)>.5;
+    u.seg={x0:g.position.x,z0:g.position.z,x,z,t0:now,dur:STEP_MS*(diag?1.25:1)};u.yaw=Math.atan2(x-g.position.x,z-g.position.z);SND('step');}
+  if(u.seg){const S=u.seg,k=Math.min(1,(now-S.t0)/S.dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    g.position.x=S.x0+(S.x-S.x0)*e;g.position.z=S.z0+(S.z-S.z0)*e;g.position.y=Math.sin(k*Math.PI)*.12;
+    if(k>=1){g.position.y=0;u.seg=null;if(!(u.path&&u.path.length)&&!walking()&&root){root.classList.remove('walk');render();}}
+    return true;}
+  return false;}
 function isDarkRoom(){return G&&(G.room.tpl.modifiers.includes('darkroom')||G.room.darkRound===G.room.round);}
 function mkUnit(id,model,hero,x,d){const g=new THREE.Group();T3.SC.add(g);const [px,pz]=XZ(x.r,x.c);g.position.set(px,0,pz);
   const col=hero?new THREE.Color(COL[x.i]):new THREE.Color(0xe0523a);
@@ -1282,13 +1358,15 @@ function frame(now){if(!T3||T3.stop){if(T3&&T3.stop){try{T3.R.dispose();}catch(e
   if(T3.resized)fitCam();
   let moving=false;
   T3.units.forEach((u,id)=>{const [x,z]=XZ(u.r,u.c);const g=u.g;const dx=x-g.position.x,dz=z-g.position.z;
-    if(Math.hypot(dx,dz)>.01){moving=true;g.position.x+=dx*Math.min(1,dt*9);g.position.z+=dz*Math.min(1,dt*9);u.yaw=Math.atan2(dx,dz);}
+    if(stepUnit(u,now)){moving=true;}
+    else if(Math.hypot(dx,dz)>.01){moving=true;g.position.x+=dx*Math.min(1,dt*9);g.position.z+=dz*Math.min(1,dt*9);u.yaw=Math.atan2(dx,dz);}
     if(u.fig){let d=u.yaw-u.fig.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));u.fig.rotation.y+=d*Math.min(1,dt*8);u.fig.rotation.z=u.down?Math.PI/2*.9:0;u.fig.position.y=u.down?.12:0;}
     if(u.dying){const k=(now-u.dying)/450;g.scale.setScalar(Math.max(0.01,1-k));moving=true;if(k>=1){T3.SC.remove(g);disposeGroup(g);T3.units.delete(id);const l=T3.labels.get(id);if(l){l.remove();T3.labels.delete(id);}}}});
   T3.flames.forEach(f=>{const s=1+Math.sin(now/120+f.ph)*.12+Math.sin(now/53+f.ph)*.06;f.o.scale.setScalar(s);if(f.L)f.L.intensity=1.1*s;});
   if(T3.deco)T3.deco.children.forEach(o=>{if(o.userData.pulse)o.material.opacity=.3+.2*Math.sin(now/180);if(o.userData.fire)o.material.opacity=.45+.15*Math.sin(now/90);});
   G.room.cells.forEach(k=>{if(k.t==='K'&&k.mesh)k.mesh.rotation.y=now/700;if(k.t==='P'&&k.mesh)k.mesh.rotation.z=now/900;});
   T3.R.render(T3.SC,T3.cam);
+  renderDie(now);
   labels();}
 function labels(){const lay=$q('.dklab',root);if(!lay)return;const cv=$q('canvas.dkgl',root),W=cv.clientWidth,H=cv.clientHeight;const v=new THREE.Vector3();
   const seen=new Set();
@@ -1304,7 +1382,7 @@ function labels(){const lay=$q('.dklab',root);if(!lay)return;const cv=$q('canvas
 function screenOf(r,c,hgt){if(!T3||!G)return null;T3.cam.updateMatrixWorld();const [x,z]=XZ(r,c);const v=new THREE.Vector3(x,hgt||.8,z).project(T3.cam);const cv=$q('canvas.dkgl',root);return {x:(v.x+1)/2*cv.clientWidth,y:(1-v.y)/2*cv.clientHeight};}
 function floatAt(r,c,txt,cls){if(fast||!root||r==null)return;const p=screenOf(r,c,.9);if(!p)return;const el=document.createElement('div');el.className='fl '+(cls||'');el.textContent=txt;el.style.left=p.x+'px';el.style.top=p.y+'px';$q('.dks',root).appendChild(el);setTimeout(()=>el.remove(),1150);}
 function floatHero(i,txt,cls){const h=G&&G.heroes[i];if(h)floatAt(h.r,h.c,txt,cls);}
-return {setup,start,quit,render,pump,tapCell,onAct,set fast(v){fast=!!v;},get fast(){return fast;},set auto(v){auto=!!v;},get auto(){return auto;},pick,screenOf,get busy(){return busy;},get sel(){return sel;},menu};
+return {setup,start,quit,render,pump,tapCell,onAct,set fast(v){fast=!!v;},get fast(){return fast;},set auto(v){auto=!!v;},get auto(){return auto;},pick,screenOf,get busy(){return busy;},get sel(){return sel;},menu,cam:()=>({...CAM,ins:T3&&T3.ins}),setZoom,panBy,die:()=>T3&&T3.die?{mode:T3.die.mode,val:T3.die.val}:null,walking:()=>walking(),unitXZ:id=>{const u=T3&&T3.units.get(id);return u?[u.g.position.x,u.g.position.z]:null;},XZ:(r,c)=>XZ(r,c)};
 })(DK,DKAI);
 
 window.DARK={on:true,E:DK,AI:DKAI,UI:DKUI,G:null,

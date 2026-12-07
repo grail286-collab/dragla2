@@ -7199,10 +7199,31 @@ setTimeout(()=>{if(document.getElementById('ld3d')&&window.__3d&&__3d.loader){tr
 <script src="assets.js?v=t136"></script>
 <script src="three3d.js?v=t135"></script>
 <script src="die3d.js?v=bottom1"></script>
+<!-- PORTRAIT (t158): игра — только в портрете. На сенсорных устройствах в альбомной ориентации — заглушка «Поверните телефон»; игра под ней не сбрасывается. ПК с мышью не блокируется. -->
+<style>
+#rotate{display:none}
+@media (orientation:landscape) and (pointer:coarse) and (hover:none){
+  #rotate{display:flex;position:fixed;inset:0;z-index:2147483000;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;
+    background:radial-gradient(ellipse at 50% 40%,#14234a,#071024 75%);color:#eaf3ff;font-family:var(--body,inherit);touch-action:none;user-select:none;-webkit-user-select:none}
+  #rotate svg{width:92px;height:92px;filter:drop-shadow(0 0 12px rgba(255,206,110,.45));animation:rotPh 2.4s ease-in-out infinite}
+  #rotate b{font:700 24px var(--display,serif);color:#ffd27a;letter-spacing:.02em}
+  #rotate small{font-size:14px;color:#93a6cc;max-width:420px;line-height:1.35}
+}
+@keyframes rotPh{0%,15%{transform:rotate(-90deg)}45%,85%{transform:rotate(0)}100%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){#rotate svg{animation:none}}
+</style>
+<div id="rotate" role="alert" aria-live="assertive"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="6" width="26" height="52" rx="5" fill="#0d1838" stroke="#ffd27a" stroke-width="3"/><rect x="23" y="12" width="18" height="36" rx="2" fill="#1b2a5a"/><circle cx="32" cy="53" r="2.2" fill="#ffd27a"/><path d="M50 18a20 20 0 0 1 6 14" fill="none" stroke="#5ec8ff" stroke-width="3" stroke-linecap="round"/><path d="M56 32l-4-3m4 3l3-4" fill="none" stroke="#5ec8ff" stroke-width="3" stroke-linecap="round"/></svg><b>Поверните телефон</b><small>«Логово дракона» играется в вертикальном положении. Партия не прервана — просто поверните экран.</small></div>
+<script>
+// t158: закрепить портрет там, где браузер это позволяет (полный экран / установленное приложение); ошибки молча игнорируем
+(function(){function lock(){try{var o=screen.orientation;if(o&&o.lock){var p=o.lock('portrait');if(p&&p.catch)p.catch(function(){});}}catch(e){}}
+  document.addEventListener('fullscreenchange',function(){if(document.fullscreenElement)lock();});
+  document.addEventListener('webkitfullscreenchange',function(){lock();});
+  try{if(matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)addEventListener('pointerdown',lock,{once:true});}catch(e){}})();
+</script>
 <!-- DARKNESS:BEGIN режим «Время тьмы» (t154): выключатель и файлы режима; удалить блок целиком — см. DARKNESS_README.txt -->
 <script>const DARKNESS_ENABLED=true;   // true — режим «Время тьмы» в меню; false — кнопка скрыта, модуль ничего не делает</script>
-<script src="darkness_data.js?v=t154"></script>
-<script src="darkness.js?v=t154"></script>
+<script src="darkness_data.js?v=t157"></script>
+<script src="darkness.js?v=t157"></script>
 <!-- DARKNESS:END -->
 <script>
 /* ===== fx3: отдельный экран выбора героя =====
