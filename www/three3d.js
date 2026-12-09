@@ -643,10 +643,11 @@ const glowDisc=new THREE.PlaneGeometry(.7,.7);glowDisc.rotateX(-Math.PI/2);glowD
 const stairMat=new THREE.MeshStandardMaterial({map:texRock,color:0x9a9088,roughness:.9});
 const stairHole=new THREE.MeshBasicMaterial({color:0x000000});
 const stairGlowMat=new THREE.MeshBasicMaterial({color:0x7fc8ff,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
-function addStairs(g,guarded){
+function addStairs(g,guarded,sealed){
   const hole=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62),stairHole);hole.rotation.x=-Math.PI/2;hole.position.y=.012;g.add(hole);
   for(let i=0;i<5;i++){const st=new THREE.Mesh(new THREE.BoxGeometry(.6,.05,.12),stairMat);st.position.set(0,.006-i*.05,-.24+i*.12);st.receiveShadow=true;g.add(st);}
   const rim=new THREE.Mesh(new THREE.TorusGeometry(.4,.025,6,4),new THREE.MeshStandardMaterial({color:0x6b6560,roughness:.9}));rim.rotation.set(Math.PI/2,0,Math.PI/4);rim.scale.set(1.08,1.08,1);rim.position.y=.03;g.add(rim);
+  if(sealed){const lk=glyphSprite('⊘','#ff6a4a');lk.position.y=.62;lk.scale.setScalar(.42);g.add(lk);guarded=true;}   // t169: запечатана до цели уровня
   if(!guarded){const glow=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,1.4,20,1,true),stairGlowMat);glow.position.y=.6;g.add(glow);}   // пока жив босс — сияния нет
   const lt=new THREE.PointLight(0x8fd0ff,1.2,2.4,2);lt.position.y=.4;g.add(lt);
   const sign=glyphSprite('⇣','#8fd0ff');sign.position.y=guarded?1.75:1.0;sign.scale.setScalar(.4);g.add(sign);
@@ -689,7 +690,53 @@ function addMerchant(g,r,c){const f=FIG.merchP;if(!f.mesh){loadFig('merchP');ret
   const i=r*N+c;let y=B.monYaw.get(i);
   if(y==null){const q=P&&P();if(q&&q.r!=null){const [hx,hz]=cellXZ(q.r,q.c),[mx,mz]=cellXZ(r,c);y=Math.atan2(hx-mx,hz-mz);}else y=hsh(r,c,64)*Math.PI*2;B.monYaw.set(i,y);}
   w.rotation.y=y;g.add(w);}
-function decoSig(k){const st=k.stash;return (k.rev?'':'h')+(k.stairs?'S':'')+(S.rules==='trophy'||S.rules==='descent'?'T':'')+(k.ev?(k.visited?'v':'u')+k.ev+(k.mon??'')+(k.hp!=null?'h'+k.hp+'/'+k.hpMax:'')+(k.mimicOpen?'M':''):'')+'|'+(st?st.kind+(st.zombie?'z':'')+(st.left!=null?st.left:''):'')+'|'+(k.scar||'');}
+function decoSig(k){const st=k.stash;return (k.rev?'':'h')+(k.stairs?'S':'')+(S.rules==='trophy'||S.rules==='descent'?'T':'')+(k.ev?(k.visited?'v':'u')+k.ev+(k.mon??'')+(k.hp!=null?'h'+k.hp+'/'+k.hpMax:'')+(k.mimicOpen?'M':''):'')+'|'+(st?st.kind+(st.zombie?'z':'')+(st.left!=null?st.left:''):'')+'|'+(k.scar||'')+scnSig3(k);}
+// --- t169: объекты сценариев «Спуска» — из готовых моделей и простых форм, с подписью-значком
+function scnSig3(k){const o=k.so;return (o?'|S'+o.k+(o.on?1:0)+(o.free?'f':'')+(o.open?'o':'')+(o.hint?'h':'')+(o.art?'a':'')+(o.safe?'s':'')+(o.hp!=null?o.hp+'/'+o.hpMax:''):'')
+  +(k.tag?'|t'+k.tag:'')+(k.elit?'E':'')+(k.trk!=null&&S.scn&&S.scn.t-k.trk<4?'|k'+k.trk:'')+(k.stairs&&S.rules==='descent'&&typeof scnOpen==='function'&&!scnOpen()?'|L':'');}
+const scnStone=new THREE.MeshStandardMaterial({color:0x7d776f,roughness:.95,flatShading:true});
+const scnDarkStone=new THREE.MeshStandardMaterial({color:0x3a2a34,roughness:.8,emissive:0x2a0010,flatShading:true});
+const scnGoldM=new THREE.MeshBasicMaterial({color:0xecc66a,toneMapped:false});
+const scnRedM=new THREE.MeshBasicMaterial({color:0xff5a3a,toneMapped:false});
+const scnGreenM=new THREE.MeshBasicMaterial({color:0x7dff8a,toneMapped:false});
+function scnFig(key){const f=FIG[key]||ensureFig(key);if(!f.mesh){if(!f.wait.includes(decoReset))f.wait.push(decoReset);loadFig(key);return null;}return f;}
+function scnPut(g,key,h,tint,yaw){const f=scnFig(key);if(!f)return null;const m=(tint?tintFig(f,tint):f.mesh).clone();m.scale.setScalar(h);m.position.y=-(f.minY??-.5)*h;
+  const w=new THREE.Group();w.add(m);w.rotation.y=yaw||0;g.add(w);return w;}
+// t169: геометрии объектов сценария — общие (кеш по размеру), чтобы при пересборке декора не копились в видеопамяти
+const scnGeoC={};const scnGeo=(key,mk)=>scnGeoC[key]||(scnGeoC[key]=(()=>{const g=mk();g._shared=true;return g;})());
+function scnRing(g,mat,rad){const rr=rad||.3,t=new THREE.Mesh(scnGeo('ring'+rr,()=>new THREE.TorusGeometry(rr,.022,8,36)),mat);t.rotation.x=Math.PI/2;t.position.y=.03;g.add(t);return t;}
+function scnLabel(g,ch,col,y){const sp=glyphSprite(ch,col);sp.position.y=y;sp.scale.setScalar(.3);g.add(sp);return sp;}
+function addScn(g,k,r,c){const o=k.so,yaw=hsh(r,c,91)*6.28;
+  if(o.k==='lever'){const base=new THREE.Mesh(G_PLANK,ironMat);base.scale.set(.22,.06,.16);base.position.y=.03;g.add(base);
+    const arm=new THREE.Group(),st=new THREE.Mesh(G_BAR,woodMat);st.scale.set(.35,1.6,.35);st.position.y=.16;arm.add(st);
+    const knob=new THREE.Mesh(G_PEB,o.on?scnGreenM:scnRedM);knob.scale.setScalar(.045);knob.position.y=.33;arm.add(knob);
+    arm.rotation.z=o.on?-.75:.75;arm.position.y=.05;g.add(arm);scnRing(g,o.on?scnGreenM:scnGoldM,.28);scnLabel(g,'⚙',o.on?'#7dff8a':'#ecc66a',.72);}
+  else if(o.k==='altar'){const b=new THREE.Mesh(G_PLANK,o.good?scnStone:scnDarkStone);b.scale.set(.42,.26,.3);b.position.y=.13;b.castShadow=true;g.add(b);
+    const top=new THREE.Mesh(G_PLANK,o.good?scnStone:scnDarkStone);top.scale.set(.5,.05,.38);top.position.y=.285;g.add(top);
+    const fl=new THREE.PointLight(o.good?0x8fd0ff:0xff3a3a,.9,1.8,2);fl.position.y=.5;g.add(fl);
+    const d=new THREE.Mesh(glowDisc,itemGlow);d.position.y=.015;g.add(d);
+    scnLabel(g,o.good?'✠':'⛧',o.good?'#8fd0ff':'#ff5a3a',.78);const bar=hpBar(o.hp,o.hpMax);bar.position.y=.56;g.add(bar);}
+  else if(o.k==='prisoner'||o.k==='npc'){const w=scnPut(g,o.k==='npc'?'pathfinder':'gnome_warrior',o.k==='npc'?.62:.5,o.k==='npc'?0xb8d4ff:0x9a9aa6,yaw);
+    if(o.k==='prisoner'&&!o.free){scnRing(g,ironMat,.2);const ch=new THREE.Mesh(scnGeo('chain',()=>new THREE.TorusGeometry(.08,.015,6,14)),ironMat);ch.position.set(.12,.08,0);g.add(ch);}
+    else scnRing(g,scnGoldM,.26);
+    scnLabel(g,o.k==='npc'?'☥':'⛓',o.free||o.k==='npc'?'#ecc66a':'#c0c0c8',o.k==='npc'?1.0:.85);
+    if(o.free||o.k==='npc'){const bar=hpBar(o.hp,o.hpMax);bar.position.y=o.k==='npc'?.82:.68;g.add(bar);}}
+  else if(o.k==='circle'){scnRing(g,scnGoldM,.36);scnRing(g,scnGoldM,.24);const lt=new THREE.PointLight(0xffd27a,.8,1.6,2);lt.position.y=.3;g.add(lt);scnLabel(g,'◎','#ecc66a',.5);}
+  else if(o.k==='cache'){if(!o.open){const w=scnPut(g,'mon_mimic',.42,o.hint?0xffe08a:null,yaw);if(o.hint){const d=new THREE.Mesh(glowDisc,itemGlow);d.position.y=.015;g.add(d);}}
+    else pileOpen(g);scnLabel(g,o.open?'·':'?',o.hint?'#ffe08a':o.open?'#777':'#ecc66a',.7);}
+  else if(o.k==='nest'){for(let q=0;q<6;q++){const m=new THREE.Mesh(G_PEB,pebMat);const a=q/6*6.28,rr=.13;m.scale.setScalar(.06);m.position.set(Math.cos(a)*rr,.04,Math.sin(a)*rr);g.add(m);}
+    scnPut(g,'mon_spider',.38,0x6a8a4a,yaw);scnLabel(g,'❂','#b6ff7a',.7);const bar=hpBar(o.hp,o.hpMax);bar.position.y=.52;g.add(bar);}
+  else if(o.k==='pedestal'){const b=new THREE.Mesh(G_BAR,scnStone);b.scale.set(1.6,1.4,1.6);b.position.y=.14;g.add(b);
+    if(o.art){const w=scnPut(g,'it_stone',.32,0xffd27a,0);if(w){w.position.y=.3;g.userData.spin=w;}const d=new THREE.Mesh(glowDisc,itemGlow);d.position.y=.3;g.add(d);}
+    scnLabel(g,'⚑',o.art?'#ffd27a':'#777',.85);}
+  else if(o.k==='artifact'){const w=scnPut(g,'it_stone',.32,0xffd27a,0);if(w){w.position.y=.06;g.userData.spin=w;}const d=new THREE.Mesh(glowDisc,itemGlow);d.position.y=.015;g.add(d);scnLabel(g,'✦','#ffd27a',.6);}
+  else if(o.k==='hole'){const h=new THREE.Mesh(scnGeo('hole',()=>new THREE.CircleGeometry(.24,24)),new THREE.MeshBasicMaterial({color:0x000000}));h.rotation.x=-Math.PI/2;h.position.y=.012;g.add(h);scnRing(g,scnStone,.25);scnLabel(g,'⇣','#8fd0ff',.5);}
+  else if(o.k==='exit'){scnRing(g,new THREE.MeshBasicMaterial({color:0x8fd0ff,toneMapped:false}),.3);scnLabel(g,'⇡','#8fd0ff',.45);}
+}
+function pileOpen(g){const b=new THREE.Mesh(G_PLANK,woodDark);b.scale.set(.26,.08,.18);b.position.y=.04;g.add(b);}
+function addTracks(g,r,c){for(let q=0;q<2;q++){const m=new THREE.Mesh(scnGeo('track',()=>new THREE.CircleGeometry(.05,10)),new THREE.MeshBasicMaterial({color:0x2a1206,transparent:true,opacity:.75,depthWrite:false}));
+  m.rotation.x=-Math.PI/2;m.scale.y=1.6;m.position.set(q?.07:-.07,.013,q?.08:-.08);g.add(m);}
+  const sp=glyphSprite('∴','#c87a4a');sp.position.set(.25,.25,.25);sp.scale.setScalar(.2);g.add(sp);}
 // --- мусор на полу: камни, бочки, доски (место и набор постоянны для клетки, как декор в 2D)
 const woodMat=new THREE.MeshStandardMaterial({color:0x6b4a2a,roughness:.85});
 const woodDark=new THREE.MeshStandardMaterial({color:0x4a3220,roughness:.9});
@@ -723,7 +770,10 @@ function syncDeco(r,c){
   const g=new THREE.Group(),[x,z]=cellXZ(r,c);g.position.set(x,0,z);
   if(!k.rev)g.position.y=blockTopY(r,c);else addJunk(g,r,c);
   if((S.rules==='trophy'||S.rules==='descent')&&k.ev&&!k.visited&&!st0(k))addEvent(g,k,r,c);
-  if(k.stairs)addStairs(g,k.ev==='boss');
+  if(k.stairs)addStairs(g,k.ev==='boss',S.rules==='descent'&&typeof scnOpen==='function'&&!scnOpen());
+  if(k.so&&k.rev)addScn(g,k,r,c);   // t169: объекты сценария
+  if(k.trk!=null&&k.rev&&S.scn&&S.scn.t-k.trk<4)addTracks(g,r,c);
+  if(k.ev==='monster'&&(k.elit||k.tag==='elite')&&k.rev&&!k.visited){const sp=glyphSprite('★','#ffcf4a');sp.position.set(0,1.25,0);sp.scale.setScalar(.3);g.add(sp);}
   if(k.ev==='merchP'&&k.rev&&(S.rules==='descent'||k.visited))addMerchant(g,r,c);
   if(k.visited&&k.ev){const sp=glyphSprite(GLYPH[k.ev]||'•',BAD[k.ev]?'#ff7a3d':k.ev==='bomb'?'#8fc4ff':'#ecc66a');sp.position.set(-.27,.32,-.27);g.add(sp);}
   const st=k.stash;
