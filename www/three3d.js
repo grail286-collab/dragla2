@@ -78,7 +78,7 @@ function restampFloors(){
   if(!B||!S)return;
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){
     const i=r*N+c,k=cell(r,c);
-    if(!k||!k.rev||k.block||inRoom(r,c)||inChasm(r,c))continue;
+    if(!k||!k.rev||(k.block&&!(k.cage&&S.rules==='descent'))||inRoom(r,c)||inChasm(r,c))continue;
     const [x,z]=cellXZ(r,c);
     stampFloor(r,c,i,x,z,!!dead(r,c),!!burning(r,c));
   }
@@ -208,7 +208,7 @@ function restampRocks(){
     if(inRoom(r,c)||inChasm(r,c))continue;
     const i=r*N+c,k=cell(r,c);
     if(!k||!k.rev)rockAt(i,r,c,0);
-    else if(k.block)rockAt(i,r,c,0,true);
+    else if(k.block&&!(k.cage&&S.rules==='descent'))rockAt(i,r,c,0,true);
     else hideRock(i);
   }
 }
@@ -505,18 +505,23 @@ function buildLair(){
 // --- раскрытие клеток: скала уходит вниз, под ней — коридор с плитой пола и стенами
 const SLOTS=[[-1,-1,'c'],[1,-1,'c'],[-1,1,'c'],[1,1,'c'],[0,-1,'U'],[0,1,'D'],[-1,0,'L'],[1,0,'R']];
 function exitsOf(r,c,k){   // как liveArrows в игре: тупиковые обрубки не показываем
-  return liveArrows(r,c,k);
+  const e=liveArrows(r,c,k);if(S.rules!=='descent')return e;
+  // t186: клетка со скелетом (глыба-клетка) стоит в зале открыто: ни у неё, ни у соседей по залу стенок к ней нет
+  let add=null;for(const d of ['U','R','D','L']){const r2=r+D[d][0],c2=c+D[d][1];if(!inB(r2,c2)||Math.floor(r2/RS)!==Math.floor(r/RS)||Math.floor(c2/RS)!==Math.floor(c/RS))continue;
+    const y=cell(r2,c2);if((k.block&&k.cage&&y.rev)||(y.block&&y.cage&&!k.block))(add||(add=[])).push(d);}
+  return add?[...new Set([...e,...add])]:e;
 }
 function syncCell(r,c,now){
   const i=r*N+c,k=cell(r,c);
   if(inRoom(r,c)||inChasm(r,c))return;
   const burn=burning(r,c),isDead=k.rev&&dead(r,c);
-  const sig=k.block?'B':k.rev?('o'+exitsOf(r,c,k).join('')+(isDead?'d':'')+(burn?'b':'')):'';
+  const cage=k.block&&k.cage&&S.rules==='descent';   // t186
+  const sig=k.block&&!cage?'B':k.rev?('o'+exitsOf(r,c,k).join('')+(isDead?'d':'')+(burn?'b':'')):'';
   if(sig===B.cache[i])return;
   const was=B.cache[i];B.cache[i]=sig;shadowDirty=true;
   const [x,z]=cellXZ(r,c);
   if(!k.rev){rockAt(i,r,c,0);return;}
-  if(k.block){rockAt(i,r,c,0,true);return;}   // в зале — глухая плита из камня
+  if(k.block&&!cage){rockAt(i,r,c,0,true);return;}   // в зале — глухая плита из камня (t186: кроме клетки со скелетом)
   // плита пола
   stampFloor(r,c,i,x,z,isDead,burn);
   // стены: углы всегда, стороны — где нет выхода
@@ -616,7 +621,7 @@ const EVIMG={cultist:'',whelp:'',ghost:'img/item-ghost.jpg',mantle:'img/item-man
 // модели монстров по порядку MONSTERS: крыса, слизень, гоблин, скелет, паук, шаман, призрак, мимик (= сундук), бес, вампир, тролль, зомби, ведьма, минотавр
 const MON3={2:['mon_goblin',.62],11:['mon_zombie',.72],12:['mon_witch',.72],'cultist':['mon_cultist',.62],'whelp':['mon_whelp',.6],0:['mon_rat',.5],6:['mon_ghost',.72],8:['mon_imp',.62],10:['mon_troll',.85],1:['mon_slime',.55],3:['mon_skeleton',.75],4:['mon_spider',.62],5:['mon_shaman',.62],7:['mon_mimic',.5],9:['mon_vampire',.78],13:['mon_minotaur',.85],
   14:['mon_firechief',.78],15:['mon_void',.8],
-  16:['mon_imp',.66,0xff5a10],17:['mon_skeleton',.75,0x9fb0c8]};   // t174: бес-огнеметатель (огненно-оранжевый), скелет-лучник (серо-синие кости)   // свои модели: гоблин-воришка, Огненный вождь, Пустотное тело (3-й элемент, если есть, — цвет подкраски)
+  16:['mon_imp_fire',.72],17:['mon_skel_archer',.78]};   // t186: свои модели стрелков (фигурки на подставке; прежде — подкрашенные mon_imp / mon_skeleton). Бес: выс. ~.64 клетки, лучник ~.78   // свои модели: гоблин-воришка, Огненный вождь, Пустотное тело (3-й элемент, если есть, — цвет подкраски)
 // подкрашенная копия фигурки (готовится один раз на цвет и кешируется в FIG)
 const frzFig=f=>f.tFrz||(f.tFrz=(()=>{const g=f.mesh.clone(true);g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.setHex(0xa8dcff);if(o.material.emissive){o.material.emissive.setHex(0x2f7fff);o.material.emissiveIntensity=.6;}}});return g;})());   // t171
 const brnFig=f=>f.tBrn||(f.tBrn=(()=>{const g=f.mesh.clone(true);g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.setHex(0xffa060);if(o.material.emissive){o.material.emissive.setHex(0xff4a00);o.material.emissiveIntensity=.65;}}});return g;})());   // t174: горит
@@ -695,7 +700,7 @@ function addMerchant(g,r,c){const f=FIG.merchP;if(!f.mesh){loadFig('merchP');ret
   const i=r*N+c;let y=B.monYaw.get(i);
   if(y==null){const q=P&&P();if(q&&q.r!=null){const [hx,hz]=cellXZ(q.r,q.c),[mx,mz]=cellXZ(r,c);y=Math.atan2(hx-mx,hz-mz);}else y=hsh(r,c,64)*Math.PI*2;B.monYaw.set(i,y);}
   w.rotation.y=y;g.add(w);}
-function decoSig(k){const st=k.stash;return (k.rev?'':'h')+(k.stairs?'S':'')+(S.rules==='trophy'||S.rules==='descent'?'T':'')+(k.ev?(k.visited?'v':'u')+k.ev+(k.mon??'')+(k.hp!=null?'h'+k.hp+'/'+k.hpMax:'')+(k.mimicOpen?'M':''):'')+'|'+(st?st.kind+(st.zombie?'z':'')+(st.left!=null?st.left:''):'')+'|'+(k.scar||'')+scnSig3(k);}
+function decoSig(k){const st=k.stash;return (k.rev?'':'h')+(k.stairs?'S':'')+(S.rules==='trophy'||S.rules==='descent'?'T':'')+(k.ev?(k.visited?'v':'u')+k.ev+(k.mon??'')+(k.hp!=null?'h'+k.hp+'/'+k.hpMax:'')+(k.mimicOpen?'M':''):'')+'|'+(st?st.kind+(st.zombie?'z':'')+(st.left!=null?st.left:''):'')+'|'+(k.scar||'')+scnSig3(k)+(k.cage?'|C':'')+(k.wd?'|W'+k.wd.k+k.wd.s:'');}
 // --- t169: объекты сценариев «Спуска» — из готовых моделей и простых форм, с подписью-значком
 function scnSig3(k){const o=k.so;return (o?'|S'+o.k+(o.on?1:0)+(o.free?'f':'')+(o.open?'o':'')+(o.hint?'h':'')+(o.art?'a':'')+(o.safe?'s':'')+(o.hp!=null?o.hp+'/'+o.hpMax:''):'')
   +(k.stairsHid?'|H':'')+(k.frz>0?'|F'+k.frz:'')+(k.brn>0?'|B'+k.brn:'')+(k.jam?'|J'+k.jam:'')   // t171: заморозка, заклинившая дверь
@@ -727,11 +732,13 @@ function addScn(g,k,r,c){const o=k.so,yaw=hsh(r,c,91)*6.28;
     const arm=new THREE.Group(),st=new THREE.Mesh(G_BAR,woodMat);st.scale.set(.35,1.6,.35);st.position.y=.16;arm.add(st);
     const knob=new THREE.Mesh(G_PEB,o.on?scnGreenM:scnRedM);knob.scale.setScalar(.045);knob.position.y=.33;arm.add(knob);
     arm.rotation.z=o.on?-.75:.75;arm.position.y=.05;g.add(arm);scnRing(g,o.on?scnGreenM:scnGoldM,.28);scnLabel(g,'⚙',o.on?'#7dff8a':'#ecc66a',.72);}
-  else if(o.k==='altar'){const b=new THREE.Mesh(G_PLANK,o.good?scnStone:scnDarkStone);b.scale.set(.42,.26,.3);b.position.y=.13;b.castShadow=true;g.add(b);
-    const top=new THREE.Mesh(G_PLANK,o.good?scnStone:scnDarkStone);top.scale.set(.5,.05,.38);top.position.y=.285;g.add(top);
+  else if(o.k==='altar'){   // t186: модели — золотой алтарь («Защита алтаря») и проклятый алтарь-столб («Уничтожение алтаря»); пока грузятся — прежний камень
+    const AK=o.good?ALTAR3.good:ALTAR3.dark,w=scnPut(g,AK[0],AK[1],null,o.good?yaw:(yaw-yaw%(Math.PI/2)));
+    if(!w){const b=new THREE.Mesh(G_PLANK,o.good?scnStone:scnDarkStone);b.scale.set(.42,.26,.3);b.position.y=.13;b.castShadow=true;g.add(b);
+      const top=new THREE.Mesh(G_PLANK,o.good?scnStone:scnDarkStone);top.scale.set(.5,.05,.38);top.position.y=.285;g.add(top);}
     const fl=new THREE.PointLight(o.good?0x8fd0ff:0xff3a3a,.9,1.8,2);fl.position.y=.5;g.add(fl);
     const d=new THREE.Mesh(glowDisc,itemGlow);d.position.y=.015;g.add(d);
-    scnLabel(g,o.good?'✠':'⛧',o.good?'#8fd0ff':'#ff5a3a',.78);const bar=hpBar(o.hp,o.hpMax);bar.position.y=.56;g.add(bar);}
+    scnLabel(g,o.good?'✠':'⛧',o.good?'#8fd0ff':'#ff5a3a',AK[2]+.22);const bar=hpBar(o.hp,o.hpMax);bar.position.y=AK[2];g.add(bar);}
   else if(o.k==='prisoner'||o.k==='npc'){const w=scnPut(g,o.k==='npc'?'pathfinder':'gnome_warrior',o.k==='npc'?.62:.5,o.k==='npc'?0xb8d4ff:0x9a9aa6,yaw);
     if(o.k==='prisoner'&&!o.free){scnRing(g,ironMat,.2);const ch=new THREE.Mesh(scnGeo('chain',()=>new THREE.TorusGeometry(.08,.015,6,14)),ironMat);ch.position.set(.12,.08,0);g.add(ch);}
     else scnRing(g,scnGoldM,.26);
@@ -748,6 +755,26 @@ function addScn(g,k,r,c){const o=k.so,yaw=hsh(r,c,91)*6.28;
   else if(o.k==='artifact'){const w=scnPut(g,'it_stone',.32,0xffd27a,0);if(w){w.position.y=.06;g.userData.spin=w;}const d=new THREE.Mesh(glowDisc,itemGlow);d.position.y=.015;g.add(d);scnLabel(g,'✦','#ffd27a',.6);}
   else if(o.k==='hole'){const h=new THREE.Mesh(scnGeo('hole',()=>new THREE.CircleGeometry(.24,24)),new THREE.MeshBasicMaterial({color:0x000000}));h.rotation.x=-Math.PI/2;h.position.y=.012;g.add(h);scnRing(g,scnStone,.25);scnLabel(g,'⇣','#8fd0ff',.5);}
   else if(o.k==='exit'){scnRing(g,new THREE.MeshBasicMaterial({color:0x8fd0ff,toneMapped:false}),.3);scnLabel(g,'⇡','#8fd0ff',.45);}
+}
+// t186: модели алтарей: [ключ модели, масштаб (самая длинная сторона), высота полоски здоровья]
+const ALTAR3={good:['altar_good',.6,.72],dark:['altar_dark',.92,1.08]};
+// t186: обстановка «Спуска»: клетка со скелетом на глыбе-клетке; у стен — шкаф, бочки, ящики, разбитая бочка, хлам.
+// [ключ, масштаб, глубина модели вдоль стены (доля масштаба)]. Внутренняя грань стены — .33 от центра клетки.
+const DECO3={cage:['deco_cage',.8],cab:['deco_cabinet',.8,.236],barrel:['deco_barrel',.34,.78],barrel2:['deco_barrel',.3,.78],crates:['deco_crates',.42,.71],brk:['deco_barrel_broken',.42,.8],junk:['deco_junk',.44,.98]};
+const WALL_IN=.33,SIDE_V={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]},SIDE_YAW={U:0,D:Math.PI,L:Math.PI/2,R:-Math.PI/2};   // перед модели — +Z; спиной к стене
+function addDecoT186(g,k,r,c){
+  if(k.cage){const sp=DECO3.cage;scnPut(g,sp[0],sp[1],null,hsh(r,c,940)<.5?.3:-.4);return;}
+  const w=k.wd;if(!w||!DECO3[w.k])return;const sp=DECO3[w.k],[vx,vz]=SIDE_V[w.s],yaw=SIDE_YAW[w.s];
+  if(w.k==='cab'){const d=sp[1]*sp[2],o=scnPut(g,sp[0],sp[1],null,yaw);if(o)o.position.set(vx*(WALL_IN-d/2-.01),0,vz*(WALL_IN-d/2-.01));return;}
+  // угол: к стене w.s и к той стене, у которой стоит клетка (край зала)
+  const i=((r%RS)+RS)%RS,j=((c%RS)+RS)%RS,ux=vx||(j===0?-1:j===RS-1?1:0),uz=vz||(i===0?-1:i===RS-1?1:0);
+  const put=(key,h,px,pz,ya)=>{const o=scnPut(g,key,h,null,ya);if(o)o.position.set(px,0,pz);return o;};
+  const rr=sp[1]*sp[2]/2,ed=WALL_IN-rr-.02;
+  if(w.k==='barrel'){put(sp[0],sp[1],ux*ed,uz*ed,hsh(r,c,941)*6.28);return;}
+  if(w.k==='barrel2'){put(sp[0],sp[1],ux*ed,uz*ed,hsh(r,c,941)*6.28);
+    const ax=vx?0:-ux,az=vz?0:-uz;put(sp[0],sp[1]*.9,ux*ed+(vx?0:1)*ax*rr*2.1,uz*ed+(vz?0:1)*az*rr*2.1,hsh(r,c,942)*6.28);return;}
+  const along=hsh(r,c,943)-.5,px=vx?vx*ed:along*.3,pz=vz?vz*ed:along*.3;
+  put(sp[0],sp[1],px,pz,yaw+(w.k==='crates'?Math.PI/2:0)+(hsh(r,c,944)-.5)*.3);   // ящики — длинной стороной вдоль стены
 }
 function pileOpen(g){const b=new THREE.Mesh(G_PLANK,woodDark);b.scale.set(.26,.08,.18);b.position.y=.04;g.add(b);}
 function addTracks(g,r,c){for(let q=0;q<2;q++){const m=new THREE.Mesh(scnGeo('track',()=>new THREE.CircleGeometry(.05,10)),new THREE.MeshBasicMaterial({color:0x2a1206,transparent:true,opacity:.75,depthWrite:false}));
@@ -778,13 +805,13 @@ function addJunk(g,r,c){
   else if(v<.55)pile(2+Math.floor(hsh(r,c,72)*3),-px,-pz,.2,false);                      // мелкая каменная крошка
 }
 function syncDeco(r,c){
-  const i=r*N+c,k=cell(r,c);if(k.block)return;
+  const i=r*N+c,k=cell(r,c);if(k.block&&!(k.cage&&S.rules==='descent'))return;
   const thief=k.stash&&k.stash.kind==='kobold';
   if(!k.rev&&!thief){if(B.deco[i]){B.g.remove(B.deco[i].g);B.deco[i]=null;shadowDirty=true;}return;}   // вор ушёл с неоткрытой клетки
   const sig=decoSig(k);if((B.deco[i]||{}).sig===sig)return;
   if(B.deco[i])B.g.remove(B.deco[i].g);
   const g=new THREE.Group(),[x,z]=cellXZ(r,c);g.position.set(x,0,z);
-  if(!k.rev)g.position.y=blockTopY(r,c);else addJunk(g,r,c);
+  if(!k.rev)g.position.y=blockTopY(r,c);else if(S.rules==='descent'&&(k.cage||k.wd))addDecoT186(g,k,r,c);else addJunk(g,r,c);
   if((S.rules==='trophy'||S.rules==='descent')&&k.ev&&!k.visited&&!st0(k))addEvent(g,k,r,c);
   if(k.stairs)addStairs(g,k.ev==='boss',S.rules==='descent'&&typeof scnOpen==='function'&&!scnOpen());
   if(k.stairsHid&&k.rev&&S.rules==='descent'){const t=new THREE.Mesh(scnGeo('lairRing',()=>new THREE.TorusGeometry(.34,.03,6,4)),scnDarkStone);t.rotation.set(Math.PI/2,0,Math.PI/4);t.position.y=.02;g.add(t);   // t177: логово босса — здесь откроется лестница
@@ -1103,6 +1130,14 @@ function heroToken(p){
   attachFigure(T,heroKind(p));   // портрет 8 — орк Грок
   return T;
 }
+// t186: герои на одной клетке — по углам: 1 — центр, 2 — по диагонали, 3–4 — углы. Смещение CROWD_O от центра клетки (клетка = 1).
+const CROWD_O=.25,CROWD_SLOTS={2:[[-1,-1],[1,1]],3:[[-1,-1],[1,-1],[-1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]]};
+function crowdOffsets(){const m=new Map(),by=new Map();
+  S.players.forEach((p,i)=>{const down=p.mode==='dead'&&S.rules==='descent'&&p.r!=null;if(p.mode==='room'||p.mode==='home'||(p.mode==='dead'&&!down)||p.r==null)return;
+    const k=p.r+','+p.c;if(!by.has(k))by.set(k,[]);by.get(k).push(i);});
+  by.forEach(ids=>{if(ids.length<2)return;const sl=CROWD_SLOTS[Math.min(4,ids.length)];ids.forEach((i,j)=>{const q=sl[j%sl.length];m.set(i,[q[0]*CROWD_O,q[1]*CROWD_O]);});});
+  return m;}
+window.__crowd=()=>[...tokens.entries()].map(([i,T])=>({i,x:T.g.position.x,z:T.g.position.z}));
 function roomSpot(i){const a=i/4*Math.PI*2+.6;return [Math.cos(a)*.95,Math.sin(a)*.95];}
 
 // --- охотники
@@ -1341,17 +1376,20 @@ function frame(){
   // герои: фишки прошлой партии убираем (новая игра с меньшим числом героев не должна показывать «лишних»)
   tokens.forEach((T,i)=>{if(T.G!==S||i>=S.players.length){SC.remove(T.g);freeObj(T.g,T.id0);tokens.delete(i);}});   // t135: и освобождаем
   const cur=P();
+  const crowd=crowdOffsets();   // t186: несколько героев на одной клетке — по углам клетки
   S.players.forEach((p,i)=>{
     let T=tokens.get(i);if(!T||T.G!==S){if(T){SC.remove(T.g);freeObj(T.g,T.id0);}T=heroToken(p);T.G=S;tokens.set(i,T);}
     const down=p.mode==='dead'&&S.rules==='descent'&&p.r!=null;   // «Спуск»: герой без сил лежит на поле, пока его не поднимут
     const vis=(p.mode!=='dead'||down)&&p.mode!=='home';T.g.visible=vis;if(!vis)return;
     let x,z;if(p.mode==='room'){[x,z]=roomSpot(i);}else{[x,z]=cellXZ(p.r,p.c);}
-    if(T.x===null||Math.hypot(x-T.x,z-T.z)>3){T.x=x;T.z=z;
+    const bx=x,bz=z,co=crowd.get(i);if(co){x+=co[0];z+=co[1];}   // t186: x,z — с поправкой на угол клетки; bx,bz — центр клетки (для поворота)
+    if(T.x===null||Math.hypot(x-T.x,z-T.z)>3){T.x=x;T.z=z;T.bx=bx;T.bz=bz;
       // старт / телепорт: в режимах с логовом смотрит на его центр (в «Спуске» логова нет — как раньше)
       if(T.hd==null){const yw=faceLairYaw(x,z);if(yw!=null)T.hd=T.hdT=yw;}}
-    {const dx=x-T.x,dz=z-T.z;if(Math.hypot(dx,dz)>.03)T.hdT=Math.atan2(dx,dz);   // дальше смотрит туда, куда идёт
+    if(T.bx==null){T.bx=bx;T.bz=bz;}
+    {const dx=bx-T.bx,dz=bz-T.bz;if(Math.hypot(dx,dz)>.03)T.hdT=Math.atan2(dx,dz);   // дальше смотрит туда, куда идёт (t186: по центрам клеток — перестановка по углам не разворачивает)
      if(T.hd==null)T.hd=T.hdT??0;if(T.hdT!=null){let d=T.hdT-T.hd;d=Math.atan2(Math.sin(d),Math.cos(d));T.hd+=d*Math.min(1,dt*10);}}
-    const k=reduce?1:Math.min(1,dt*9);if(Math.abs(x-T.x)+Math.abs(z-T.z)>.002)shadowDirty=true;T.x+=(x-T.x)*k;T.z+=(z-T.z)*k;
+    const k=reduce?1:Math.min(1,dt*9);if(Math.abs(x-T.x)+Math.abs(z-T.z)>.002)shadowDirty=true;T.x+=(x-T.x)*k;T.z+=(z-T.z)*k;T.bx+=(bx-T.bx)*k;T.bz+=(bz-T.bz)*k;
     if(T.lt.castShadow!==(p===cur))shadowDirty=true;
     if(p.mode==='out'||p.mode==='back'){if(T.pr!=null&&(T.pr!==p.r||T.pc!==p.c))T.wall=Math.abs(T.pr-p.r)+Math.abs(T.pc-p.c)===1&&!edgeOpen(T.pr,T.pc,p.r,p.c);T.pr=p.r;T.pc=p.c;}
     const dd=Math.hypot(x-T.x,z-T.z),hop=T.wall?Math.min(.6,dd*1.6):Math.min(.25,dd*.6);if(dd<.01)T.wall=false;
