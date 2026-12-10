@@ -715,7 +715,14 @@ function scnPut(g,key,h,tint,yaw){const f=scnFig(key);if(!f)return null;const m=
 const scnGeoC={};const scnGeo=(key,mk)=>scnGeoC[key]||(scnGeoC[key]=(()=>{const g=mk();g._shared=true;return g;})());
 function scnRing(g,mat,rad){const rr=rad||.3,t=new THREE.Mesh(scnGeo('ring'+rr,()=>new THREE.TorusGeometry(rr,.022,8,36)),mat);t.rotation.x=Math.PI/2;t.position.y=.03;g.add(t);return t;}
 function scnLabel(g,ch,col,y){const sp=glyphSprite(ch,col);sp.position.y=y;sp.scale.setScalar(.3);g.add(sp);return sp;}
+// t180: каменная колонна у прохода в логово босса (этаж «Рычаги»)
+function colModel(g){const sh=new THREE.Mesh(scnGeo('colShaft',()=>new THREE.CylinderGeometry(.2,.23,1.25,14)),scnStone);sh.position.y=.7;sh.castShadow=true;g.add(sh);
+  const bs=new THREE.Mesh(scnGeo('colBase',()=>new THREE.BoxGeometry(.56,.14,.56)),scnStone);bs.position.y=.07;bs.castShadow=true;g.add(bs);
+  const cp=new THREE.Mesh(scnGeo('colCap',()=>new THREE.BoxGeometry(.5,.12,.5)),scnStone);cp.position.y=1.38;cp.castShadow=true;g.add(cp);
+  for(let i=0;i<3;i++){const rg=new THREE.Mesh(scnGeo('colRing',()=>new THREE.TorusGeometry(.215,.022,6,20)),ironMat);rg.rotation.x=Math.PI/2;rg.position.y=.35+i*.4;g.add(rg);}
+  return g;}
 function addScn(g,k,r,c){const o=k.so,yaw=hsh(r,c,91)*6.28;
+  if(o.k==='column'){colModel(g);scnLabel(g,'⚙',o.up===0?'#7dff8a':'#ecc66a',1.75);return;}
   if(o.k==='lever'){const base=new THREE.Mesh(G_PLANK,ironMat);base.scale.set(.22,.06,.16);base.position.y=.03;g.add(base);
     const arm=new THREE.Group(),st=new THREE.Mesh(G_BAR,woodMat);st.scale.set(.35,1.6,.35);st.position.y=.16;arm.add(st);
     const knob=new THREE.Mesh(G_PEB,o.on?scnGreenM:scnRedM);knob.scale.setScalar(.045);knob.position.y=.33;arm.add(knob);
@@ -1161,12 +1168,24 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(
   if(ptr.size===2){const [a,b]=[...ptr.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);dm0=distMul;}});
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
   const dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);
-  if(ptr.size===1&&moved>8){tAz-=dx*.006;tEl=Math.min(1.45,Math.max(.35,tEl+dy*.005));userUntil=performance.now()+6000;}
+  if(ptr.size===1&&moved>8){if(DESC_CAM()){descPan(p.x,p.y,e.clientX,e.clientY);}   // t180: «Спуск» — палец двигает поле (как в «Тьме»), без поворота
+    else{tAz-=dx*.006;tEl=Math.min(1.45,Math.max(.35,tEl+dy*.005));userUntil=performance.now()+6000;}}
   p.x=e.clientX;p.y=e.clientY;
   if(ptr.size===2){const [a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);distMul=clampMul(dm0*pinch0/Math.max(1,d));moved=99;}});
 const up=e=>{const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);
   if(p&&moved<10&&performance.now()-downAt<600)tap(e.clientX,e.clientY);};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
+cv.addEventListener('pointerup',up);
+// t180: камера «Спуска» как в режиме «Тьма»: угол обзора не меняется, одним пальцем/мышью — сдвиг поля (точка под пальцем остаётся под пальцем),
+// щипок/колесо — масштаб. Камера сама держит ходящего героя; после сдвига вручную — 8 с держит выбранное место (или до хода героя: follow()).
+const DESC_CAM=()=>!!(S&&S.rules==='descent');
+let panXZ=null,panCur=-1;const panPl=new THREE.Plane(new THREE.Vector3(0,1,0),0),panA=new THREE.Vector3(),panB=new THREE.Vector3(),panR=new THREE.Raycaster();
+function groundXY(x,y,out){const b=cv.getBoundingClientRect();cam.updateMatrixWorld();panR.setFromCamera({x:(x-b.left)/b.width*2-1,y:-(y-b.top)/b.height*2+1},cam);return panR.ray.intersectPlane(panPl,out);}
+function descPan(x0,y0,x1,y1){if(!groundXY(x0,y0,panA)||!groundXY(x1,y1,panB))return;const lo=-C-.5,hi=N-1-C+.5;
+  const bx=panXZ?panXZ[0]:tgt.x,bz=panXZ?panXZ[1]:tgt.z;
+  panXZ=[Math.min(hi,Math.max(lo,bx+panA.x-panB.x)),Math.min(hi,Math.max(lo,bz+panA.z-panB.z))];
+  tgt.x=panXZ[0];tgt.z=panXZ[1];cam.position.set(tgt.x+Math.sin(az)*Math.cos(el)*dist,Math.sin(el)*dist,tgt.z+Math.cos(az)*Math.cos(el)*dist);cam.lookAt(tgt.x,0,tgt.z);
+  userUntil=performance.now()+8000;focusUntil=0;activeUntil=performance.now()+400;}
+window.__descPan=descPan;cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
 // любое касание/колесо — сразу полный FPS (жесты камеры не должны идти рывками)
 let activeUntil=0;const wake3d=()=>{activeUntil=performance.now()+600;};
 ['pointerdown','pointermove','pointerup','wheel'].forEach(ev=>cv.addEventListener(ev,wake3d,{passive:true}));
@@ -1187,7 +1206,7 @@ lookAt=function(i,ms){if(!S)return;const now=performance.now();
 lookHunter=function(id){if(!S)return;const h=(S.hunters||[]).find(x=>x.id===id);if(!h||h.away)return;const now=performance.now();
   if(!peekBack||now>=focusUntil)peekBack={tAz,tEl,distMul};
   focusI=-2;focusXZ=cellXZ(h.r,h.c);focusUntil=now+5000;userUntil=0;activeUntil=now+400;};
-follow=function(){focusI=-1;focusXZ=null;userUntil=0;};
+follow=function(){focusI=-1;focusXZ=null;userUntil=0;if(panXZ){panXZ=null;activeUntil=performance.now()+900;}};   // t180: после ручного сдвига — плавно назад к герою
 // «Спуск»: камера к клетке (монстр идёт к отряду) на ms, потом возвращается к ходящему герою
 lookCell=function(r,c,ms){if(!S)return;const now=performance.now();
   if(!peekBack||now>=focusUntil)peekBack={tAz,tEl,distMul};
@@ -1236,6 +1255,14 @@ window.exitFx=function(r,c){if(!S)return;const [x,z]=cellXZ(r,c),g=new THREE.Gro
   const t0=performance.now(),T=1800;
   const st=()=>{const k=Math.min(1,(performance.now()-t0)/T),e=Math.sin(k*Math.PI);colM.opacity=.55*e;lt.intensity=4*e;rg.scale.setScalar(1+k*3.2);rgM.opacity=.9*(1-k);col.scale.set(1-k*.4,1,1-k*.4);activeUntil=performance.now()+120;
     if(k<1)requestAnimationFrame(st);else{SC.remove(g);col.geometry.dispose();rg.geometry.dispose();colM.dispose();rgM.dispose();}};st();};
+// t180: колонна уходит в пол — тряска, опускание и облако пыли
+window.colFx=function(r,c){if(!S)return;const [x,z]=cellXZ(r,c),g=new THREE.Group();g.position.set(x,0,z);const m=colModel(new THREE.Group());g.add(m);
+  const dM=new THREE.MeshBasicMaterial({color:0xb8a88c,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide});
+  const dust=new THREE.Mesh(new THREE.RingGeometry(.2,.55,32),dM);dust.rotation.x=-Math.PI/2;dust.position.y=.05;g.add(dust);SC.add(g);
+  const t0=performance.now(),T=1600;
+  const st=()=>{const k=Math.min(1,(performance.now()-t0)/T),e=k*k*(3-2*k);m.position.y=-1.5*e;m.position.x=Math.sin(k*90)*.025*(1-k);m.position.z=Math.cos(k*77)*.025*(1-k);
+    dust.scale.setScalar(1+k*2.4);dM.opacity=.7*(1-k);activeUntil=performance.now()+120;
+    if(k<1)requestAnimationFrame(st);else{SC.remove(g);dust.geometry.dispose();dM.dispose();}};st();};
 // 2D-поле больше не рисуем — экономим батарею
 drawFrame=function(){};drawDark=function(){};
 // «Охотники»: как в 2D — охотник за краем видимой части поля показан аватаром у края окна игры,
@@ -1394,15 +1421,18 @@ function frame(){
   if(peeking&&focusXZ){[fx,fz]=focusXZ;}
   else if((zoom===0||zoom===false)&&!peeking){fx=0;fz=0;}
   else if(fp){if(fp.mode==='room'||fp.r==null){fx=0;fz=0;}else{[fx,fz]=cellXZ(fp.r,fp.c);}}
-  if(now>userUntil){/* камера сама держит ходящего героя */}
+  if(now>userUntil){/* камера сама держит ходящего героя */panXZ=null;}
+  const dc=DESC_CAM();if(dc&&S.cur!==panCur){panCur=S.cur;panXZ=null;}   // новый ход — камера снова к ходящему
+  if(dc&&panXZ&&!peeking){fx=panXZ[0];fz=panXZ[1];}   // t180: сдвинутое вручную место
   tgt.x+=((fx||0)-tgt.x)*Math.min(1,dt*3);tgt.z+=((fz||0)-tgt.z)*Math.min(1,dt*3);
   const ov=(zoom===0||zoom===false)&&!peeking;
-  if(ov!==ovw){ovw=ov;if(ov){tAz=0;tEl=1.2;}else{tAz=.55;tEl=.95;}}
+  if(ov!==ovw){ovw=ov;if(ov){tAz=dc?.55:0;tEl=1.2;}else{tAz=.55;tEl=.95;}}
+  if(dc){tAz=.55;if(ptr.size===0&&!ov&&!peeking)tEl=zoom===3?.85:.95;}   // t180: в «Спуске» камера не крутится
   // как в 2D: в обзоре тьма мягче, вблизи — гуще, и свет факелов виден ярче
   hemi.intensity+=((ov?.8:.42)-hemi.intensity)*.08;
   az+=(tAz-az)*.1;el+=(tEl-el)*.1;
   distMul=clampMul(distMul);   // t114: что бы ни накопилось (щипок, колесо, возврат после «подглядывания») — камера не уйдёт за пределы
-  const want=Math.min(camMax(),Math.max(CAM_MIN,(peeking&&(zoom===0||zoom===false)?12:zoomDist())*distMul));dist+=(want-dist)*Math.min(1,dt*4);
+  const want=Math.min(camMax()*(dc?1.18:1),Math.max(CAM_MIN,(peeking&&(zoom===0||zoom===false)?12:zoomDist()*(dc&&ov?1.18:1))*distMul));   // t180: обзор под углом .55 — чуть дальше, чтобы углы поля влезлиdist+=(want-dist)*Math.min(1,dt*4);
   cam.position.set(tgt.x+Math.sin(az)*Math.cos(el)*dist,Math.sin(el)*dist,tgt.z+Math.cos(az)*Math.cos(el)*dist);cam.lookAt(tgt.x,0,tgt.z);
   moon.position.set(tgt.x-8,14,tgt.z+6);moon.target.position.set(tgt.x,0,tgt.z);
   // камера сдвинулась (пан/зум/вращение/следование) — полный FPS; фигурки «лицом к игроку» поворачиваются — тень пересчитаем один раз, когда камера остановится
