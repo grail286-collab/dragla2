@@ -1,0 +1,157 @@
+/* ---------- звуки ---------- */
+const SFX={shot:'sfx/wind_fast.mp3',shroom:'sfx/mushroom.mp3',shield:'sfx/armor_shield.mp3',wall:'sfx/break_the_wall.mp3',poison:'sfx/bad_potion.mp3',wakeup:'sfx/dragon_wakeup.mp3',key:'sfx/key_pick.mp3',door:'sfx/door_creak_slow.mp3',ratDeal:'sfx/ratman_deal.mp3',ratLose:'sfx/ratman_lose.mp3',ratAway:'sfx/ratmanaway.mp3',ultra:'sfx/ultra_health.mp3',
+  findScroll:'sfx/find_the_scroll.mp3',useScroll:'sfx/scroll_use.mp3',despell:'sfx/despell.mp3',teleport:'sfx/teleport.mp3',
+  fallM:'sfx/hero_man_fall.mp3',fallW:'sfx/hero_woman_fall.mp3',stone:'sfx/stone_of_destiny.mp3',
+  potion:'sfx/potion_of_health.mp3',speed:'sfx/potion_of_speed.mp3',amulet:'sfx/amulet_of_luck.mp3',
+  coins:'sfx/bag_of_coins.mp3',chest:'sfx/chest.mp3',sword:'sfx/old_sword.mp3',sleep:'sfx/sleep_bomb.mp3',
+  escape:'sfx/hero_escape_from_dungeon.mp3',fail:'sfx/test_fail.mp3',success:'sfx/test_succes.mp3',
+  monster:'sfx/find_the_monster.mp3',trap:'sfx/find_the_trap.mp3',kill:'sfx/kill_the_monster.mp3',step:'sfx/step_of_hero.mp3',
+  map:'sfx/map.mp3',hunt:'sfx/hunter_begin_hunt.mp3',btn:'sfx/button.mp3',dice:'sfx/dice_down.mp3',fireOut:'sfx/fire_out.mp3',lair:'sfx/meet_the_dragonlair.mp3',allLose:'sfx/then_all_lose.mp3',eaten:'sfx/eat_by_the_dragon.mp3'};
+// звук, который играет при появлении окна находки
+const FIND_SFX={cache:'coins',ghost:'potion',mantle:'shield',cloak:'teleport',shield:'shield',pick:'sword',silver:'sword',key:'key',scroll:'findScroll',stone:'stone',map:'map',gold:'coins',chest:'chest',potion:'potion',haste:'speed',amulet:'amulet',sword:'sword',bomb:'sleep'};
+// громкость 0–100; 0 = выключено (старые настройки «вкл/выкл» переносятся)
+function loadVol(k,old){try{const v=localStorage.getItem(k);if(v!=null&&!isNaN(+v))return Math.max(0,Math.min(100,+v));if(localStorage.getItem(old)==='off')return 0;}catch(e){}return 80;}
+let sfxVol=loadVol('dragon-sfx-vol','dragon-sound'),soundOn=sfxVol>0;
+const sfxCache={};
+// Громкость через Web Audio (GainNode): на iPhone/iPad свойство audio.volume браузер игнорирует, звук всегда на 100%.
+let AC=null,gSfx=null,gMus=null;
+function acInit(){if(AC)return AC;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();
+  gSfx=AC.createGain();gMus=AC.createGain();gSfx.connect(AC.destination);gMus.connect(AC.destination);acGains();}catch(e){AC=null;}return AC;}
+function acGains(){if(!AC)return;try{gSfx.gain.value=sfxVol/100;gMus.gain.value=musicVol/100;}catch(e){}}
+function acWake(){acInit();if(AC&&AC.state!=='running'&&!window.__adHold){try{AC.resume();}catch(e){}}if(AC)sbufWarm();}
+['pointerdown','touchend','keydown'].forEach(t=>document.addEventListener(t,acWake,true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)acWake();});
+// звук через свой усилитель: v — громкость этого звука (0..1) до общей громкости раздела
+function aVol(a,kind,v){
+  if(AC&&!a.__g){try{const src=AC.createMediaElementSource(a),g=AC.createGain();src.connect(g);g.connect(kind==='music'?gMus:gSfx);a.__g=g;}catch(e){a.__g=null;}}
+  if(a.__g){a.__g.gain.value=v;a.volume=1;}
+  else a.volume=Math.max(0,Math.min(1,v*(kind==='music'?musicVol:sfxVol)/100));}
+/* t135: короткие звуки — через Web Audio. Файл скачивается и раскодируется ОДИН раз, дальше играет из памяти.
+   Раньше каждый звук был элементом <audio>: на iPhone Safari при каждом проигрывании заново подкачивал файл,
+   а одиночные звуки атмосферы создавали новый <audio> + узел Web Audio, которые никогда не освобождались — со временем игра тормозила. */
+const SBUF={},SBUF_P={};
+function sbufLoad(src){
+  if(!AC||SBUF[src]!=null)return SBUF_P[src]||Promise.resolve(SBUF[src]);
+  if(!SBUF_P[src])SBUF_P[src]=fetch(src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})
+    .then(ab=>new Promise((ok,no)=>{try{const pr=AC.decodeAudioData(ab,ok,no);if(pr&&pr.then)pr.then(ok,no);}catch(e){no(e);}}))
+    .then(b=>{SBUF[src]=b;return b;}).catch(()=>{SBUF[src]=false;return false;});
+  return SBUF_P[src];}
+// true — звук взят Web Audio (играет сейчас или как только раскодируется); false — играть старым способом
+function sbufPlay(src,v){
+  if(!AC||!gSfx||SBUF[src]===false)return false;
+  const go=b=>{try{if(AC.state!=='running'&&!window.__adHold){try{AC.resume();}catch(e){}}
+    const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=v;s.connect(g);g.connect(gSfx);
+    s.onended=()=>{try{s.disconnect();g.disconnect();}catch(e){}};s.start(0);}catch(e){}};
+  const b=SBUF[src];if(b){go(b);return true;}
+  const t0=performance.now();sbufLoad(src).then(b=>{if(b&&performance.now()-t0<900&&soundOn&&!window.__adHold)go(b);});return true;}
+// частые звуки раскодируем сразу после первого касания (когда появляется AudioContext), остальные — при первом проигрывании
+function sbufWarm(){if(!AC||sbufWarm.done)return;sbufWarm.done=true;
+  const q=['btn','dice','step','monster','trap','coins','success','fail','kill','chest'].map(k=>SFX[k]).filter(Boolean);
+  const next=()=>{const u=q.shift();if(u)sbufLoad(u).then(()=>setTimeout(next,60));};next();}
+function sfx(name){
+  if(!soundOn||!SFX[name]||window.__adHold)return;   // t127: на время ролика звуки игры молчат
+  if(sbufPlay(SFX[name],1))return;   // t135
+  try{let a=sfxCache[name];if(!a){a=sfxCache[name]=new Audio(SFX[name]);a.preload='auto';}
+    aVol(a,'sfx',1);a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}
+}
+// звуки: самые частые — сразу, остальные — фоном по одному, чтобы не забивать сеть на старте
+{const first=['btn','dice','step','monster','trap','coins','success','fail','kill','chest'];
+ const pre=k=>{if(window.AudioContext||window.webkitAudioContext)return;   // t135: с Web Audio элементы <audio> заранее не нужны
+   if(sfxCache[k]||!SFX[k])return;try{sfxCache[k]=new Audio(SFX[k]);sfxCache[k].preload='auto';}catch(e){}};
+ first.forEach(pre);const rest=Object.keys(SFX).filter(k=>!first.includes(k));
+ const next=()=>{const k=rest.shift();if(!k)return;pre(k);setTimeout(next,350);};setTimeout(next,4000);}
+// щелчок на любую кнопку интерфейса; броски кубиков звучат своим звуком, поэтому их пропускаем
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('button,[role="button"],.cm');
+  if(!b||b.disabled||b.getAttribute('aria-disabled')==='true')return;
+  if(b.id==='rollcard'||/^Бросить/.test(b.getAttribute('aria-label')||'')||/^\s*Бросить/.test(b.textContent||''))return;
+  sfx('btn');
+},true);
+
+/* ---------- музыка: вступление на экране выбора игроков, подземелье — фоном по кругу ---------- */
+const MUSIC={wake:{src:'sfx/dragon_not_wait.mp3',vol:0.4},intro:{src:'sfx/intro_music.mp3',vol:0.7},dungeon:{src:['sfx/dungeon_back_music1.mp3','sfx/dungeon_back_music2.mp3'],vol:0.35}};
+let musicVol=loadVol('dragon-music-vol','dragon-music'),musicOn=musicVol>0;
+let musicTrack=null,musicWant=null;const musicEl={};
+function splashUp(){const sp=document.getElementById('splash');return !!(sp&&!window.SPLASH_DONE);}
+function playMusic(name){
+  musicWant=name;
+  if(!musicOn)return;
+  if(name==='intro'&&splashUp())return;   // интро-музыка — сразу после заставки студии, не под логотипом
+  if(musicTrack&&musicTrack.__name===name&&!musicTrack.paused)return;
+  stopMusic(true);
+  try{const src0=MUSIC[name].src,src=Array.isArray(src0)?src0[Math.floor(Math.random()*src0.length)]:src0;
+    let a=musicEl[src];if(!a){a=musicEl[src]=new Audio(src);a.loop=true;}else{try{a.currentTime=0;}catch(e){}}   // t135: элемент на файл — один, повторно
+    aVol(a,'music',MUSIC[name].vol);a.__name=name;musicTrack=a;
+    const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}
+}
+function setVol(kind,v){
+  setTimeout(()=>{try{ambTick();}catch(e){}},0);
+  v=Math.max(0,Math.min(100,Math.round(v)));
+  if(kind==='music'){musicVol=v;musicOn=v>0;try{localStorage.setItem('dragon-music-vol',v);}catch(e){}
+    if(!musicOn)stopMusic(true);
+    else if(musicTrack){acGains();try{aVol(musicTrack,'music',MUSIC[musicTrack.__name].vol);}catch(e){}}
+    else if(musicWant)playMusic(musicWant);}
+  else{sfxVol=v;soundOn=v>0;try{localStorage.setItem('dragon-sfx-vol',v);}catch(e){}}
+  acGains();
+}
+// окно «Громкость»: два ползунка, изменения слышны сразу
+async function volumeDlg(){
+  const row=(k,ico,t,v)=>`<div class="volrow"><label for="vol-${k}"><i>${ico}</i>${t}</label><button type="button" class="volmute" data-k="${k}" aria-label="Выключить">${v>0?'🔊':'🔇'}</button><input type="range" id="vol-${k}" data-k="${k}" min="0" max="100" step="5" value="${v}"><output id="volv-${k}">${v>0?v+'%':'выкл'}</output></div>`;
+  const p=modal({local:true,icon:'♪',tone:'gold',title:'Громкость',html:row('music','🎵','Музыка',musicVol)+row('sfx','🔔','Звуки',sfxVol),buttons:[{label:'Готово',cls:'primary',value:true}]});
+  const box=$('mtext'),last={music:musicVol||60,sfx:sfxVol||80};let tSfx=0;
+  const show=(k,v)=>{const r=box.querySelector('#vol-'+k),o=box.querySelector('#volv-'+k),b=box.querySelector(`.volmute[data-k="${k}"]`);
+    if(r){r.value=v;r.style.setProperty('--p',v+'%');}if(o)o.textContent=v>0?v+'%':'выкл';if(b)b.textContent=v>0?'🔊':'🔇';};
+  const apply=(k,v,ping)=>{setVol(k,v);show(k,v);if(v>0)last[k]=v;
+    if(ping&&k==='sfx'&&v>0){const now=Date.now();if(now-tSfx>180){tSfx=now;sfx('coins');}}};
+  box.querySelectorAll('input[type=range]').forEach(r=>{r.style.setProperty('--p',r.value+'%');
+    r.oninput=()=>apply(r.dataset.k,+r.value,false);r.onchange=()=>apply(r.dataset.k,+r.value,true);});
+  box.querySelectorAll('.volmute').forEach(b=>b.onclick=()=>{const k=b.dataset.k,cur=k==='music'?musicVol:sfxVol;apply(k,cur>0?0:last[k],true);});
+  return p;
+}
+function stopMusic(keepWish){if(musicTrack){try{musicTrack.pause();}catch(e){}musicTrack=null;}if(!keepWish)musicWant=null;}
+// браузер не даёт играть музыку до первого касания — запускаем при первом нажатии
+window.addEventListener('splashdone',()=>{if(musicOn&&musicWant==='intro')playMusic('intro');});
+document.addEventListener('pointerdown',()=>{if(musicOn&&musicWant&&(!musicTrack||musicTrack.paused))playMusic(musicWant);},true);
+document.addEventListener('keydown',()=>{if(musicOn&&musicWant&&(!musicTrack||musicTrack.paused))playMusic(musicWant);},true);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(musicTrack)try{musicTrack.pause();}catch(e){}}
+  else if(musicOn&&musicTrack){const pr=musicTrack.play();if(pr&&pr.catch)pr.catch(()=>{});}
+});
+/* ---------- атмосфера подземелья: ветер в тоннелях, капли, порывы и осыпи ----------
+   Фон — две петли (ветер пещеры и капли), поверх — редкие одиночные звуки. Всё на громкости «Звуки». */
+const AMB_LOOP={cave:['sfx/wind_cave.mp3',0.42],drops:['sfx/water_drops.mp3',0.7]};
+const AMB_ONE={hEye:['sfx/hunter_eye.mp3',0.6],hHound:['sfx/hunter_hound.mp3',0.6],hReaper:['sfx/hunter_reaper.mp3',0.6],haunt:['sfx/wind_haunted.mp3',0.5],fast:['sfx/wind_fast.mp3',0.5],stone:['sfx/stone_fall.mp3',0.42]};
+const ambA={},ambNext={haunt:0,fast:0,stone:0};let ambHold=false,ambLastStone=0;
+window.ambPause=v=>{ambHold=!!v;ambTick();};
+function ambOn(){return soundOn&&!ambHold&&!document.hidden&&S&&!S.over&&S.phase!=='intro'&&$('mainmenu').hidden;}
+const ambEl={};   // t135: одиночные звуки атмосферы — из памяти (Web Audio); без него — один элемент <audio> на звук, а не новый каждый раз
+function ambOne(k,mul=1){if(!ambOn())return;try{const [src,v]=AMB_ONE[k],vol=Math.min(1,v*mul);if(sbufPlay(src,vol))return;
+  let a=ambEl[k];if(!a)a=ambEl[k]=new Audio(src);aVol(a,'sfx',vol);try{a.currentTime=0;}catch(e){}const pr=a.play();pr&&pr.catch(()=>{});}catch(e){}}
+function ambTick(){
+  const on=ambOn();
+  for(const k in AMB_LOOP){let a=ambA[k];
+    if(on){if(!a){a=ambA[k]=new Audio(AMB_LOOP[k][0]);a.loop=true;}
+      aVol(a,'sfx',Math.min(1,AMB_LOOP[k][1]*(S.awake?0.55:1)));
+      if(a.paused){const pr=a.play();pr&&pr.catch(()=>{});}}
+    else if(a&&!a.paused)try{a.pause();}catch(e){}}
+  if(!on)return;
+  const now=Date.now(),p=S.players[S.cur],deep=p&&(p.mode==='room'||(alive(p)&&ring(p.r,p.c)<=5));
+  // зловещий порыв — чаще в глубине и когда дракон ворочается
+  if(now>ambNext.haunt){if(ambNext.haunt)ambOne('haunt');ambNext.haunt=now+(deep||(S.rules==='wake'&&wakeStage()>=1)?28000:55000)+Math.random()*25000;}
+  // проснулся дракон — по тоннелям гуляет горячий ветер
+  if(S.awake&&now>ambNext.fast){if(ambNext.fast)ambOne('fast');ambNext.fast=now+12000+Math.random()*12000;}
+  if(now>ambNext.stone){if(ambNext.stone){ambOne('stone',0.8);ambLastStone=now;}ambNext.stone=now+75000+Math.random()*60000;}
+  // охотники: у каждого свой голос раз в 15–20 с; чем ближе к герою, чей ход, тем громче; голоса не накладываются
+  if(huntOn())for(const h of S.hunters||[]){
+    const key='h'+h.id;
+    if(h.away){delete ambNext[key];continue;}
+    if(ambNext[key]==null){ambNext[key]=now+15000+Math.random()*5000;continue;}
+    if(now<ambNext[key])continue;
+    if(now-(ambNext.hLast||0)<4500){ambNext[key]=now+1500+Math.random()*2500;continue;}
+    const d=p&&alive(p)&&p.mode!=='room'?md(h.r,h.c,p.r,p.c):12;
+    ambOne({eye:'hEye',hound:'hHound',reaper:'hReaper'}[h.k],0.4+0.6*Math.max(0,1-d/12));
+    ambNext.hLast=now;ambNext[key]=now+15000+Math.random()*5000;
+  }
+}
+setInterval(ambTick,1000);
+document.addEventListener('visibilitychange',ambTick);

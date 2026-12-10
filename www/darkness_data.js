@@ -7,16 +7,16 @@ version:'t154',
 
 // ---------- БАЛАНС (стартовые значения ТЗ + принятые ПРЕДЛОЖЕНИЯ t153) ----------
 balance:{
-  threat_max:15,            // часы угрозы 0–15 (было 0–10)
-  threat_heavy:5,           // тяжёлые карты и подкрепление
-  threat_double:10,         // вторая карта за раунд + усиление монстров (+1 урона)
-  threat_hunter:15,         // охотник; после появления часы = 10
-  threat_after_hunter:10,
+  threat_max:10,            // часы угрозы 0–10 (t156; было 0–15)
+  threat_heavy:3,           // тяжёлые карты и подкрепление
+  threat_double:7,         // вторая карта за раунд + усиление монстров (+1 урона)
+  threat_hunter:10,         // охотник; после появления часы = 7
+  threat_after_hunter:7,
   noise_cap:2,              // не больше +2 шума за раунд
   exit_done:'half',         // цель выполнена: часы делятся пополам вниз
-  exit_fail:-2,             // провалена: −2 (после +1 за провал)
-  rest_bonus:-5,            // привал: ещё −5
-  self_rise_threat:2,       // павший встал сам в конце комнаты: +2 к часам
+  exit_fail:-2,             // провалена: −2 после +1 за провал (итого −1)
+  rest_bonus:-3,            // привал: ещё −3
+  self_rise_threat:1,       // павший встал сам в конце комнаты: +1 к часам
   rise_hp:5,                // поднятый встаёт с 5 HP
   tokens_max:3, token_od:2, // жетоны манёвра
   shield:2,                 // Щит поглощает до 2
@@ -26,44 +26,44 @@ balance:{
   potion_heal:5, potion_price:10,
   portal_max:3,             // Оборона круга: не больше 3 бесов из портала одновременно
   // масштаб под размер отряда (ТЗ считает на 4 героя) — ПРЕДЛОЖЕНИЕ
-  party_monsters:[0,0.3,0.5,0.75,1],  // доля монстров комнаты для 1–4 героев (минимум 1)
-  party_boss_hp:[0,16,18,26,40],boss_cards:[0,1,1,1,2],party_hp_bonus:[0,12,8,3,0],party_boss_dmg:[0,-1,-1,-1,0]
+  party_monsters:[0,0.3,0.4,0.7,1],  // доля монстров комнаты для 1–4 героев (минимум 1)
+  party_boss_hp:[0,14,14,22,32],boss_cards:[0,1,1,1,1],party_hp_bonus:[0,10,10,4,0],party_boss_dmg:[0,-1,-1,-1,0]
 },
 
 // ---------- ГЕРОИ (отдельный набор умений только для этого режима; портреты 1–8 те же) ----------
 // od_bonus / hp / базовая атака / боевые умения (cd — перезарядка, раунды) / умения взаимодействия
 heroes:{
-  guardian:{name:'Страж',portrait:0,model:'hero_guardian',od_bonus:-1,od_min:2,hp:26,atk:{dmg:2,range:1},role:'Танк',
+  guardian:{name:'Страж',portrait:0,model:'hero_guardian',od_bonus:-1,od_min:2,hp:22,atk:{dmg:2,range:1},role:'Танк',
     combat:[{id:'riposte',name:'Щит-ответ',cd:2,dmg:2,text:'До своего хода: первая атака по Стражу −2 урона, атакующий получает 2. Держит позицию: не сдвинуть.'}],
     interact:[{id:'barrier',name:'Барьер',cd:3,len:2,rounds:2,text:'Стена из 2 клеток рядом с собой на 2 раунда: не пройти и не прострелить.'},
               {id:'intercept',name:'Перехват',cd:2,radius:2,text:'До своего хода: следующую атаку по союзнику в радиусе 2 принимает Страж.'}]},
-  archer:{name:'Лучница',portrait:1,model:'hero_archer',od_bonus:0,hp:18,atk:{dmg:3,range:5},role:'Стрелок',
+  archer:{name:'Лучница',portrait:1,model:'hero_archer',od_bonus:0,hp:15,atk:{dmg:3,range:5},role:'Стрелок',
     combat:[{id:'mark',name:'Метка',cd:2,dmg:2,rounds:3,text:'2 урона и Метка на 3 раунда: следующая атака по цели +2.'},
             {id:'pierce',name:'Пробивающий',cd:2,dmg:3,text:'3 урона, игнорирует Щит.'}],
     interact:[]},
-  sorcerer:{name:'Чародейка',portrait:2,model:'hero_sorcerer',od_bonus:0,hp:16,atk:{dmg:2,range:4},role:'Маг',shared_cd:true,
+  sorcerer:{name:'Чародейка',portrait:2,model:'hero_sorcerer',od_bonus:0,hp:13,atk:{dmg:2,range:4},role:'Маг',shared_cd:true,
     combat:[{id:'fire',name:'Огонь',cd:3,dmg:3,range:4,area:'2x2',text:'3 урона по площади 2×2, тег Огонь (Масло вспыхнет, Паутина сгорит).'},
             {id:'ice',name:'Лёд',cd:2,dmg:2,range:4,area:'line3',text:'2 урона по линии из 3 клеток от себя, тег Лёд (Мокрый → обездвижен).'},
             {id:'bolt',name:'Молния',cd:2,dmg:4,range:4,chain:2,text:'4 урона по цели и 2 соседнему врагу (Мокрый: +2 по цепи).'}],
     interact:[]},
-  seer:{name:'Ведунья',portrait:3,model:'hero_snow_vedmak',od_bonus:0,hp:18,atk:{dmg:2,range:3},role:'Целитель',
+  seer:{name:'Ведунья',portrait:3,model:'hero_snow_vedmak',od_bonus:0,hp:15,atk:{dmg:2,range:3},role:'Целитель',
     combat:[{id:'hex',name:'Проклятие',cd:2,rounds:2,text:'Цель на 2 раунда получает +1 урона и бьёт на 1 слабее.'}],
     interact:[{id:'heal',name:'Исцеление',cd:2,heal:5,radius:3,noise:1,text:'Союзник в радиусе 3: +5 HP (Берсерку — только Щит). Шум +1.'},
               {id:'rite',name:'Обряд',cd:0,text:'Рядом: отключить алтарь, снять проклятие; раз за этаж — поднять павшего (5 HP) без потери атаки.'}]},
-  alchemist:{name:'Алхимик',portrait:4,model:'hero_alchemist',od_bonus:0,hp:18,atk:{dmg:2,range:3},role:'Мастер',
+  alchemist:{name:'Алхимик',portrait:4,model:'hero_alchemist',od_bonus:0,hp:15,atk:{dmg:2,range:3},role:'Мастер',
     combat:[{id:'bomb',name:'Бомба',cd:3,dmg:3,range:3,area:'2x2',noise:1,text:'3 урона по 2×2 (Масло вспыхнет). Шум +1.'}],
     interact:[{id:'flask',name:'Склянка',cd:2,len:3,rounds:3,text:'Масло, Яд или Кислота на 3 клетки в ряд на 3 раунда.'},
               {id:'potion',name:'Зелье',cd:0,charges:3,heal:5,text:'Союзник рядом: +5 HP (3 заряда на этаж).'}],
     disarm:true},
-  pathfinder:{name:'Следопыт',portrait:5,model:'hero_pathfinder',od_bonus:1,hp:20,atk:{dmg:2,range:2},role:'Разведчик',
+  pathfinder:{name:'Следопыт',portrait:5,model:'hero_pathfinder',od_bonus:1,hp:17,atk:{dmg:2,range:2},role:'Разведчик',
     combat:[{id:'ambush',name:'Из засады',cd:2,dmg:4,range:2,text:'4 урона по обездвиженному или не видящему Следопыта врагу (иначе 2).'}],
     interact:[{id:'snare',name:'Ловушка',cd:3,dmg:2,text:'Капкан на соседнюю клетку: монстр, вступивший в неё, получает 2 урона и обездвижен.'},
               {id:'trail',name:'Тропа',cd:0,text:'Раз в комнату: показать, что ждёт в следующей комнате (монстры, цель).'}],
     disarm:true},
-  warrior:{name:'Воин',portrait:6,model:'hero_gnome_warrior',od_bonus:0,hp:24,atk:{dmg:3,range:1},role:'Боец',
+  warrior:{name:'Воин',portrait:6,model:'hero_gnome_warrior',od_bonus:0,hp:20,atk:{dmg:3,range:1},role:'Боец',
     combat:[{id:'breach',name:'Разрыв строя',cd:2,dmg:3,push:2,text:'3 урона и отбросить на 2 клетки.'}],
     interact:[{id:'taunt',name:'Вызов',cd:3,radius:2,text:'Враги в радиусе 2 целят в Воина до его следующего хода.'}]},
-  berserk:{name:'Берсерк',portrait:7,model:'hero_orc_veteran',od_bonus:1,hp:20,atk:{dmg:3,range:1},role:'Боец',
+  berserk:{name:'Берсерк',portrait:7,model:'hero_orc_veteran',od_bonus:1,hp:17,atk:{dmg:3,range:1},role:'Боец',
     combat:[{id:'blood',name:'Кровавый удар',cd:3,dmg:8,self:3,text:'−3 HP себе, 8 урона.'}],
     interact:[{id:'leap',name:'Прыжок',cd:2,len:4,text:'Прыжок до 4 клеток через фигуры и ловушки (не через стены).'}],
     rage:{per:5,max:4}}
@@ -93,13 +93,13 @@ monsters:[
 villainy:[
   {id:'calm',name:'Затишье',type:'calm',min_threat:0,punish:false,effect:'Ничего не происходит.',warning_text:'Тьма затаилась.',counterplay:'Время закончить цель или подлечиться.',removed_if:''},
   {id:'draft',name:'Сквозняк',type:'calm',min_threat:0,punish:false,effect:'Масло, Огонь и Яд на полу исчезают.',warning_text:'По залу тянет холодом — разлитое и горящее погаснет.',counterplay:'Используйте Масло и Огонь в этом раунде.',removed_if:''},
-  {id:'reinforce',name:'Подкрепление',type:'reinforce',min_threat:5,punish:true,effect:'В клетке прорыва появляется монстр комнаты.',warning_text:'Из прорыва (красная клетка) выйдет ещё один враг.',counterplay:'Встаньте на клетку прорыва — враг не выйдет.',removed_if:''},
+  {id:'reinforce',name:'Подкрепление',type:'reinforce',min_threat:3,punish:true,effect:'В клетке прорыва появляется монстр комнаты.',warning_text:'Из прорыва (красная клетка) выйдет ещё один враг.',counterplay:'Встаньте на клетку прорыва — враг не выйдет.',removed_if:''},
   {id:'empower',name:'Усиление',type:'empower',min_threat:0,punish:true,effect:'Отмеченный монстр получает Щит 2 и +1 к урону на раунд.',warning_text:'Тьма питает отмеченного монстра.',counterplay:'Убейте его в этом раунде.',removed_if:''},
   {id:'collapse',name:'Обвал',type:'hazard',min_threat:0,punish:true,effect:'3 урона героям и монстрам на 3 отмеченных клетках.',warning_text:'С потолка сыплются камни: отмеченные клетки.',counterplay:'Уйдите с отмеченных клеток, заманите туда врагов.',removed_if:''},
   {id:'fire',name:'Пламя',type:'hazard',min_threat:0,punish:true,effect:'3 отмеченные клетки горят 2 раунда (2 урона в конце раунда).',warning_text:'Трещины в полу раскаляются.',counterplay:'Не стойте в огне; Масло рядом с ними вспыхнет.',removed_if:''},
   {id:'dark',name:'Тьма',type:'dark',min_threat:0,punish:true,effect:'Следующий раунд видно только на 2 клетки.',warning_text:'Факелы гаснут на раунд: дальние атаки только на 2 клетки.',counterplay:'Сблизьтесь; Следопыт бьёт из засады по не видящим.',removed_if:''},
-  {id:'curse',name:'Проклятие',type:'curse',min_threat:5,punish:true,effect:'Герой с наибольшим HP получает Проклятие на 2 раунда.',warning_text:'Самый здоровый герой будет проклят.',counterplay:'Обряд Ведуньи снимает; лечите других — проклятие уйдёт им.',removed_if:''},
-  {id:'abduct',name:'Похищение',type:'abduct',min_threat:5,punish:true,effect:'Герой без союзника в радиусе 2: 2 урона и Паутина.',warning_text:'Тени утащат того, кто стоит один.',counterplay:'Держитесь парами.',removed_if:''},
+  {id:'curse',name:'Проклятие',type:'curse',min_threat:3,punish:true,effect:'Герой с наибольшим HP получает Проклятие на 2 раунда.',warning_text:'Самый здоровый герой будет проклят.',counterplay:'Обряд Ведуньи снимает; лечите других — проклятие уйдёт им.',removed_if:''},
+  {id:'abduct',name:'Похищение',type:'abduct',min_threat:3,punish:true,effect:'Герой без союзника в радиусе 2: 2 урона и Паутина.',warning_text:'Тени утащат того, кто стоит один.',counterplay:'Держитесь парами.',removed_if:''},
   {id:'altar_pulse',name:'Пульс алтаря',type:'empower',min_threat:0,punish:true,effect:'Монстры в радиусе 3 от алтаря лечатся на 3, у алтаря встаёт скелет.',warning_text:'Алтарь бьётся, как сердце.',counterplay:'Завершите Обряд — карта уйдёт из колоды.',removed_if:'rite'},
   {id:'altar_curse',name:'Скверна',type:'curse',min_threat:0,punish:true,effect:'Герои рядом с алтарём получают Проклятие на 2 раунда.',warning_text:'Скверна растекается от алтаря на 1 клетку.',counterplay:'Отойдите от алтаря или закончите Обряд.',removed_if:'rite'},
   {id:'flood_surge',name:'Прилив',type:'hazard',min_threat:0,punish:true,effect:'Вода поднимается ещё на ряд.',warning_text:'Вода прибывает быстрее.',counterplay:'Поверните рычаги — карта уйдёт.',removed_if:'locks'},
@@ -220,7 +220,7 @@ rooms:{
   rest:{id:'rest',name:'Привал',kind:'safe',tags:['безопасно','привал'],size:[6,6],enemies:[],modifiers:['safe','rest'],
     objective:{id:'rest',action:'none',turns_required:0,roles:[]},fallback:{id:'',cost:''},fail:{threat:0,other:''},villainy_deck:[],reward:{pool:'',count:0},
     map:['..D...','.#..#.','......','..F..#','#....#','SS..SS'],
-    text:'Костёр: +8 HP всем, павшие встают, перезарядки сброшены, часы угрозы −5. Можно купить зелье (10 золота).'},
+    text:'Костёр: +8 HP всем, павшие встают, перезарядки сброшены, часы угрозы −3. Можно купить зелье (10 золота).'},
   boss:{id:'boss',name:'Охота на босса: Пустотник',kind:'boss',tags:['босс'],size:[8,8],enemies:[{type:'void',count:1},{type:'skeleton',count:2}],modifiers:['crystals'],
     objective:{id:'boss',action:'kill_target',target:'void',turns_required:0,roles:['archer','sorcerer','warrior']},
     fallback:{id:'brute',cost:'Бить босса сквозь щит кристаллов (дольше, часы растут).'},
