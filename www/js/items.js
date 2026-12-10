@@ -56,10 +56,10 @@ function scrollBagHtml(p){
 // окно сумки: выбор свитка, затем цели; возвращает true, если свиток прочитан
 async function openScrollBag(){
   const p=P();
-  if(!p.scrolls||!p.scrolls.length){await modal({icon:'§',tone:'gold',title:'Сумка свитков',sub:p.name,text:'Сумка пуста. Свитки попадаются в подземелье.'});return false;}
-  if(p.scrollTurn===S.turnNo&&!abilOk(p,'quickread')){await modal({icon:'§',tone:'gold',title:'Сумка свитков',sub:p.name,html:`<p style="margin:0 0 10px">В этот ход ты уже читал свиток. Следующий — в свой следующий ход.</p><div class="scrolls">${scrollBagHtml(p)}</div>`});return false;}
+  if(!p.scrolls||!p.scrolls.length){await modal({icon:'§',iconImg:'img/ic-scroll.webp?v=t186',iconCls:'ic',tone:'gold',title:'Сумка свитков',sub:p.name,text:'Сумка пуста. Свитки попадаются в подземелье.'});return false;}
+  if(p.scrollTurn===S.turnNo&&!abilOk(p,'quickread')){await modal({icon:'§',iconImg:'img/ic-scroll.webp?v=t186',iconCls:'ic',tone:'gold',title:'Сумка свитков',sub:p.name,html:`<p style="margin:0 0 10px">В этот ход ты уже читал свиток. Следующий — в свой следующий ход.</p><div class="scrolls">${scrollBagHtml(p)}</div>`});return false;}
   const ids=[...new Set(p.scrolls)];
-  const v=await modal({icon:'§',tone:'gold',title:'Сумка свитков',sub:`${p.name} · ${p.scrolls.length} шт.`,
+  const v=await modal({icon:'§',iconImg:'img/ic-scroll.webp?v=t186',iconCls:'ic',tone:'gold',title:'Сумка свитков',sub:`${p.name} · ${p.scrolls.length} шт.`,
     html:`<p style="margin:0 0 6px;color:var(--muted)">Один свиток за ход. После прочтения он исчезает.</p>`,
     buttons:[...ids.map(id=>{const k=p.scrolls.filter(x=>x===id).length;return{label:`${SCROLLS[id].icon} ${SCROLLS[id].n}${k>1?` ×${k}`:''}`,value:id};}),{label:'Закрыть',cls:'primary',value:null}]});
   if(!v)return false;

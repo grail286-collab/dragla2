@@ -61,6 +61,7 @@ function genRoom(R,Cc,from,start){
   if(rm.stairs){const x=cell(b0+1,c0+2);S.stairs=[b0+1,c0+2];   // t177: лестница вниз появится, только когда падёт босс
     if(S.exitOpen)x.stairs=true;else x.stairsHid=true;
     addLog(scnOpen()?`Отряд нашёл логово стража лестницы! Лестница вниз появится, когда падёт босс.`:`Отряд нашёл логово стража лестницы. Сначала цель уровня, потом босс — и только тогда появится лестница вниз.`);}
+  decoRoom(R,Cc,rm,start);   // t186: обстановка зала (клетка со скелетом, шкаф, бочки, ящики, хлам)
   if(start)return rm;
   // монстры, вещь или ловушка
   const entry=from?roomGate(R,Cc,from):null,spots=[];
@@ -76,6 +77,30 @@ function genRoom(R,Cc,from,start){
   else if(w<.85&&spots.length){const [r,c]=take();cell(r,c).ev=pickW(DITEMS);}
   if(spots.length&&RNG()<.16+deep*.03){const [r,c]=take();cell(r,c).ev='trap';}   // скрытая ловушка на клетке: проверка — только у наступившего
   return rm;
+}
+/* t186: обстановка залов «Спуска» — ПРЕДЛОЖЕНИЕ (числа ниже).
+   • Клетка со скелетом — одна из «глыб» зала (x.block, 0–2 на зал): генерация глыб уже проверяет связность зала и не ставит их
+     на проходы и место лестницы; часть глыб (DECO_CAGE_P) выглядит клеткой (x.cage=1). Непроходима, как глыба/колонна.
+   • У стен: шкаф (только середина стены, задней стенкой к стене), бочки (в углу), ящики, разбитая бочка, хлам — x.wd={k,s}.
+     Только вид: проходимы, к стене прижаты, на клетки прохода (двери) и лестницы не ставятся.
+   • Без RNG(): хеш клетки + этаж + номер зала — у всех игроков сети одинаково, ход генерации (монстры, вещи) не меняется. */
+const DECO_CAGE_P=.45,DECO_WALL=[1,3],DECO_START=1;
+function decoRoom(R,Cc,rm,start){
+  const b0=R*RS,c0=Cc*RS,h=(r,c,k)=>hsh(r,c,k+S.depth*131+rm.n*17);
+  const gates=new Set([...rm.exits].map(d=>roomGate(R,Cc,d).join(',')));
+  for(let i=0;i<RS;i++)for(let j=0;j<RS;j++){const r=b0+i,c=c0+j,x=cell(r,c);x.wd=null;x.cage=x.block&&!start&&h(r,c,901)<DECO_CAGE_P?1:0;}
+  const slots=[];
+  for(let i=0;i<RS;i++)for(let j=0;j<RS;j++){const r=b0+i,c=c0+j,x=cell(r,c);
+    if(gates.has(r+','+c)||x.block||(rm.stairs&&i===1&&j===2))continue;
+    const sides=[];if(i===0)sides.push('U');if(i===RS-1)sides.push('D');if(j===0)sides.push('L');if(j===RS-1)sides.push('R');
+    for(const sd of sides)slots.push({r,c,s:sd,corner:sides.length>1,o:h(r,c,910+'UDLR'.indexOf(sd))});}
+  slots.sort((a,b)=>a.o-b.o);
+  let n=start?DECO_START:DECO_WALL[0]+Math.floor(h(b0,c0,920)*(DECO_WALL[1]-DECO_WALL[0]+1)),cab=false;const used=new Set();
+  for(const sl of slots){if(n<=0)break;const key=sl.r+','+sl.c;if(used.has(key))continue;const v=h(sl.r,sl.c,930);let k;
+    if(sl.corner)k=v<.45?'barrel':v<.7?'barrel2':'crates';
+    else if(!cab&&v<.45){k='cab';cab=true;}
+    else k=v<.6?'crates':v<.8?'brk':'junk';
+    cell(sl.r,sl.c).wd={k,s:sl.s};used.add(key);n--;}
 }
 function revealRoomAt(r,c,from){if(!inB(r,c))return;const R=Math.floor(r/RS),Cc=Math.floor(c/RS);if(S.rooms[rkey(R,Cc)])return;
   // откуда вошли: если клетка — середина стороны, вход с этой стороны

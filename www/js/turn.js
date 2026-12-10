@@ -174,7 +174,7 @@ function showRollPop(p){
 // пропуск хода до броска d4: герой остаётся на месте, ход переходит дальше
 async function askSkip(){
   const p=P();if(!S||S.phase!=='roll'||rolling||!isLocal(p)||p.cpu||lockedTurn())return;
-  const v=await modal({local:true,icon:'⏭',iconImg:'img/ic-skip.webp',iconCls:'ic',tone:'gold',title:'Пропустить ход?',sub:p.name,
+  const v=await modal({local:true,icon:'⏭',iconImg:'img/ic-skip.webp?v=t186',iconCls:'ic',tone:'gold',title:'Пропустить ход?',sub:p.name,
     text:`Ты не будешь бросать кубик, и ${p.name} останется на месте. Ход перейдёт к следующему игроку.`,
     buttons:[{label:'Отмена',cls:'primary',value:false},{label:'Да, пропустить ход',cls:'danger',value:true}]});
   if(v&&S&&S.phase==='roll'&&P()===p&&!rolling)act('skip');
