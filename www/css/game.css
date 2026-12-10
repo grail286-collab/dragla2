@@ -849,18 +849,18 @@ body:has(#modal:not([hidden])) .coach,body:has(#tutor:not([hidden])) .coach{disp
 /* t136: кнопки-значки (камень из набора иконок): завершить ход ✓, пропустить », затаиться, дальний бой; чат; значки действий на поле */
 :root button.rpskip.ic{box-sizing:border-box;width:58px;height:58px;min-width:0;min-height:0;padding:0;border:0;border-image:none;border-radius:50%;background-color:transparent;background-repeat:no-repeat;background-position:center;background-size:contain;font-size:0;line-height:0;color:transparent;text-shadow:none;box-shadow:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.65));transition:transform .12s ease-out,filter .12s}
 :root button.rpskip.ic[data-ic=check]{background-image:url(../img/ic-check.webp?v=t181)}
-:root button.rpskip.ic[data-ic=skip]{background-image:url(../img/ic-skip.webp?v=t181)}
+:root button.rpskip.ic[data-ic=skip]{background-image:url(../img/ic-skip.webp?v=t186)}
 :root button.rpskip.ic[data-ic=hood]{background-image:url(../img/ic-hood.webp?v=t181)}
 :root button.rpskip.ic[data-ic=bow]{background-image:url(../img/ic-bow.webp?v=t181)}
-:root button.rpskip.ic[data-ic=fire]{background-image:url(../img/ic-fire.webp?v=t181)}
-:root button.rpskip.ic[data-ic=frost]{background-image:url(../img/ic-frost.webp?v=t181)}
-:root button.rpskip.ic[data-ic=shield]{background-image:url(../img/ic-shield.webp?v=t181)}
-:root button.rpskip.ic[data-ic=morale]{background-image:url(../img/ic-morale.webp?v=t181)}
-:root button.rpskip.ic[data-ic=aim]{background-image:url(../img/ic-aim.webp?v=t181)}
-:root button.rpskip.ic[data-ic=sense]{background-image:url(../img/ic-sense.webp?v=t181)}
-:root button.rpskip.ic[data-ic=flask]{background-image:url(../img/ic-flask.webp?v=t181)}
-:root button.rpskip.ic[data-ic=charge]{background-image:url(../img/ic-charge.webp?v=t181)}
-:root button.rpskip.ic[data-ic=xbow]{background-image:url(../img/ic-xbow.webp?v=t181)}
+:root button.rpskip.ic[data-ic=fire]{background-image:url(../img/ic-fire.webp?v=t186)}
+:root button.rpskip.ic[data-ic=frost]{background-image:url(../img/ic-frost.webp?v=t186)}
+:root button.rpskip.ic[data-ic=shield]{background-image:url(../img/ic-shield.webp?v=t186)}
+:root button.rpskip.ic[data-ic=morale]{background-image:url(../img/ic-morale.webp?v=t186)}
+:root button.rpskip.ic[data-ic=aim]{background-image:url(../img/ic-aim.webp?v=t186)}
+:root button.rpskip.ic[data-ic=sense]{background-image:url(../img/ic-sense.webp?v=t186)}
+:root button.rpskip.ic[data-ic=flask]{background-image:url(../img/ic-flask.webp?v=t186)}
+:root button.rpskip.ic[data-ic=charge]{background-image:url(../img/ic-charge.webp?v=t186)}
+:root button.rpskip.ic[data-ic=xbow]{background-image:url(../img/ic-xbow.webp?v=t186)}
 /* t180: кнопки умений видны всегда — нельзя сейчас: полупрозрачная; перезарядка: ч/б + жёлтая цифра раундов справа внизу */
 :root button.rpskip.ic.dim{opacity:.6}   /* t181: было .45 — на тёмном поле почти не видно */
 :root button.rpskip.ic.cd{filter:grayscale(1) drop-shadow(0 4px 6px rgba(0,0,0,.65))}
