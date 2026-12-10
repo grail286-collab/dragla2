@@ -617,6 +617,7 @@ const EVIMG={cultist:'',whelp:'',ghost:'img/item-ghost.jpg',mantle:'img/item-man
 const MON3={2:['mon_goblin',.62],11:['mon_zombie',.72],12:['mon_witch',.72],'cultist':['mon_cultist',.62],'whelp':['mon_whelp',.6],0:['mon_rat',.5],6:['mon_ghost',.72],8:['mon_imp',.62],10:['mon_troll',.85],1:['mon_slime',.55],3:['mon_skeleton',.75],4:['mon_spider',.62],5:['mon_shaman',.62],7:['mon_mimic',.5],9:['mon_vampire',.78],13:['mon_minotaur',.85],
   14:['mon_firechief',.78],15:['mon_void',.8]};   // свои модели: гоблин-воришка, Огненный вождь, Пустотное тело (3-й элемент, если есть, — цвет подкраски)
 // подкрашенная копия фигурки (готовится один раз на цвет и кешируется в FIG)
+const frzFig=f=>f.tFrz||(f.tFrz=(()=>{const g=f.mesh.clone(true);g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.setHex(0xa8dcff);if(o.material.emissive){o.material.emissive.setHex(0x2f7fff);o.material.emissiveIntensity=.6;}}});return g;})());   // t171
 const tintFig=(f,col)=>f['t'+col]||(f['t'+col]=(()=>{const g=f.mesh.clone(true);g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.setHex(col);o.material.emissive.setHex(col);o.material.emissiveIntensity=.18;}});return g;})());
 const ITEM_EV=new Set(Object.keys(EV3).concat(['shield','scroll','ghost','mantle','gold','cache']).filter(k=>k!=='kobold'));
 const st0=k=>!!k.stash;
@@ -670,7 +671,8 @@ function addEvent(g,k,r,c){
     if(k.from){const [fx,fz]=cellXZ(k.from[0],k.from[1]),[tx,tz]=cellXZ(r,c);host.position.set(fx-tx,0,fz-tz);g.userData.slide={o:host,t0:performance.now()};
       B.monYaw.set(r*N+c,Math.atan2(tx-fx,tz-fz));k.from=null;}}
   if(spec){const f=ensureFig(spec[0]);if(!f.mesh){loadFig(spec[0]);return;}
-    const m=(spec[2]?tintFig(f,spec[2]):f.mesh).clone(),h=spec[1];m.scale.setScalar(h);m.position.y=-(f.minY??-.5)*h+lift;
+    const fz=mon&&k.frz>0,tc=spec[2];   // t171: скованный льдом — голубой, ледяной блеск
+    const m=(fz?frzFig(f):tc?tintFig(f,tc):f.mesh).clone(),h=spec[1];m.scale.setScalar(h);m.position.y=-(f.minY??-.5)*h+lift;
     const w=new THREE.Group();w.add(m);
     if(item){w.position.y=.08;g.userData.spin=w;w.rotation.y=hsh(r,c,63)*6;}
     else{const i=r*N+c;let y=B.monYaw.get(i);
@@ -693,7 +695,10 @@ function addMerchant(g,r,c){const f=FIG.merchP;if(!f.mesh){loadFig('merchP');ret
 function decoSig(k){const st=k.stash;return (k.rev?'':'h')+(k.stairs?'S':'')+(S.rules==='trophy'||S.rules==='descent'?'T':'')+(k.ev?(k.visited?'v':'u')+k.ev+(k.mon??'')+(k.hp!=null?'h'+k.hp+'/'+k.hpMax:'')+(k.mimicOpen?'M':''):'')+'|'+(st?st.kind+(st.zombie?'z':'')+(st.left!=null?st.left:''):'')+'|'+(k.scar||'')+scnSig3(k);}
 // --- t169: объекты сценариев «Спуска» — из готовых моделей и простых форм, с подписью-значком
 function scnSig3(k){const o=k.so;return (o?'|S'+o.k+(o.on?1:0)+(o.free?'f':'')+(o.open?'o':'')+(o.hint?'h':'')+(o.art?'a':'')+(o.safe?'s':'')+(o.hp!=null?o.hp+'/'+o.hpMax:''):'')
+  +(k.frz>0?'|F'+k.frz:'')+(k.jam?'|J'+k.jam:'')   // t171: заморозка, заклинившая дверь
   +(k.tag?'|t'+k.tag:'')+(k.elit?'E':'')+(k.trk!=null&&S.scn&&S.scn.t-k.trk<4?'|k'+k.trk:'')+(k.stairs&&S.rules==='descent'&&typeof scnOpen==='function'&&!scnOpen()?'|L':'');}
+const frzMat=new THREE.MeshBasicMaterial({color:0x9fdcff,transparent:true,opacity:.75,toneMapped:false});   // t171
+const jamWood=new THREE.MeshStandardMaterial({color:0x6b4628,roughness:.9,flatShading:true});
 const scnStone=new THREE.MeshStandardMaterial({color:0x7d776f,roughness:.95,flatShading:true});
 const scnDarkStone=new THREE.MeshStandardMaterial({color:0x3a2a34,roughness:.8,emissive:0x2a0010,flatShading:true});
 const scnGoldM=new THREE.MeshBasicMaterial({color:0xecc66a,toneMapped:false});
@@ -774,6 +779,12 @@ function syncDeco(r,c){
   if(k.so&&k.rev)addScn(g,k,r,c);   // t169: объекты сценария
   if(k.trk!=null&&k.rev&&S.scn&&S.scn.t-k.trk<4)addTracks(g,r,c);
   if(k.ev==='monster'&&(k.elit||k.tag==='elite')&&k.rev&&!k.visited){const sp=glyphSprite('★','#ffcf4a');sp.position.set(0,1.25,0);sp.scale.setScalar(.3);g.add(sp);}
+  if(k.frz>0&&k.rev&&(k.ev==='monster'||k.ev==='boss')){const sp=glyphSprite('❄','#d8f2ff');sp.position.set(.22,k.ev==='boss'?1.6:1.15,0);sp.scale.setScalar(.42);g.add(sp);   // t171: «Ледяные оковы»
+    const ice=new THREE.Mesh(scnGeo('frzRing',()=>new THREE.TorusGeometry(.36,.035,6,28)),frzMat);ice.rotation.x=Math.PI/2;ice.position.y=.1;g.add(ice);}
+  if(k.jam&&k.rev&&S.rules==='descent'){const dd={U:[-1,0],D:[1,0],L:[0,-1],R:[0,1]}[k.jam];if(dd){   // t171: заклинившая дверь — доски крест-накрест и цепь
+    const jg=new THREE.Group();jg.position.set(dd[1]*.47,0,dd[0]*.47);jg.rotation.y=dd[0]?0:Math.PI/2;
+    for(const a of [.62,-.62]){const b=new THREE.Mesh(scnGeo('jamPlank',()=>new THREE.BoxGeometry(.62,.07,.035)),jamWood);b.position.y=.36;b.rotation.z=a;b.castShadow=true;jg.add(b);}
+    const sp=glyphSprite('⛓','#ff9a5a');sp.position.set(0,.78,0);sp.scale.setScalar(.3);jg.add(sp);g.add(jg);}}
   if(k.ev==='merchP'&&k.rev&&(S.rules==='descent'||k.visited))addMerchant(g,r,c);
   if(k.visited&&k.ev){const sp=glyphSprite(GLYPH[k.ev]||'•',BAD[k.ev]?'#ff7a3d':k.ev==='bomb'?'#8fc4ff':'#ecc66a');sp.position.set(-.27,.32,-.27);g.add(sp);}
   const st=k.stash;
@@ -1194,13 +1205,17 @@ const csV=new THREE.Vector3();
 window.cellScreen=function(r,c,h){const [x,z]=cellXZ(r,c);csV.set(x,h||.9,z).project(cam);if(csV.z>1)return null;const b=cv.getBoundingClientRect();return{x:b.left+(csV.x+1)/2*b.width,y:b.top+(1-csV.y)/2*b.height};};
 // t133: полёт стрелы/болта от стрелка к цели (промах — пролетает мимо)
 const arrowMat=new THREE.MeshBasicMaterial({color:0xfff0b8}),arrowTip=new THREE.MeshBasicMaterial({color:0xbfe4ff});
-window.shotFx=function(r0,c0,r1,c1,hit){if(!S)return;const [x0,z0]=cellXZ(r0,c0);let [x1,z1]=cellXZ(r1,c1);
+window.shotFx=function(r0,c0,r1,c1,hit,kind){if(!S)return;const [x0,z0]=cellXZ(r0,c0);let [x1,z1]=cellXZ(r1,c1);
   if(!hit){const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz)||1;x1+=(-dz/l)*.45+dx/l*.6;z1+=(dx/l)*.45+dz/l*.6;}
-  const g=new THREE.Group(),sh=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.42,6),arrowMat),tp=new THREE.Mesh(new THREE.ConeGeometry(.034,.09,6),arrowTip);
-  sh.rotation.z=Math.PI/2;tp.rotation.z=-Math.PI/2;tp.position.x=.25;g.add(sh,tp);g.rotation.y=Math.atan2(-(z1-z0),x1-x0);SC.add(g);
+  let g,sh,tp;
+  if(kind==='fire'||kind==='ice'){   // t171: огненный шар Чародейки / иней Ведуньи
+    g=new THREE.Group();sh=new THREE.Mesh(new THREE.SphereGeometry(kind==='fire'?.09:.07,10,8),new THREE.MeshBasicMaterial({color:kind==='fire'?0xff7a22:0xaee4ff,toneMapped:false}));
+    tp=new THREE.Mesh(new THREE.SphereGeometry(kind==='fire'?.15:.12,10,8),new THREE.MeshBasicMaterial({color:kind==='fire'?0xffb040:0xdff4ff,transparent:true,opacity:.35,toneMapped:false}));g.add(sh,tp);SC.add(g);}
+  else{g=new THREE.Group();sh=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.42,6),arrowMat);tp=new THREE.Mesh(new THREE.ConeGeometry(.034,.09,6),arrowTip);
+  sh.rotation.z=Math.PI/2;tp.rotation.z=-Math.PI/2;tp.position.x=.25;g.add(sh,tp);g.rotation.y=Math.atan2(-(z1-z0),x1-x0);SC.add(g);}
   const t0=performance.now(),T=Math.max(260,Math.hypot(x1-x0,z1-z0)*80);
   const st=()=>{const k=Math.min(1,(performance.now()-t0)/T);g.position.set(x0+(x1-x0)*k,.42+Math.sin(k*Math.PI)*.22,z0+(z1-z0)*k);activeUntil=performance.now()+120;
-    if(k<1)requestAnimationFrame(st);else setTimeout(()=>{SC.remove(g);sh.geometry.dispose();tp.geometry.dispose();},hit?60:400);};st();};
+    if(k<1)requestAnimationFrame(st);else setTimeout(()=>{SC.remove(g);sh.geometry.dispose();tp.geometry.dispose();if(kind){sh.material.dispose();tp.material.dispose();}},hit?60:400);};st();};
 // 2D-поле больше не рисуем — экономим батарею
 drawFrame=function(){};drawDark=function(){};
 // «Охотники»: как в 2D — охотник за краем видимой части поля показан аватаром у края окна игры,
