@@ -1160,7 +1160,8 @@ const wholeDist=()=>{const key=cam.aspect.toFixed(3)+'|'+cam.fov+'|'+N+'|'+C;if(
 // пределы расстояния камеры: ближе — 3,4; дальше — «всё подземелье» + небольшой запас. Щипок, колесо и кнопка масштаба не выводят камеру за них.
 const CAM_MIN=3.4,CAM_MARGIN=1.08;
 const camMax=()=>wholeDist()*CAM_MARGIN;
-const zoomDist=()=>zoom===0||zoom===false?wholeDist():zoom===1?12:zoom===3?4.6:7.5;   // t133: 3 — самый близкий вид
+const DESC_Z={3:6.2,2:9.6,1:13.5};   // t181: «Спуск» — три вида лупы: 1 ближний (zoom 3), 2 дальше (2), 3 ещё дальше (1)
+const zoomDist=()=>(S&&S.rules==='descent'&&DESC_Z[zoom])||(zoom===0||zoom===false?wholeDist():zoom===1?12:zoom===3?4.6:7.5);   // t133: 3 — самый близкий вид
 const clampMul=m=>{const base=zoomDist(),lo=CAM_MIN/base,hi=Math.max(lo,camMax()/base);return Math.min(hi,Math.max(lo,isFinite(m)?m:1));};
 let ovw=false;
 const ptr=new Map();let pinch0=0,dm0=1,moved=0,downAt=0;
@@ -1432,7 +1433,8 @@ function frame(){
   hemi.intensity+=((ov?.8:.42)-hemi.intensity)*.08;
   az+=(tAz-az)*.1;el+=(tEl-el)*.1;
   distMul=clampMul(distMul);   // t114: что бы ни накопилось (щипок, колесо, возврат после «подглядывания») — камера не уйдёт за пределы
-  const want=Math.min(camMax()*(dc?1.18:1),Math.max(CAM_MIN,(peeking&&(zoom===0||zoom===false)?12:zoomDist()*(dc&&ov?1.18:1))*distMul));   // t180: обзор под углом .55 — чуть дальше, чтобы углы поля влезлиdist+=(want-dist)*Math.min(1,dt*4);
+  const want=Math.min(camMax()*(dc?1.18:1),Math.max(CAM_MIN,(peeking&&(zoom===0||zoom===false)?12:zoomDist()*(dc&&ov?1.18:1))*distMul));   // t180: обзор под углом .55 — чуть дальше, чтобы углы поля влезли
+  dist+=(want-dist)*Math.min(1,dt*4);
   cam.position.set(tgt.x+Math.sin(az)*Math.cos(el)*dist,Math.sin(el)*dist,tgt.z+Math.cos(az)*Math.cos(el)*dist);cam.lookAt(tgt.x,0,tgt.z);
   moon.position.set(tgt.x-8,14,tgt.z+6);moon.target.position.set(tgt.x,0,tgt.z);
   // камера сдвинулась (пан/зум/вращение/следование) — полный FPS; фигурки «лицом к игроку» поворачиваются — тень пересчитаем один раз, когда камера остановится

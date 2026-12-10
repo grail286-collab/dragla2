@@ -353,13 +353,8 @@ body.cpu-turn .rollcard{cursor:default}
 .srow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-height:24px}
 .mgoal{flex:1 1 100%;display:flex;align-items:center;gap:6px;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden}
 .mgoal{cursor:pointer}
-/* t177: кнопка «!» — задание этажа и прогресс («Спуск») */
-:root button.taskbtn{flex:none;width:26px;height:26px;min-height:0;min-width:0;padding:0;margin:0;border-radius:50%;border:1.5px solid var(--gold);border-image:none;
-  background:radial-gradient(circle at 40% 35%,#3a2c10,#160f04);color:var(--gold);font:900 16px/1 var(--body);display:grid;place-items:center;
-  box-shadow:0 0 8px -1px rgba(236,198,106,.55),inset 0 0 0 1px rgba(0,0,0,.6);cursor:pointer;filter:none}
-:root button.taskbtn:hover:not(:disabled){filter:brightness(1.2);box-shadow:0 0 12px rgba(236,198,106,.8)}
-:root button.taskbtn.done{border-color:#7dff8a;color:#9dffa8;box-shadow:0 0 8px -1px rgba(125,255,138,.55)}
-.srow .taskbtn:not([hidden])+.mgoal{flex:1 1 0}.mgoal i{font-style:normal;color:var(--gold)}
+/* t181: кнопка «!» переехала в нижнюю панель (#bQuest); старая плавающая #taskBtn убрана */
+.srow.dsc .mgoal{flex:1 1 0}.mgoal i{font-style:normal;color:var(--gold)}
 .mgoal .mst{margin-left:auto;flex:none;font-style:normal;display:flex;gap:1px;padding:1px 6px;border:1px solid var(--frame-in);border-radius:10px;background:rgba(0,0,0,.3)}
 .mgoal .mst i{font-size:13px;color:var(--muted);opacity:.45}.mgoal .mst i.ok{color:var(--gold);opacity:1;text-shadow:0 0 6px rgba(236,198,106,.7)}.mgoal .mst i.fail{color:var(--fire);opacity:.9}
 .mrows{display:flex;flex-direction:column;gap:8px}.mrow{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;border:1px solid var(--frame-in);background:rgba(0,0,0,.2)}
@@ -860,21 +855,21 @@ body:has(#modal:not([hidden])) .coach,body:has(#tutor:not([hidden])) .coach{disp
 #box.scnDark::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:inherit;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 30%,rgba(0,0,0,.6) 78%)}
 /* t136: кнопки-значки (камень из набора иконок): завершить ход ✓, пропустить », затаиться, дальний бой; чат; значки действий на поле */
 :root button.rpskip.ic{box-sizing:border-box;width:58px;height:58px;min-width:0;min-height:0;padding:0;border:0;border-image:none;border-radius:50%;background-color:transparent;background-repeat:no-repeat;background-position:center;background-size:contain;font-size:0;line-height:0;color:transparent;text-shadow:none;box-shadow:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.65));transition:transform .12s ease-out,filter .12s}
-:root button.rpskip.ic[data-ic=check]{background-image:url(img/ic-check.webp)}
-:root button.rpskip.ic[data-ic=skip]{background-image:url(img/ic-skip.webp)}
-:root button.rpskip.ic[data-ic=hood]{background-image:url(img/ic-hood.webp)}
-:root button.rpskip.ic[data-ic=bow]{background-image:url(img/ic-bow.webp)}
-:root button.rpskip.ic[data-ic=fire]{background-image:url(img/ic-fire.webp)}
-:root button.rpskip.ic[data-ic=frost]{background-image:url(img/ic-frost.webp)}
-:root button.rpskip.ic[data-ic=shield]{background-image:url(img/ic-shield.webp)}
-:root button.rpskip.ic[data-ic=morale]{background-image:url(img/ic-morale.webp)}
-:root button.rpskip.ic[data-ic=aim]{background-image:url(img/ic-aim.webp)}
-:root button.rpskip.ic[data-ic=sense]{background-image:url(img/ic-sense.webp)}
-:root button.rpskip.ic[data-ic=flask]{background-image:url(img/ic-flask.webp)}
-:root button.rpskip.ic[data-ic=charge]{background-image:url(img/ic-charge.webp)}
-:root button.rpskip.ic[data-ic=xbow]{background-image:url(img/ic-xbow.webp)}
+:root button.rpskip.ic[data-ic=check]{background-image:url(img/ic-check.webp?v=t181)}
+:root button.rpskip.ic[data-ic=skip]{background-image:url(img/ic-skip.webp?v=t181)}
+:root button.rpskip.ic[data-ic=hood]{background-image:url(img/ic-hood.webp?v=t181)}
+:root button.rpskip.ic[data-ic=bow]{background-image:url(img/ic-bow.webp?v=t181)}
+:root button.rpskip.ic[data-ic=fire]{background-image:url(img/ic-fire.webp?v=t181)}
+:root button.rpskip.ic[data-ic=frost]{background-image:url(img/ic-frost.webp?v=t181)}
+:root button.rpskip.ic[data-ic=shield]{background-image:url(img/ic-shield.webp?v=t181)}
+:root button.rpskip.ic[data-ic=morale]{background-image:url(img/ic-morale.webp?v=t181)}
+:root button.rpskip.ic[data-ic=aim]{background-image:url(img/ic-aim.webp?v=t181)}
+:root button.rpskip.ic[data-ic=sense]{background-image:url(img/ic-sense.webp?v=t181)}
+:root button.rpskip.ic[data-ic=flask]{background-image:url(img/ic-flask.webp?v=t181)}
+:root button.rpskip.ic[data-ic=charge]{background-image:url(img/ic-charge.webp?v=t181)}
+:root button.rpskip.ic[data-ic=xbow]{background-image:url(img/ic-xbow.webp?v=t181)}
 /* t180: кнопки умений видны всегда — нельзя сейчас: полупрозрачная; перезарядка: ч/б + жёлтая цифра раундов справа внизу */
-:root button.rpskip.ic.dim{opacity:.45}
+:root button.rpskip.ic.dim{opacity:.6}   /* t181: было .45 — на тёмном поле почти не видно */
 :root button.rpskip.ic.cd{filter:grayscale(1) drop-shadow(0 4px 6px rgba(0,0,0,.65))}
 :root button.rpskip.ic.cd:hover{filter:grayscale(1) drop-shadow(0 4px 6px rgba(0,0,0,.65));transform:none}
 :root button.rpskip.ic.cd::before{content:attr(data-cd);position:absolute;right:-1px;bottom:-3px;font:900 21px/1 var(--body),sans-serif;color:#ffd34a;-webkit-text-stroke:1px #2a1600;text-shadow:0 0 3px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;pointer-events:none}
@@ -1070,6 +1065,13 @@ body:has(#modal:not([hidden])) .coach,body:has(#tutor:not([hidden])) .coach{disp
 #bPotion{background-image:url(img/btn-potion.webp)}
 #bScroll{background-image:url(img/btn-bag.webp)}
 #bZoom{background-image:url(img/btn-zoom.webp)}
+#bQuest{background-image:url(img/btn-quest.webp)}   /* t181: «!» — задание этажа */
+.bottom .tools.five{gap:clamp(6px,3.4vw,24px)}
+@media (max-width:360px){.bottom .tools.five{gap:clamp(4px,2.4vw,24px)}.bottom .tools.five .bbtn{width:46px;height:46px}}
+#bQuest.done{filter:drop-shadow(0 3px 4px rgba(0,0,0,.65)) drop-shadow(0 0 7px rgba(125,255,138,.85))}
+#bQuest.done::after{content:"✓";position:absolute;top:-2px;right:-2px;width:19px;height:19px;border-radius:50%;background:#2f9a45;color:#eaffee;font:900 12px/19px var(--body);text-align:center;border:2px solid #0a1733;box-shadow:0 0 8px 2px rgba(125,255,138,.7);pointer-events:none}
+/* t181: лупа «Спуска» — номер вида 1/2/3 */
+#bZoom[data-z]::before{content:attr(data-z);position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);min-width:19px;height:19px;border-radius:10px;background:var(--gold);color:#241a06;font:900 13px/19px var(--body);text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.7);border:1.5px solid #0a1733;pointer-events:none}
 #bMenu{background-image:url(img/btn-menu.webp)}
 .bbtn:hover:not(:disabled){transform:scale(1.06);filter:drop-shadow(0 3px 4px rgba(0,0,0,.65)) brightness(1.12)}
 .bbtn:active:not(:disabled){transform:scale(.94)}
@@ -1395,7 +1397,7 @@ button:focus-visible,.pick:focus-visible{outline:none}
 
 <div class="app">
   <div class="top" id="top"></div>
-  <div class="srow" id="srow" hidden><button type="button" class="taskbtn" id="taskBtn" hidden aria-label="Задание этажа и прогресс" title="Задание этажа и прогресс">!</button><div class="mgoal" id="mgoal" hidden></div><div class="wake" id="wake" hidden></div><div class="tmr" id="tmr" hidden></div></div>
+  <div class="srow" id="srow" hidden><div class="mgoal" id="mgoal" hidden></div><div class="wake" id="wake" hidden></div><div class="tmr" id="tmr" hidden></div></div>
   <div class="boardslot"><i class="geyes" aria-hidden="true"></i>
   <div class="dphase" id="dphase" hidden></div>
   <div class="dask" id="dask" hidden><div class="dq" id="daskQ"></div><button type="button" class="primary" id="daskYes">Да</button><button type="button" id="daskNo">Нет</button></div>
@@ -1418,6 +1420,7 @@ button:focus-visible,.pick:focus-visible{outline:none}
     <div class="tools" role="toolbar" aria-label="Панель героя">
       <button type="button" class="bbtn" id="bPotion" title="Выпить зелье здоровья" aria-label="Выпить зелье здоровья"><b class="n" id="nPotion"></b></button>
       <button type="button" class="bbtn" id="bScroll" title="Инвентарь" aria-label="Инвентарь"></button>
+      <button type="button" class="bbtn" id="bQuest" title="Задание этажа и прогресс" aria-label="Задание этажа и прогресс" hidden></button>
       <button type="button" class="bbtn" id="bZoom" title="Масштаб" aria-label="Масштаб"></button>
       <button type="button" class="bbtn" id="bMenu" title="Меню" aria-label="Меню"></button>
     </div>
@@ -2216,7 +2219,7 @@ function byeScreen(){
 }
 function resumeSave(){
   const st=loadSave();if(!st){newGame();return;}
-  playMusic(st.awake?'wake':'dungeon');busy=false;setMapSize(st.N||st.cells.length);S=st;zoom=2;size();S.over=false;buildPills();addLog('Партия продолжена.');
+  playMusic(st.awake?'wake':'dungeon');busy=false;setMapSize(st.N||st.cells.length);S=st;zoom=coopOn()?3:2;size();S.over=false;buildPills();addLog('Партия продолжена.');
   if(alive(P()))startTurn();else nextTurn();
 }
 async function newGame(){
@@ -2771,7 +2774,7 @@ function startGame(names,map,opt={}){
   {const used=new Set();S.players.forEach(q=>{if(used.has(q.portrait)){const k=PORTRAITS.findIndex((x,k)=>!used.has(k)&&!S.players.some(o=>o.portrait===k));if(k>=0)q.portrait=k;}used.add(q.portrait);});}   // одинаковых героев нет
   S.online=!!opt.online;
   S.rules=RULES_SET[opt.rules]?opt.rules:'free';
-  if(COOP()){S.depth=1;S.players.forEach(q=>{q.sword=true;});}   // в «Спуске» отряд выходит с мечами
+  if(COOP()){S.depth=1;}   /* t181: стартового меча в «Спуске» больше нет (было: S.players.forEach(q=>{q.sword=true;}) — +2 в бою с монстрами); меч можно найти или купить */
   if(S.rules==='trophy')S.evW=EVENTS.map(([k,w])=>[k,k==='monster'?w*2.2:k==='trap'?w*.6:w]);
   if(S.rules==='hunt'){S.evW=[...EVENTS,['cloak',0.7]];S.hunters=[];S.huntNews=[];S.huntNext=HUNT_FIRST;}S.timer=S.online?(+opt.timer||0):0;
   S.round=0;S.fire=0;S.awake=false;S.bombsUsed=0;S.homeN=0;S.calm=0;S.gong=0;S.rage=0;
@@ -2782,10 +2785,10 @@ function startGame(names,map,opt={}){
   if(COOP())coopStart();
   else S.players.forEach(p=>{reveal(p.r,p.c);{const x=cell(p.r,p.c),inD=p.r===0?'D':p.r===N-1?'U':p.c===0?'R':'L';if(!x.arrows.includes(inD))x.arrows=['U','R','D','L'].filter(k=>k===inD||x.arrows.includes(k));}cell(p.r,p.c).visited=true;p.trail.push([p.r,p.c]);});
   S.players.forEach(p=>revealAhead(p.r,p.c,'out'));
-  if(COOP())addLog('Спуск, уровень 1. Отряд стоит в зале 4×4, у каждого — меч (+2 в бою). Проходы в соседние залы отмечены стрелками. В каждом новом зале — до двух монстров и вещь или ловушка на весь отряд. Монстры, заметив отряд, идут навстречу. Где-то впереди лестница вниз.');
+  if(COOP())addLog('Спуск, уровень 1. Отряд стоит в зале 4×4, без оружия: меч (+2 в бою) можно найти или купить у торговца. Проходы в соседние залы отмечены стрелками. В каждом новом зале — до двух монстров и вещь или ловушка на весь отряд. Монстры, заметив отряд, идут навстречу. Где-то впереди лестница вниз.');
   else if(S.rules==='trophy')addLog(`Охота на монстров: за выходами видно монстров и вещи. Побеждай — гильдия купит трофеи по ${TROPHY_GOLD} золотых за очко, когда выберешься.`);
   else addLog(S.rules==='hunt'?`Дракон спит, но во тьме ждут охотники: первый выйдет на охоту на ${HUNT_FIRST}-м раунде.`:S.rules==='wake'?`Дракон спит. Экспедиция началась: он проснётся через ${wakeLen()} раундов.`:'Дракон спит. Экспедиция началась.');
-  buildPills();zoom=2;size();   // партия начинается с самого крупного вида
+  buildPills();zoom=COOP()?3:2;size();   // партия начинается с самого крупного вида (в «Спуске» — вид 1 из 3)
   // на время облёта «текущим» считается последний герой: очередь начнётся с первого, а поле рисуется как обычно
   busy=true;S.cur=S.players.length-1;S.phase='intro';const g=S;
   S.players.forEach((q,i)=>pill(i));
@@ -3065,7 +3068,8 @@ const NET_SERVER=(()=>{let u='';try{u=new URLSearchParams(location.search).get('
     (/\.relaxdev\.ru$/.test(location.hostname)?'wss://'+location.host:'wss://dragla2.relaxdev.ru');   // второй сервер: список открытых комнат (игра 0.7+)
   if(!/\/ws$/.test(u))u=u.replace(/\/+$/,'')+'/ws';return u;})();
 // версия правил: в одной комнате могут играть только телефоны с одинаковой версией игры
-const NET_PROTO=35;   // 35: t180 — «Спуск»: умения aim/sense/flask/charge (a:'shoot' k:…), колонна этажа «Рычаги» (S.levF), камера без поворота
+const NET_PROTO=36;   // 36: t181 — «Спуск»: монстрам +1 ♥ (monHp), без стартового меча, «!» и лупа в нижней панели (локально)
+// было: const NET_PROTO=35;   // 35: t180 — «Спуск»: умения aim/sense/flask/charge (a:'shoot' k:…), колонна этажа «Рычаги» (S.levF), камера без поворота
 // было: const NET_PROTO=34;   // 34: t177 — «Спуск»: босс ходит, лестница после босса (S.exitOpen/S.bossUp), стрелки меняют позицию
 // было: const NET_PROTO=33;   // 33: t174 — «Спуск»: Страж «Щит стража» и Воин «Боевой дух» (a:'shoot' k:'shield'|'morale'), монстры-стрелки (бес-огнеметатель, скелет-лучник)
 // было: const NET_PROTO=32;   // 32: t171 — «Спуск»: ловушки бьют соседей, газ травит, помощь соратнику (dact k:'help'), заклинившие двери, заклинания Чародейки/Ведуньи (a:'shoot' с k:'fire'|'freeze'), заморозка монстров
@@ -4063,7 +4067,8 @@ const BOSSES=[
 function bossOf(x){const b=BOSSES[x.boss||0],tier=Math.floor((S.depth-1)/BOSSES.length);
   return {...b,boss:true,n:tier?`${b.n} ${['','II','III','IV','V'][Math.min(4,tier)]}`:b.n,hp:Math.ceil((b.hp+tier*3)*(1+.12*scnK())),dc:b.dc+tier*2};}
 // здоровье монстра «Спуска»: от силы монстра и глубины; быстрые (крыса, паук, бес, вампир) ходят на 2 клетки
-function monHp(i){const m=MONSTERS[i]||{dc:12},h=(m.dc<=10?2:m.dc<=12?3:m.dc<=14?4:5)+Math.floor((S.depth-1)/2);return scnK()?Math.ceil(h*(1+.12*scnK())):h;}   // t169: после 10-го этажа +12% за каждые 2 этажа
+const MON_HP_PLUS=1;   // t181 (ПРЕДЛОЖЕНИЕ): +1 ♥ всем монстрам «Спуска», включая стрелков, элиту и самозванца; боссы (bossOf().hp) не тронуты
+function monHp(i){const m=MONSTERS[i]||{dc:12},h=(m.dc<=10?2:m.dc<=12?3:m.dc<=14?4:5)+Math.floor((S.depth-1)/2);return (scnK()?Math.ceil(h*(1+.12*scnK())):h)+MON_HP_PLUS;}   // t169: после 10-го этажа +12% за каждые 2 этажа; t181: каждому монстру (не боссу) +1 ♥
 const MSPD={0:2,4:2,8:2,9:2};
 const passOpen=(r,c,d)=>{const a=cell(r,c),r2=r+D[d][0],c2=c+D[d][1];if(!inB(r2,c2))return false;const b=cell(r2,c2);return a.rev&&b.rev&&a.arrows.includes(d)&&b.arrows.includes(OPP[d]);};
 // clear — путь в обход занятых клеток (вещь, ловушка, торговец, другой монстр, лестница, павший герой):
@@ -6813,7 +6818,9 @@ function size(){
   W=zoom?Math.max(fit,Math.round(zc*N*(zoom>=2?1.5:1))):fit;
   // плотность пикселей: не больше 2 и не больше ~2000 px по стороне — иначе на телефоне холст огромный
   const dpr=introOn?Math.max(1,Math.min(6,2600/W)):Math.max(1,Math.min(window.devicePixelRatio||1,2,(zoom>=2?1900:1500)/W));   // при облёте поле рисуется крупнее — приближение остаётся чётким
-  const zb=$('bZoom'),big=zoom>=2||zoom===true;zb.classList.toggle('big',!!big);zb.title=zb.ariaLabel=(zoom===3?'Отдалить (сейчас самый близкий вид)':big?'Отдалить':zoom===1?'Показать всё подземелье':'Самый близкий вид');
+  const zb=$('bZoom'),big=zoom>=2||zoom===true;zb.classList.toggle('big',!!big);
+  if(S&&coopOn()&&!introOn){const zm=zoom===3?1:zoom===2?2:3;zb.dataset.z=zm;zb.title=zb.ariaLabel=`Масштаб: вид ${zm} из 3 (${['ближний','дальше','ещё дальше'][zm-1]}) — нажми, чтобы сменить`;}
+  else{delete zb.dataset.z;zb.title=zb.ariaLabel=(zoom===3?'Отдалить (сейчас самый близкий вид)':big?'Отдалить':zoom===1?'Показать всё подземелье':'Самый близкий вид');}
   $('bZoom').disabled=false;
   // размер не поменялся (всплыло окно, спряталась полоска сна дракона) — холсты не пересоздаём: это самая дорогая операция
   const key=W+'|'+dpr+'|'+N;if(key===size.key){darkSig='';boardDirty=true;boardFull=true;fxRects=[[0,0,W,W]];return;}size.key=key;
@@ -7772,7 +7779,8 @@ function renderWake(){
   }
   const g=$('mgoal'),M=S&&S.mission?missionById(S.mission):null;
   if(COOP()&&S.rooms){$('box').classList.toggle('scnDark',scnDark()&&!S.over);}
-  {const tb=$('taskBtn'),on=!!(COOP()&&S.rooms&&S.scn&&!S.over);if(tb.hidden===on)tb.hidden=!on;if(on)tb.classList.toggle('done',!!(S.scn.done&&S.exitOpen));}   // t177: «!»
+  {const tb=$('bQuest'),on=!!(COOP()&&S.rooms&&S.scn&&!S.over);if(tb.hidden===on)tb.hidden=!on;$('srow').classList.toggle('dsc',on);document.querySelector('.bottom .tools').classList.toggle('five',on);
+    if(on){const dn=!!(S.scn.done&&S.exitOpen);tb.classList.toggle('done',dn);const tt=dn?'Задание и прогресс: выход открыт ✓':'Задание этажа и прогресс';if(tb.title!==tt)tb.title=tb.ariaLabel=tt;}}   // t177: «!»; t181: в нижней панели
   if(COOP()&&S.rooms&&S.scn){g.hidden=false;const h=scnHud();if(g.__h!==h){g.innerHTML=h;g.__h=h;}srowSync();return;}   // t169: цель уровня и раунды
   if(COOP()&&S.rooms){g.hidden=false;const n=Object.keys(S.rooms).length;g.innerHTML=`<i>⇣</i><b>Спуск · уровень ${S.depth}</b><span>${S.exitOpen?'лестница вниз открыта!':bossAlive()?(()=>{const b=bossAlive(),x=cell(b[0],b[1]);return `босс ${bossOf(x).n} · ${x.hp}/${x.hpMax} ♥`;})():`открыто залов: ${n}`}</span>`;srowSync();return;}
   g.hidden=!M||S.over;
@@ -7874,7 +7882,7 @@ $('bPotion').onclick=()=>{const p=S&&P();if(p&&adPotAvail(p)){act('adpot');retur
 $('csClose').onclick=()=>closeCharSheet();
 $('charsheet').addEventListener('click',e=>{if(e.target===$('charsheet'))closeCharSheet();});
 $('csheet').addEventListener('click',e=>e.stopPropagation());
-$('taskBtn').onclick=e=>{e.stopPropagation();if(S&&COOP()&&S.scn&&$('modal').hidden)scnTask(false);};
+$('bQuest').onclick=e=>{e.stopPropagation();if(S&&COOP()&&S.scn&&$('modal').hidden)scnTask(false);};
 $('mgoal').onclick=()=>{if(S&&S.mission&&!S.over&&$('modal').hidden)missionInfo();else if(S&&COOP()&&S.scn&&!S.over&&$('modal').hidden)scnInfo();};
 $('bScroll').onclick=()=>{if(!S||introOn||isCpuTurn())return;openInventory();};
 $('csbody').addEventListener('click',e=>{
@@ -7942,7 +7950,8 @@ $('rpHide').onclick=()=>askHide();
 $('rpCloak').onclick=()=>act('cloak');$('rpGhost').onclick=()=>act('ghost');
 // кнопка-лупа по кругу, четыре фиксированных вида: крупно на герое (zoom=2, с него начинается партия) → дальше (1) → всё подземелье (0) → t133: самый близкий (3) → снова крупно (2).
 // Ручной зум (щипок/колесо) при нажатии сбрасывается: camPreset() в three3d.js возвращает камеру в штатный вид.
-$('bZoom').onclick=()=>{if(introOn)return;zoom=zoom===3?2:zoom===1?0:!zoom?3:1;
+// t181: в «Спуске» — 3 вида по кругу: 1 ближний (zoom 3) → 2 дальше (2) → 3 ещё дальше (1) → снова 1; расстояния — DESC_Z в three3d.js
+$('bZoom').onclick=()=>{if(introOn)return;zoom=coopOn()?(zoom===3?2:zoom===2?1:3):zoom===3?2:zoom===1?0:!zoom?3:1;
   if(window.camPreset)camPreset(zoom);size();follow();};
 
 const RULES=`<ul>
