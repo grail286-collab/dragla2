@@ -615,9 +615,11 @@ const EV3={chest:['mon_mimic',.5],potion:['it_potion',.36],haste:['it_haste',.36
 const EVIMG={cultist:'',whelp:'',ghost:'img/item-ghost.jpg',mantle:'img/item-mantle.jpg',cultist:'img/mon-cultist.jpg',whelp:'img/mon-whelp.jpg'};
 // модели монстров по порядку MONSTERS: крыса, слизень, гоблин, скелет, паук, шаман, призрак, мимик (= сундук), бес, вампир, тролль, зомби, ведьма, минотавр
 const MON3={2:['mon_goblin',.62],11:['mon_zombie',.72],12:['mon_witch',.72],'cultist':['mon_cultist',.62],'whelp':['mon_whelp',.6],0:['mon_rat',.5],6:['mon_ghost',.72],8:['mon_imp',.62],10:['mon_troll',.85],1:['mon_slime',.55],3:['mon_skeleton',.75],4:['mon_spider',.62],5:['mon_shaman',.62],7:['mon_mimic',.5],9:['mon_vampire',.78],13:['mon_minotaur',.85],
-  14:['mon_firechief',.78],15:['mon_void',.8]};   // свои модели: гоблин-воришка, Огненный вождь, Пустотное тело (3-й элемент, если есть, — цвет подкраски)
+  14:['mon_firechief',.78],15:['mon_void',.8],
+  16:['mon_imp',.66,0xff5a10],17:['mon_skeleton',.75,0x9fb0c8]};   // t174: бес-огнеметатель (огненно-оранжевый), скелет-лучник (серо-синие кости)   // свои модели: гоблин-воришка, Огненный вождь, Пустотное тело (3-й элемент, если есть, — цвет подкраски)
 // подкрашенная копия фигурки (готовится один раз на цвет и кешируется в FIG)
 const frzFig=f=>f.tFrz||(f.tFrz=(()=>{const g=f.mesh.clone(true);g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.setHex(0xa8dcff);if(o.material.emissive){o.material.emissive.setHex(0x2f7fff);o.material.emissiveIntensity=.6;}}});return g;})());   // t171
+const brnFig=f=>f.tBrn||(f.tBrn=(()=>{const g=f.mesh.clone(true);g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.setHex(0xffa060);if(o.material.emissive){o.material.emissive.setHex(0xff4a00);o.material.emissiveIntensity=.65;}}});return g;})());   // t174: горит
 const tintFig=(f,col)=>f['t'+col]||(f['t'+col]=(()=>{const g=f.mesh.clone(true);g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.setHex(col);o.material.emissive.setHex(col);o.material.emissiveIntensity=.18;}});return g;})());
 const ITEM_EV=new Set(Object.keys(EV3).concat(['shield','scroll','ghost','mantle','gold','cache']).filter(k=>k!=='kobold'));
 const st0=k=>!!k.stash;
@@ -672,7 +674,8 @@ function addEvent(g,k,r,c){
       B.monYaw.set(r*N+c,Math.atan2(tx-fx,tz-fz));k.from=null;}}
   if(spec){const f=ensureFig(spec[0]);if(!f.mesh){loadFig(spec[0]);return;}
     const fz=mon&&k.frz>0,tc=spec[2];   // t171: скованный льдом — голубой, ледяной блеск
-    const m=(fz?frzFig(f):tc?tintFig(f,tc):f.mesh).clone(),h=spec[1];m.scale.setScalar(h);m.position.y=-(f.minY??-.5)*h+lift;
+    const bn=mon&&!fz&&k.brn>0;   // t174: горит — огненно-оранжевый
+    const m=(fz?frzFig(f):bn?brnFig(f):tc?tintFig(f,tc):f.mesh).clone(),h=spec[1];m.scale.setScalar(h);m.position.y=-(f.minY??-.5)*h+lift;
     const w=new THREE.Group();w.add(m);
     if(item){w.position.y=.08;g.userData.spin=w;w.rotation.y=hsh(r,c,63)*6;}
     else{const i=r*N+c;let y=B.monYaw.get(i);
@@ -695,8 +698,9 @@ function addMerchant(g,r,c){const f=FIG.merchP;if(!f.mesh){loadFig('merchP');ret
 function decoSig(k){const st=k.stash;return (k.rev?'':'h')+(k.stairs?'S':'')+(S.rules==='trophy'||S.rules==='descent'?'T':'')+(k.ev?(k.visited?'v':'u')+k.ev+(k.mon??'')+(k.hp!=null?'h'+k.hp+'/'+k.hpMax:'')+(k.mimicOpen?'M':''):'')+'|'+(st?st.kind+(st.zombie?'z':'')+(st.left!=null?st.left:''):'')+'|'+(k.scar||'')+scnSig3(k);}
 // --- t169: объекты сценариев «Спуска» — из готовых моделей и простых форм, с подписью-значком
 function scnSig3(k){const o=k.so;return (o?'|S'+o.k+(o.on?1:0)+(o.free?'f':'')+(o.open?'o':'')+(o.hint?'h':'')+(o.art?'a':'')+(o.safe?'s':'')+(o.hp!=null?o.hp+'/'+o.hpMax:''):'')
-  +(k.frz>0?'|F'+k.frz:'')+(k.jam?'|J'+k.jam:'')   // t171: заморозка, заклинившая дверь
+  +(k.stairsHid?'|H':'')+(k.frz>0?'|F'+k.frz:'')+(k.brn>0?'|B'+k.brn:'')+(k.jam?'|J'+k.jam:'')   // t171: заморозка, заклинившая дверь
   +(k.tag?'|t'+k.tag:'')+(k.elit?'E':'')+(k.trk!=null&&S.scn&&S.scn.t-k.trk<4?'|k'+k.trk:'')+(k.stairs&&S.rules==='descent'&&typeof scnOpen==='function'&&!scnOpen()?'|L':'');}
+const brnMat=new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.9,toneMapped:false}),brnMat2=new THREE.MeshBasicMaterial({color:0xffd04a,transparent:true,opacity:.9,toneMapped:false});   // t174: язычки пламени
 const frzMat=new THREE.MeshBasicMaterial({color:0x9fdcff,transparent:true,opacity:.75,toneMapped:false});   // t171
 const jamWood=new THREE.MeshStandardMaterial({color:0x6b4628,roughness:.9,flatShading:true});
 const scnStone=new THREE.MeshStandardMaterial({color:0x7d776f,roughness:.95,flatShading:true});
@@ -776,9 +780,15 @@ function syncDeco(r,c){
   if(!k.rev)g.position.y=blockTopY(r,c);else addJunk(g,r,c);
   if((S.rules==='trophy'||S.rules==='descent')&&k.ev&&!k.visited&&!st0(k))addEvent(g,k,r,c);
   if(k.stairs)addStairs(g,k.ev==='boss',S.rules==='descent'&&typeof scnOpen==='function'&&!scnOpen());
+  if(k.stairsHid&&k.rev&&S.rules==='descent'){const t=new THREE.Mesh(scnGeo('lairRing',()=>new THREE.TorusGeometry(.34,.03,6,4)),scnDarkStone);t.rotation.set(Math.PI/2,0,Math.PI/4);t.position.y=.02;g.add(t);   // t177: логово босса — здесь откроется лестница
+    if(k.ev!=='boss'){const sp=glyphSprite('⇣','#9a8a70');sp.position.y=.3;sp.scale.setScalar(.26);sp.material.opacity=.7;sp.material.transparent=true;g.add(sp);}}
   if(k.so&&k.rev)addScn(g,k,r,c);   // t169: объекты сценария
   if(k.trk!=null&&k.rev&&S.scn&&S.scn.t-k.trk<4)addTracks(g,r,c);
   if(k.ev==='monster'&&(k.elit||k.tag==='elite')&&k.rev&&!k.visited){const sp=glyphSprite('★','#ffcf4a');sp.position.set(0,1.25,0);sp.scale.setScalar(.3);g.add(sp);}
+  if(k.rev&&k.ev==='monster'&&!k.visited&&(k.mon===16||k.mon===17)){const sp=glyphSprite(k.mon===16?'🔥':'➶',k.mon===16?'#ffb060':'#d8e4ff');sp.position.set(-.24,1.05,0);sp.scale.setScalar(.34);g.add(sp);}   // t174: стрелки «Спуска» — значок над головой
+  if(k.brn>0&&!(k.frz>0)&&k.rev&&(k.ev==='monster'||k.ev==='boss')){const sp=glyphSprite('🔥','#ffb060');sp.position.set(.22,k.ev==='boss'?1.6:1.15,0);sp.scale.setScalar(.42);g.add(sp);   // t174: поджог
+    for(let q=0;q<5;q++){const fl=new THREE.Mesh(scnGeo('brnCone',()=>new THREE.ConeGeometry(.08,.36,7)),q%2?brnMat2:brnMat);const a=q/5*Math.PI*2+hsh(r,c,77);fl.position.set(Math.cos(a)*.34,.24,Math.sin(a)*.34);fl.scale.y=.7+.5*hsh(r,c,80+q);g.add(fl);}
+    const ring=new THREE.Mesh(scnGeo('brnRing',()=>new THREE.TorusGeometry(.36,.035,6,28)),brnMat);ring.rotation.x=Math.PI/2;ring.position.y=.1;g.add(ring);}
   if(k.frz>0&&k.rev&&(k.ev==='monster'||k.ev==='boss')){const sp=glyphSprite('❄','#d8f2ff');sp.position.set(.22,k.ev==='boss'?1.6:1.15,0);sp.scale.setScalar(.42);g.add(sp);   // t171: «Ледяные оковы»
     const ice=new THREE.Mesh(scnGeo('frzRing',()=>new THREE.TorusGeometry(.36,.035,6,28)),frzMat);ice.rotation.x=Math.PI/2;ice.position.y=.1;g.add(ice);}
   if(k.jam&&k.rev&&S.rules==='descent'){const dd={U:[-1,0],D:[1,0],L:[0,-1],R:[0,1]}[k.jam];if(dd){   // t171: заклинившая дверь — доски крест-накрест и цепь
@@ -1216,6 +1226,16 @@ window.shotFx=function(r0,c0,r1,c1,hit,kind){if(!S)return;const [x0,z0]=cellXZ(r
   const t0=performance.now(),T=Math.max(260,Math.hypot(x1-x0,z1-z0)*80);
   const st=()=>{const k=Math.min(1,(performance.now()-t0)/T);g.position.set(x0+(x1-x0)*k,.42+Math.sin(k*Math.PI)*.22,z0+(z1-z0)*k);activeUntil=performance.now()+120;
     if(k<1)requestAnimationFrame(st);else setTimeout(()=>{SC.remove(g);sh.geometry.dispose();tp.geometry.dispose();if(kind){sh.material.dispose();tp.material.dispose();}},hit?60:400);};st();};
+// t177: лестница вниз появляется после смерти босса — столб золотого света и расходящееся кольцо
+window.exitFx=function(r,c){if(!S)return;const [x,z]=cellXZ(r,c),g=new THREE.Group();g.position.set(x,0,z);
+  const colM=new THREE.MeshBasicMaterial({color:0xffd86a,transparent:true,opacity:.0,depthWrite:false,toneMapped:false,side:THREE.DoubleSide});
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(.34,.42,2.6,24,1,true),colM);col.position.y=1.3;g.add(col);
+  const rgM=new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.9,depthWrite:false,toneMapped:false,side:THREE.DoubleSide});
+  const rg=new THREE.Mesh(new THREE.RingGeometry(.3,.4,40),rgM);rg.rotation.x=-Math.PI/2;rg.position.y=.04;g.add(rg);
+  const lt=new THREE.PointLight(0xffc860,0,5,1.6);lt.position.y=1;g.add(lt);SC.add(g);
+  const t0=performance.now(),T=1800;
+  const st=()=>{const k=Math.min(1,(performance.now()-t0)/T),e=Math.sin(k*Math.PI);colM.opacity=.55*e;lt.intensity=4*e;rg.scale.setScalar(1+k*3.2);rgM.opacity=.9*(1-k);col.scale.set(1-k*.4,1,1-k*.4);activeUntil=performance.now()+120;
+    if(k<1)requestAnimationFrame(st);else{SC.remove(g);col.geometry.dispose();rg.geometry.dispose();colM.dispose();rgM.dispose();}};st();};
 // 2D-поле больше не рисуем — экономим батарею
 drawFrame=function(){};drawDark=function(){};
 // «Охотники»: как в 2D — охотник за краем видимой части поля показан аватаром у края окна игры,
@@ -1308,6 +1328,13 @@ function frame(){
     if(p.mode==='out'||p.mode==='back'){if(T.pr!=null&&(T.pr!==p.r||T.pc!==p.c))T.wall=Math.abs(T.pr-p.r)+Math.abs(T.pc-p.c)===1&&!edgeOpen(T.pr,T.pc,p.r,p.c);T.pr=p.r;T.pc=p.c;}
     const dd=Math.hypot(x-T.x,z-T.z),hop=T.wall?Math.min(.6,dd*1.6):Math.min(.25,dd*.6);if(dd<.01)T.wall=false;
     T.g.position.set(T.x,.02+hop,T.z);
+    {const sh=typeof shielded==='function'&&shielded(p)&&p.mode!=='dead',mo=S.rules==='descent'&&(p.mor>0||p.morTurn)&&p.mode!=='dead';   // t174: щит Стража — золотой купол; боевой дух — флажок
+     if(sh&&!T.shd){T.shd=new THREE.Mesh(new THREE.SphereGeometry(.42,24,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshBasicMaterial({color:0xffd86a,transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
+       const rr=new THREE.Mesh(new THREE.TorusGeometry(.42,.04,6,36),new THREE.MeshBasicMaterial({color:0xffe28a,toneMapped:false}));rr.rotation.x=Math.PI/2;T.shd.add(rr);
+       const gs=glyphSprite('⛨','#ffe28a');gs.position.set(.3,.62,0);gs.scale.set(.36,.24,1);T.shd.add(gs);T.shd.scale.y=1.5;T.g.add(T.shd);}
+     if(T.shd){T.shd.visible=!!sh;if(sh)T.shd.material.opacity=.26+.1*Math.sin(performance.now()/300);}
+     if(mo&&!T.mor){T.mor=glyphSprite('⚑','#ffb347');T.mor.position.set(-.3,1.0,0);T.mor.scale.setScalar(.28);T.g.add(T.mor);}
+     if(T.mor)T.mor.visible=!!mo;}
     const f=flick(now,i*3.3+1)/.78;T.lt.intensity=(p===cur?2.6:1.3)*f;T.lt.distance=p===cur?4.8:3.2;if(T.foBase)T.fo.scale.setScalar(T.foBase*f);else T.fo.scale.set(1,f*1.1,1);
     T.lt.castShadow=p===cur;
     T.halo.material.opacity=p===cur?.55+Math.sin(t*4)*.25:0;
