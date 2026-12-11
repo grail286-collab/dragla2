@@ -277,7 +277,7 @@ async function resolve(ev,p){
       break;}
     case'monster':{
       const mk=cell(p.r,p.c);let m=S.monObj?S.monObj:S.monFix!=null?MONSTERS[S.monFix]:S.lesMon!=null?MONSTERS[S.lesMon]:mk.mon!=null?MONSTERS[mk.mon]:MONSTERS[pickMon(p.r,p.c)];sfx('monster');
-      const coop=COOP(),mc=S.monCell||[p.r,p.c],mx=cell(mc[0],mc[1]);
+      const coop=COOP(),mc=S.monCell||[p.r,p.c],mx=cell(mc[0],mc[1]);if(p.r!=null){faceHero(p,mc[0],mc[1]);faceMon(mc[0],mc[1],p.r,p.c);}   /* t191: лицом к противнику */
       if(coop&&!S.monObj&&mx.ev==='monster'&&mx.mon===7)mx.mimicOpen=true;   // t133: мимик себя выдал — дальше он виден как монстр
       if(coop&&mx.hpMax==null){mx.hpMax=monHp(MONSTERS.indexOf(m));mx.hp=mx.hpMax;}
       if(coop&&!S.monObj&&(mx.elit||mx.tag==='elite'))m={...m,n:`${m.n} (элита)`};   // t169
@@ -461,17 +461,17 @@ async function shootAct(d){
 async function rangedShot(p,t,R0){
   const R=R0||rangedOf(p),x=cell(t.r,t.c),boss=x.ev==='boss',m=t.m,fire=R.k==='fire';   // t171: R0 — «Огненный шар» Чародейки
   if(!boss&&x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}
-  x.awake=true;sfx('shot');
+  x.awake=true;sfx('shot');faceHero(p,t.r,t.c);faceMon(t.r,t.c,p.r,p.c);   /* t191 */
   const dc=m.dc-3+Math.min(4,Math.floor((S.depth-1)/2))+scnDcAdj(x),luck=p.luck>0?3:0,cuB=curseB(p),burn=p.burnTurn?-3:0,sB=scnAtkB(p),b=R.b+luck+cuB+burn+sB;
   const bt=[R.b?`${R.w} +${R.b}`:'',luck?'амулет':'',cuB?penLabel(p):'',burn?'ожог −3':'',sB?'проклятый зал −1':''].filter(Boolean).join(', ');
   const hpLine=`\n\nЗдоровье: ${'♥'.repeat(x.hp)}${'♡'.repeat(Math.max(0,x.hpMax-x.hp))} (${x.hp} из ${x.hpMax}). Попадание: 1 ♥ и ещё по 1 за каждые 3 очка сверх сложности; 20 на кубике — наповал.`;
   let hit=false;
   await modal({icon:R.icon,tone:'fire',img:R.img,title:fire?`${R.n}: ${m.n}`:`Выстрел: ${m.n}`,sub:`${fire?'Заклинание · Разум':'Дальний бой'} · ${R.w} · ${t.d} ${plural(t.d,'клетка','клетки','клеток')}`,
-    text:`${p.name} ${R.verb} и целится в цель: ${m.n.toLowerCase()} в ${t.d} ${plural(t.d,'клетке','клетках','клетках')}.\n\nПромах — ${fire?'шар разбивается о камень':R.w==='лук'?'стрела уходит в камень':'болт уходит в камень'}, но ${boss?'босс':'монстр'} далеко и ответить не может.${fire?`\n\nПопадание поджигает цель: −1 ♥ в фазе монстров ${R.burn} раунда.\n\nПерезарядка: ${R.cd} хода.`:''}${hpLine}`,
+    text:`${p.name} ${R.verb} и целится в цель: ${m.n.toLowerCase()} в ${t.d} ${plural(t.d,'клетке','клетках','клетках')}.\n\nПри промахе ${boss?'босс':'монстр'} далеко и ответить не может.${fire?`\n\nПопадание поджигает цель: −1 ♥ в фазе монстров ${R.burn} раунда.\n\nПерезарядка: ${R.cd} хода.`:''}${hpLine}`,
     roll:{st:R.st||'dex',pl:p,dc,combat:1,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{
       if(p.luck>0)p.luck--;
       let s;
-      if(!win){s=fire?`Мимо! Огненный шар разбился о камень. ${m.n} заметил чародейку.`:`Промах! ${R.w==='лук'?'Стрела звякнула':'Болт звякнул'} о камень. ${m.n} заметил стрелка.`;addLog(`${p.name}: ${fire?'огненный шар':'выстрел'} мимо — ${m.n}.`);return s;}
+      if(!win){s=`Промах. ${m.n} заметил ${fire?'чародейку':'стрелка'}.`;addLog(`${p.name}: ${fire?'огненный шар':'выстрел'} мимо — ${m.n}.`);return s;}
       hit=true;const T=tot!=null?tot:r+b,dmg=r===20?x.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/3)-(m.armor||0))+(R.aim?1:0);x.hp=Math.max(0,x.hp-dmg);   // t180: прицельный — на 1 ♥ больше (минимум 2)
       const brn=x.hp>0&&fire&&R.burn&&!(x.frz>0);if(brn){x.brn=R.burn;x.brnBy=S.players.indexOf(p);}   // t174: поджог (скованного льдом не поджечь)
       if(x.hp>0){sfx('success');s=`${fire?'Пламя охватило цель':'Попадание'}: −${dmg} ♥. ${m.n} ещё держится — ${x.hp} из ${x.hpMax}.${brn?` ${m.n} горит: −1 ♥ в фазе монстров ${R.burn} раунда.`:fire&&x.frz>0?' Лёд не даёт пламени разгореться.':''}`;addLog(`${p.name} ${fire?'обжёг огнём':'подстрелил'}: ${m.n} (${x.hp}/${x.hpMax}).`);return s;}

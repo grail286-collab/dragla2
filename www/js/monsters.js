@@ -98,7 +98,7 @@ function monFirePos(r0,c0,m){const R=m.ranged,RR=scnDark()?Math.min(2,R.range):R
   if(!best)return null;
   const path=[];let k=best.a*N+best.b;while(k!==r0*N+c0){path.unshift([Math.floor(k/N),k%N]);k=prev.get(k);}
   return {path,tg:best.t};}
-async function monShoot(r,c,m,q){const R=m.ranged,b=(q.luck>0?3:0)+curseB(q)+roleB(q,'scout');let hit=false;
+async function monShoot(r,c,m,q){faceMon(r,c,q.r,q.c);faceHero(q,r,c);const R=m.ranged,b=(q.luck>0?3:0)+curseB(q)+roleB(q,'scout');let hit=false;
   lookCell(r,c,2500);await wait(MON_LOOK);addLog(`${m.n} ${R.verb} в ${q.name}!`);toast(`${m.n}: ${R.w} в ${q.name}!`,2200);sfx('shot');
   S.modalOwner=q;
   try{await modal({icon:R.fx==='fire'?'🔥':'➶',tone:'fire',img:m.img,title:`${m.n}: ${R.w}`,sub:`Дальняя атака · ${q.name} уворачивается`,
@@ -111,6 +111,9 @@ async function monShoot(r,c,m,q){const R=m.ranged,b=(q.luck>0?3:0)+curseB(q)+rol
   boardDirty=true;render();
   if(q.hp<=0&&q.mode!=='dead')await die(q,'','☠','Без сил');}
 const MON_STEP=430,MON_LOOK=280;   // шаг монстра на экране (анимация шага в 3D — 450 мс) и пауза, пока камера доедет
+// t191: поворот к противнику при атаке — 3D (three3d.js) переопределяет; faceHero(герой, r, c) — герой смотрит на клетку, faceMon(r, c, r2, c2) — монстр в клетке (r,c) смотрит на (r2,c2)
+function faceHero(p,r,c){}
+function faceMon(r,c,r2,c2){}
 function lookCell(r,c,ms){}        // 3D (three3d.js) переопределяет: камера к клетке на ms
 async function monstersAct(){
   await bossesAct();
@@ -121,7 +124,8 @@ async function monstersAct(){
     if(x.hpMax==null){x.hpMax=monHp(mi);x.hp=x.hpMax;}
     if(!x.awake){const sees=scnDark()?heroPath(r,c,2):S.players.some(q=>alive(q)&&roomAt(q.r,q.c)===rm)||heroPath(r,c,5);if(!sees)continue;x.awake=true;addLog(`${m.n} заметил отряд и идёт навстречу!`);}
     for(let st=0;st<(MSPD[mi]||1);st++){
-      if(st===0&&m.ranged){const adj=heroPath(r,c,1),near=!!(adj&&adj.dist===1);   // t174: стрелок бьёт издалека
+      if(st===0&&m.ranged){const adj=heroPath(r,c,1),near=!!(adj&&adj.dist===1);
+        if(near&&adj.hero.bait&&!monShotTarget(r,c,m)){await scnBaitHit(adj.hero,m,r,c);break;}   // t191: стрелок у алтаря/пленника бьёт его, а не отступает вхолостую   // t174: стрелок бьёт издалека
         let tg=near?null:monShotTarget(r,c,m);if(tg){await monShoot(r,c,m,tg);break;}
         const fp=monFirePos(r,c,m);   // t177: нет выстрела (или герой вплотную) — выйти на выгодную позицию и выстрелить
         if(fp){if(fp.path.length){lookCell(r,c,2500);await wait(MON_LOOK);addLog(`${m.n} ${near?'отступает':'выходит на позицию'} для выстрела.`);toast(`${m.n} ${near?'отступает':'выходит на позицию'}!`,1600);}

@@ -76,6 +76,7 @@ function genRoom(R,Cc,from,start){
   if(w<.3+deep*.04+.03*scnK()+(S.scn&&S.scn.id==='escape'?.15:0))rm.trap=Math.floor(RNG()*TRAPS.length);
   else if(w<.85&&spots.length){const [r,c]=take();cell(r,c).ev=pickW(DITEMS);}
   if(spots.length&&RNG()<.16+deep*.03){const [r,c]=take();cell(r,c).ev='trap';}   // скрытая ловушка на клетке: проверка — только у наступившего
+  if(S.hall&&!S.hall.done&&inHall(R,Cc))hallForm();   // t191: первый зал большого зала алтаря открылся — открываются все четыре
   return rm;
 }
 /* t186: обстановка залов «Спуска» — ПРЕДЛОЖЕНИЕ (числа ниже).
@@ -102,6 +103,45 @@ function decoRoom(R,Cc,rm,start){
     else k=v<.6?'crates':v<.8?'brk':'junk';
     cell(sl.r,sl.c).wd={k,s:sl.s};used.add(key);n--;}
 }
+/* t191: ЗАЛ АЛТАРЯ («Защита алтаря», «Уничтожение алтаря») — ПРЕДЛОЖЕНИЕ.
+   Сетка залов 4×4 остаётся, поэтому большой зал — это 2×2 соседних зала (8×8 клеток) со снятыми внутренними стенами: больше, чем 6×6.
+   Алтарь — 2×2 клетки ровно по центру зала (на стыке четырёх залов), модель масштабирована под 2×2, клетки непроходимы.
+   «Защита»: зал — стартовый зал + 3 соседних (алтарь у угла стартового зала, отряд стоит рядом). «Уничтожение»: зал рядом со стартовым
+   (из стартового зала в него всегда есть выход), открывается целиком, как только в него вошли. Остальные залы — обычные 4×4.
+   Без RNG(): положение зала — хеш этажа, поэтому ход генерации у всех игроков сети один и тот же. S.hall = {R0,C0,id,main:[r,c],done,dir}. */
+const inHall=(R,Cc)=>{const h=S.hall;return !!(h&&R>=h.R0&&R<=h.R0+1&&Cc>=h.C0&&Cc<=h.C0+1);};
+const inHallC=(r,c)=>inHall(Math.floor(r/RS),Math.floor(c/RS));
+const sameHall=(r,c,r2,c2)=>!!S.hall&&inHallC(r,c)&&inHallC(r2,c2);
+function hallPlan(id){const m=startRoomI(),h=k=>hsh(S.depth,7,k+770);let R0,C0,dir=null;
+  if(id==='defend'){R0=m-(h(1)<.5?1:0);C0=m-(h(2)<.5?1:0);}
+  else{dir=['U','R','D','L'][Math.floor(h(3)*4)];const [dr,dc]=RDIR[dir],s=h(4)<.5?-1:1,pr=dc?s:0,pc=dr?s:0,A=[m+dr,m+dc],B2=[A[0]+pr,A[1]+pc];
+    R0=Math.min(A[0],B2[0],A[0]+dr,B2[0]+dr);C0=Math.min(A[1],B2[1],A[1]+dc,B2[1]+dc);}
+  S.hall={R0,C0,id,main:[R0*RS+RS-1,C0*RS+RS-1],done:false,dir};return S.hall;}
+// остальные три зала и снятие стен между ними
+function hallForm(){const h=S.hall;if(!h||h.done)return;h.done=true;
+  const rooms=[[h.R0,h.C0],[h.R0,h.C0+1],[h.R0+1,h.C0],[h.R0+1,h.C0+1]];
+  for(const [R,Cc] of rooms)if(!S.rooms[rkey(R,Cc)])genRoom(R,Cc,null,false);
+  const hc=[];for(const [R,Cc] of rooms)for(let i=0;i<RS;i++)for(let j=0;j<RS;j++)hc.push([R*RS+i,Cc*RS+j]);
+  const [mr,mc]=h.main,altar=new Set([[mr,mc],[mr,mc+1],[mr+1,mc],[mr+1,mc+1]].map(a=>a.join(',')));
+  for(const [r,c] of hc){const x=cell(r,c);   // середина зала — чистая: без глыб, клеток со скелетом, вещей и монстров
+    if(Math.abs(r-(mr+.5))<=2&&Math.abs(c-(mc+.5))<=2){x.block=false;x.cage=0;x.wd=null;if(x.ev!=='boss'&&!x.stairsHid&&!x.stairs){x.ev=null;x.mon=null;x.hp=null;x.hpMax=null;}}
+    if(altar.has(r+','+c)){x.ev=null;x.mon=null;x.hp=null;x.hpMax=null;}}
+  for(const [r,c] of hc){const x=cell(r,c);if(x.block){x.arrows=[];continue;}   // стены внутри зала сняты: открыт каждый переход между клетками зала
+    const keep=x.arrows.filter(d=>!inHallC(r+D[d][0],c+D[d][1]));const out=[...keep];
+    for(const d of ['U','R','D','L']){const r2=r+D[d][0],c2=c+D[d][1];if(inB(r2,c2)&&inHallC(r2,c2)&&!cell(r2,c2).block&&!out.includes(d))out.push(d);}
+    x.arrows=out;if(x.jam&&inHallC(r+D[x.jam][0],c+D[x.jam][1]))x.jam=null;
+    if(x.wd&&inHallC(r+D[x.wd.s][0],c+D[x.wd.s][1]))x.wd=null;}   // обстановка у снятой стены не нужна
+  for(const [R,Cc] of rooms){const rm=S.rooms[rkey(R,Cc)];for(const d of ['U','R','D','L'])if(inHall(R+RDIR[d][0],Cc+RDIR[d][1]))rm.exits.add(d);}
+  // монстров в большом зале не больше 3 (по хешу клетки); в «Защите» — ни одного, пока не пошли волны
+  const mons=hc.filter(([r,c])=>cell(r,c).ev==='monster').sort((a,b)=>hsh(a[0],a[1],781)-hsh(b[0],b[1],781));
+  mons.forEach(([r,c],i)=>{if(h.id==='defend'||i>=3){const x=cell(r,c);Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false});}});
+  if(h.id==='defend')for(const [R,Cc] of rooms)S.rooms[rkey(R,Cc)].trap=null;
+  if(S.scn&&h.id==='destroy')S.scn.put=S.scn.put.filter(it=>it.k!=='altar');
+  const k=scnK();const hp=h.id==='defend'?8+k:10+2*k,good=h.id==='defend';
+  const main=cell(mr,mc);main.so={k:'altar',good:good?1:0,hp,hpMax:hp,big:1};if(!good)delete main.so.good;
+  for(const a of [[mr,mc+1],[mr+1,mc],[mr+1,mc+1]])cell(a[0],a[1]).so={k:'altarpart',ref:[mr,mc]};
+  S.scn.at=[mr,mc];boardDirty=true;
+  addLog(good?'Алтарь стоит в центре большого зала 8×8.':'Отряд вошёл в большой зал 8×8: тёмный алтарь — в самом центре.');}
 function revealRoomAt(r,c,from){if(!inB(r,c))return;const R=Math.floor(r/RS),Cc=Math.floor(c/RS);if(S.rooms[rkey(R,Cc)])return;
   // откуда вошли: если клетка — середина стороны, вход с этой стороны
   let f=null;if(from)for(const d of ['U','R','D','L']){const [gr,gc]=roomGate(R,Cc,d);if(gr===r&&gc===c&&d===from)f=d;}
@@ -157,7 +197,7 @@ function roomTrapWho(rm){const inRoom=S.players.filter(q=>alive(q)&&roomAt(q.r,q
   return all;}
 // начало уровня: отряд в центральном зале
 function coopStart(){
-  S.rooms={};S.stairs=null;S.exitOpen=false;S.bossUp=false;S.taskSeen=null;S.levF=null;   // t177; t180: колонна этажа «Рычаги»
+  S.rooms={};S.hall=null;S.stairs=null;S.exitOpen=false;S.bossUp=false;S.taskSeen=null;S.levF=null;   // t177; t180: колонна этажа «Рычаги»
   const m=Math.floor(RNn()/2),b0=m*RS,c0=m*RS,spots=[[b0+2,c0+1],[b0+2,c0+2],[b0+1,c0+1],[b0+1,c0+2]];
   S.players.forEach((q,i)=>{if(q.mode==='dead'){q.mode='out';q.hp=1;}if(q.mode!=='out')return;
     q.home=spots[i%4];q.r=q.home[0];q.c=q.home[1];q.trail=[[q.r,q.c]];q.stun=0;newLeg(q);});

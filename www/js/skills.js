@@ -62,7 +62,7 @@ async function spellAct(d){
   descAfter(p);}
 // t174: «Щит стража» — до начала следующего хода Стража герой не теряет сердец от атак, ловушек и огня
 const shielded=p=>!!(p&&coopOn()&&p.shBy!=null);
-async function shieldCast(p,t,R){const q=S.players[t.hi];if(!q)return;q.shBy=S.players.indexOf(p);sfx('success');boardDirty=true;render();
+async function shieldCast(p,t,R){const q=S.players[t.hi];if(!q)return;if(q!==p)faceHero(p,q.r,q.c);q.shBy=S.players.indexOf(p);sfx('success');boardDirty=true;render();
   addLog(`${p.name}: «${R.n}» — ${q===p?'на себя':q.name} до следующего хода Стража.`);
   await modal({icon:'⛨',tone:'good',iconImg:q.portrait!=null?PORTRAITS[q.portrait]:null,title:`${R.n}: ${q.name}`,sub:`Страж · ${p.name}`,
     text:`${p.name} ${q===p?'поднимает щит':'прикрывает соратника щитом'}. До начала следующего хода Стража ${q===p?'он':q.name} не теряет сердец: ни от ударов, ни от ловушек, ни от огня и стрел.\n\nПерезарядка: ${R.cd} хода.`});}
@@ -101,7 +101,7 @@ async function chargeCast(p,t,R){const rm0=roomAt(p.r,p.c);addLog(`${p.name}: «
   finally{p.chargeB=0;S.monObj=null;S.monFix=null;S.monCell=null;S.modalOwner=null;}
   if(boss)try{bossHitFx(bossOf(x),p,hp0,t.r,t.c);}catch(e){}
   if(alive(p))descSpot(p);}
-async function freezeCast(p,t,R){const x=cell(t.r,t.c),boss=x.ev==='boss',n=boss?R.bossTurns:R.turns;
+async function freezeCast(p,t,R){const x=cell(t.r,t.c),boss=x.ev==='boss',n=boss?R.bossTurns:R.turns;faceHero(p,t.r,t.c);faceMon(t.r,t.c,p.r,p.c);
   if(!boss&&x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}
   if(x.brn){x.brn=null;x.brnBy=null;addLog(`${t.m.n}: лёд погасил пламя.`);}   // t174: заморозка тушит поджог
   x.frz=n;x.awake=true;sfx('success');boardDirty=true;boardFull=true;render();
