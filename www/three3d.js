@@ -590,7 +590,7 @@ function addArch(r,c,d){   // d — 'D' или 'R': арка на границе
   B.g.add(g);B.archG.set(key,g);
 }
 function archesFor(r,c,ex){   // проход есть у этой клетки, сосед — обычная клетка подземелья
-  const gate=(r2,c2)=>S.rules!=='descent'||Math.floor(r/RS)!==Math.floor(r2/RS)||Math.floor(c/RS)!==Math.floor(c2/RS);   // в «Спуске» арки только между залами
+  const gate=(r2,c2)=>S.rules!=='descent'||((Math.floor(r/RS)!==Math.floor(r2/RS)||Math.floor(c/RS)!==Math.floor(c2/RS))&&!sameHall(r,c,r2,c2));   // в «Спуске» арки только между залами
   const ok=(r2,c2)=>inB(r2,c2)&&walkable(r2,c2)&&!inRoom(r2,c2)&&!inChasm(r2,c2)&&gate(r2,c2);
   if(ex.has('D')&&ok(r+1,c))addArch(r,c,'D');if(ex.has('R')&&ok(r,c+1))addArch(r,c,'R');
   if(ex.has('U')&&ok(r-1,c))addArch(r-1,c,'D');if(ex.has('L')&&ok(r,c-1))addArch(r,c-1,'R');
@@ -685,7 +685,7 @@ function addEvent(g,k,r,c){
     if(item){w.position.y=.08;g.userData.spin=w;w.rotation.y=hsh(r,c,63)*6;}
     else{const i=r*N+c;let y=B.monYaw.get(i);
       if(y==null){const q=P&&P();if(q&&q.r!=null){const [hx,hz]=cellXZ(q.r,q.c),[mx,mz]=cellXZ(r,c);y=Math.atan2(hx-mx,hz-mz);}else y=hsh(r,c,64)*Math.PI*2;B.monYaw.set(i,y);}
-      w.rotation.y=y;}   // смотрит на героя, открывшего плитку, и больше не крутится
+      w.rotation.y=y;g.userData.monW=w;}   // смотрит на героя, открывшего плитку, и больше не крутится
     host.add(w);
     if(mon&&k.hpMax){const bar=hpBar(k.hp,k.hpMax);bar.position.y=lift-(f.minY??-.5)*h*2+.2;host.add(bar);}
     return;}
@@ -702,7 +702,7 @@ function addMerchant(g,r,c){const f=FIG.merchP;if(!f.mesh){loadFig('merchP');ret
   w.rotation.y=y;g.add(w);}
 function decoSig(k){const st=k.stash;return (k.rev?'':'h')+(k.stairs?'S':'')+(S.rules==='trophy'||S.rules==='descent'?'T':'')+(k.ev?(k.visited?'v':'u')+k.ev+(k.mon??'')+(k.hp!=null?'h'+k.hp+'/'+k.hpMax:'')+(k.mimicOpen?'M':''):'')+'|'+(st?st.kind+(st.zombie?'z':'')+(st.left!=null?st.left:''):'')+'|'+(k.scar||'')+scnSig3(k)+(k.cage?'|C':'')+(k.wd?'|W'+k.wd.k+k.wd.s:'');}
 // --- t169: объекты сценариев «Спуска» — из готовых моделей и простых форм, с подписью-значком
-function scnSig3(k){const o=k.so;return (o?'|S'+o.k+(o.on?1:0)+(o.free?'f':'')+(o.open?'o':'')+(o.hint?'h':'')+(o.art?'a':'')+(o.safe?'s':'')+(o.hp!=null?o.hp+'/'+o.hpMax:''):'')
+function scnSig3(k){const o=k.so;return (o?'|S'+o.k+(o.on?1:0)+(o.big?'B':'')+(o.free?'f':'')+(o.fade?'F':'')+(o.blk?'b':'')+(o.open?'o':'')+(o.hint?'h':'')+(o.art?'a':'')+(o.safe?'s':'')+(o.hp!=null?o.hp+'/'+o.hpMax:''):'')
   +(k.stairsHid?'|H':'')+(k.frz>0?'|F'+k.frz:'')+(k.brn>0?'|B'+k.brn:'')+(k.jam?'|J'+k.jam:'')   // t171: заморозка, заклинившая дверь
   +(k.tag?'|t'+k.tag:'')+(k.elit?'E':'')+(k.trk!=null&&S.scn&&S.scn.t-k.trk<4?'|k'+k.trk:'')+(k.stairs&&S.rules==='descent'&&typeof scnOpen==='function'&&!scnOpen()?'|L':'');}
 const brnMat=new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.9,toneMapped:false}),brnMat2=new THREE.MeshBasicMaterial({color:0xffd04a,transparent:true,opacity:.9,toneMapped:false});   // t174: язычки пламени
@@ -714,6 +714,10 @@ const scnGoldM=new THREE.MeshBasicMaterial({color:0xecc66a,toneMapped:false});
 const scnRedM=new THREE.MeshBasicMaterial({color:0xff5a3a,toneMapped:false});
 const scnGreenM=new THREE.MeshBasicMaterial({color:0x7dff8a,toneMapped:false});
 function scnFig(key){const f=FIG[key]||ensureFig(key);if(!f.mesh){if(!f.wait.includes(decoReset))f.wait.push(decoReset);loadFig(key);return null;}return f;}
+// t191: поворот к противнику при атаке (герой — цель поворота T.hdT, плавно догоняет; монстр — u.monT, догоняет в цикле декора)
+faceHero=function(p,r,c){try{if(!S||p==null||p.r==null||r==null)return;const T=tokens.get(S.players.indexOf(p));if(!T)return;const [x,z]=cellXZ(r,c),dx=x-T.x,dz=z-T.z;if(Math.hypot(dx,dz)<.05)return;T.hdT=Math.atan2(dx,dz);if(T.hd==null)T.hd=T.hdT;}catch(e){}}
+faceMon=function(r,c,r2,c2){try{if(!B||r==null||r2==null||(r===r2&&c===c2))return;const d=B.deco[r*N+c];if(!d||!d.g.userData.monW)return;const [x1,z1]=cellXZ(r,c),[x2,z2]=cellXZ(r2,c2);d.g.userData.monT=Math.atan2(x2-x1,z2-z1);B.monYaw.set(r*N+c,d.g.userData.monT);}catch(e){}}
+const PRIS_FADE_MS=1000;   // = PRIS_FADE (scenario.js)
 function scnPut(g,key,h,tint,yaw){const f=scnFig(key);if(!f)return null;const m=(tint?tintFig(f,tint):f.mesh).clone();m.scale.setScalar(h);m.position.y=-(f.minY??-.5)*h;
   const w=new THREE.Group();w.add(m);w.rotation.y=yaw||0;g.add(w);return w;}
 // t169: геометрии объектов сценария — общие (кеш по размеру), чтобы при пересборке декора не копились в видеопамяти
@@ -732,14 +736,19 @@ function addScn(g,k,r,c){const o=k.so,yaw=hsh(r,c,91)*6.28;
     const arm=new THREE.Group(),st=new THREE.Mesh(G_BAR,woodMat);st.scale.set(.35,1.6,.35);st.position.y=.16;arm.add(st);
     const knob=new THREE.Mesh(G_PEB,o.on?scnGreenM:scnRedM);knob.scale.setScalar(.045);knob.position.y=.33;arm.add(knob);
     arm.rotation.z=o.on?-.75:.75;arm.position.y=.05;g.add(arm);scnRing(g,o.on?scnGreenM:scnGoldM,.28);scnLabel(g,'⚙',o.on?'#7dff8a':'#ecc66a',.72);}
+  else if(o.k==='altarpart')return;   // t191: три остальные клетки алтаря 2×2 — только пол, модель стоит на главной клетке
   else if(o.k==='altar'){   // t186: модели — золотой алтарь («Защита алтаря») и проклятый алтарь-столб («Уничтожение алтаря»); пока грузятся — прежний камень
-    const AK=o.good?ALTAR3.good:ALTAR3.dark,w=scnPut(g,AK[0],AK[1],null,o.good?yaw:(yaw-yaw%(Math.PI/2)));
-    if(!w){const b=new THREE.Mesh(G_PLANK,o.good?scnStone:scnDarkStone);b.scale.set(.42,.26,.3);b.position.y=.13;b.castShadow=true;g.add(b);
-      const top=new THREE.Mesh(G_PLANK,o.good?scnStone:scnDarkStone);top.scale.set(.5,.05,.38);top.position.y=.285;g.add(top);}
-    const fl=new THREE.PointLight(o.good?0x8fd0ff:0xff3a3a,.9,1.8,2);fl.position.y=.5;g.add(fl);
-    const d=new THREE.Mesh(glowDisc,itemGlow);d.position.y=.015;g.add(d);
-    scnLabel(g,o.good?'✠':'⛧',o.good?'#8fd0ff':'#ff5a3a',AK[2]+.22);const bar=hpBar(o.hp,o.hpMax);bar.position.y=AK[2];g.add(bar);}
+    // t191: большой алтарь (o.big) занимает 2×2 клетки: главная клетка — левая верхняя, модель — в центре стыка (+.5,+.5), масштаб ALT_BIG
+    const kk=o.big?ALT_BIG:1,GG=o.big?new THREE.Group():g;if(o.big){GG.position.set(.5,0,.5);g.add(GG);}
+    const AK=o.good?ALTAR3.good:ALTAR3.dark,w=scnPut(GG,AK[0],AK[1]*kk,null,o.good?yaw:(yaw-yaw%(Math.PI/2)));
+    if(!w){const b=new THREE.Mesh(G_PLANK,o.good?scnStone:scnDarkStone);b.scale.set(.42*kk,.26*kk,.3*kk);b.position.y=.13*kk;b.castShadow=true;GG.add(b);
+      const top=new THREE.Mesh(G_PLANK,o.good?scnStone:scnDarkStone);top.scale.set(.5*kk,.05*kk,.38*kk);top.position.y=.285*kk;GG.add(top);}
+    const fl=new THREE.PointLight(o.good?0x8fd0ff:0xff3a3a,.9*kk,1.8*kk,2);fl.position.y=.5*kk;GG.add(fl);
+    const d=new THREE.Mesh(glowDisc,itemGlow);d.position.y=.015;d.scale.setScalar(kk);GG.add(d);
+    scnLabel(GG,o.good?'✠':'⛧',o.good?'#8fd0ff':'#ff5a3a',AK[2]*kk+.22);const bar=hpBar(o.hp,o.hpMax);bar.position.y=AK[2]*kk;GG.add(bar);}
   else if(o.k==='prisoner'||o.k==='npc'){const w=scnPut(g,o.k==='npc'?'pathfinder':'gnome_warrior',o.k==='npc'?.62:.5,o.k==='npc'?0xb8d4ff:0x9a9aa6,yaw);
+    if(o.k==='prisoner'&&o.from){const [fx,fz]=cellXZ(o.from[0],o.from[1]),[tx,tz]=cellXZ(r,c);if(w){w.position.set(fx-tx,0,fz-tz);w.rotation.y=Math.atan2(tx-fx,tz-fz);g.userData.slide={o:w,t0:performance.now()};}o.from=null;}   // t191: пленник идёт плавно и смотрит по ходу
+    if(o.k==='prisoner'&&o.fade){const ms=[];if(w)w.traverse(q=>{if(q.isMesh){q.material=q.material.clone();q.material.transparent=true;q.material.depthWrite=false;ms.push(q.material);}});g.userData.fade={t0:performance.now(),ms};return;}   // t191: дошёл до точки — растворяется (без кольца, метки и полоски)
     if(o.k==='prisoner'&&!o.free){scnRing(g,ironMat,.2);const ch=new THREE.Mesh(scnGeo('chain',()=>new THREE.TorusGeometry(.08,.015,6,14)),ironMat);ch.position.set(.12,.08,0);g.add(ch);}
     else scnRing(g,scnGoldM,.26);
     scnLabel(g,o.k==='npc'?'☥':'⛓',o.free||o.k==='npc'?'#ecc66a':'#c0c0c8',o.k==='npc'?1.0:.85);
@@ -757,6 +766,7 @@ function addScn(g,k,r,c){const o=k.so,yaw=hsh(r,c,91)*6.28;
   else if(o.k==='exit'){scnRing(g,new THREE.MeshBasicMaterial({color:0x8fd0ff,toneMapped:false}),.3);scnLabel(g,'⇡','#8fd0ff',.45);}
 }
 // t186: модели алтарей: [ключ модели, масштаб (самая длинная сторона), высота полоски здоровья]
+const ALT_BIG=2.2;   // t191: масштаб модели алтаря 2×2 относительно одной клетки
 const ALTAR3={good:['altar_good',.6,.72],dark:['altar_dark',.92,1.08]};
 // t186: обстановка «Спуска»: клетка со скелетом на глыбе-клетке; у стен — шкаф, бочки, ящики, разбитая бочка, хлам.
 // [ключ, масштаб, глубина модели вдоль стены (доля масштаба)]. Внутренняя грань стены — .33 от центра клетки.
@@ -1421,6 +1431,8 @@ function frame(){
     {const top=walkable(h.r,h.c)&&!cell(h.r,h.c).rev?blockTopY(h.r,h.c):.02;T.y=T.y==null?top:T.y+(top-T.y)*Math.min(1,dt*6);}   // по скале — поверху
     T.g.position.set(T.x,T.y,T.z);T.stand.quaternion.copy(cam.quaternion);
     if(T.fig){T.fig.rotation.y=T.hd||0;if(T.fly)T.fig.position.y=Math.sin(t*2+h.id)*.06;}else T.g.position.y=T.y+Math.sin(t*2+h.id)*.04;});
+  B.deco.forEach(d=>{if(!d||!d.g.userData.fade)return;const fd=d.g.userData.fade,k=fd.hold!=null?fd.hold:Math.max(0,1-(performance.now()-fd.t0)/PRIS_FADE_MS);/* fd.hold — только для снимков */fd.ms.forEach(m=>{m.opacity=k;});shadowDirty=true;});   // t191: растворение пленника
+  B.deco.forEach(d=>{if(!d)return;const u=d.g.userData;if(u.monW&&u.monT!=null){let dd=u.monT-u.monW.rotation.y;dd=Math.atan2(Math.sin(dd),Math.cos(dd));if(Math.abs(dd)>.01){u.monW.rotation.y+=dd*Math.min(1,dt*10);shadowDirty=true;}else u.monT=null;}});   // t191
   B.deco.forEach(d=>{if(!d)return;const u=d.g.userData,w=u.kob||u.face;if(w)w.rotation.y=Math.atan2(cam.position.x-d.g.position.x,cam.position.z-d.g.position.z)-.35;
     if(u.slide){const k=Math.min(1,(performance.now()-u.slide.t0)/450),e=1-Math.pow(1-k,3),o=u.slide.o;   // монстр делает шаг
       if(!u.slide.p0)u.slide.p0=o.position.clone();o.position.copy(u.slide.p0).multiplyScalar(1-e);o.position.y=Math.sin(k*Math.PI)*.12;if(k>=1){o.position.set(0,0,0);u.slide=null;}shadowDirty=true;}
