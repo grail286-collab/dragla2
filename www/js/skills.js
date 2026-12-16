@@ -14,7 +14,7 @@ const SPELL={mage:{k:'fire',n:'Огненный шар',w:'огненный ша
   archer:{k:'aim',n:'Прицельный выстрел',w:'прицельный выстрел',icon:'◎',range:5,min:2,b:4,cd:3,cost:'atk'},
   ranger:{k:'sense',n:'Чутьё следопыта',w:'чутьё',icon:'⌖',self:true,rad:4,cd:3,cost:'act'},
   alch:{k:'flask',n:'Целебная склянка',w:'склянка',icon:'⚗',range:3,min:0,cd:3,cost:'act',heroes:true,heal:1},
-  orc:{k:'charge',n:'Натиск',w:'натиск',icon:'⇶',range:3,min:1,b:3,cd:3,cost:'atk'}};
+  orc:{k:'charge',n:'Натиск',w:'натиск',icon:'⇶',range:3,min:1,b:6,cd:3,cost:'atk',knock:3}};   /* t197u: бонус +6 (было +3); t195: knock — выживший отлетает на 3 клетки */
 const SENSE_B=2;   // t180: обезвреживание рядом со Следопытом
 const senseB=p=>coopOn()&&p&&p.r!=null&&S.players.some(q=>alive(q)&&q.cls==='ranger'&&q.mode==='out'&&q.r!=null&&cheb(q.r,q.c,p.r,p.c)<=1)?SENSE_B:0;
 const ICON_OF={fire:'fire',freeze:'frost',shield:'shield',morale:'morale',aim:'aim',sense:'sense',flask:'flask',charge:'charge'};
@@ -48,6 +48,7 @@ function whySpell(p,core){const R=spellOf(p);if(!R)return 'умения нет';
   if(!(p.ap[R.cost]>0))return R.cost==='atk'?'атака в этом ходу уже потрачена':'действие в этом ходу уже потрачено';
   if(!spellTargets(p).length&&R.heroes)return `нет героя в пределах ${R.range} клеток`;
   if(!spellTargets(p).length&&R.k==='charge')return 'нет монстра на прямой линии до 3 клеток (стены и фигуры мешают рывку)';
+  if(R.k==='aim'&&ammoOf(p)<=0)return ammoCl(p).no;   // t195
   if(!spellTargets(p).length&&R.k==='aim')return `нет цели в пределах ${rangedOf(p)?rangedOf(p).range:R.range} клеток — стены, монстры и герои закрывают линию`;
   if(!spellTargets(p).length)return `нет цели в пределах ${R.range} клеток${R.min>1?` (ближе ${R.min} — нельзя)`:''}: стены, монстры и герои закрывают линию`;
   return '';}
@@ -55,7 +56,7 @@ const canSpell=p=>!!(spellOf(p)&&!whySpell(p,true));
 async function spellAct(d){
   const p=P(),R=spellOf(p);if(!coopOn()||S.phase!=='move'||busy||!R||R.k!==d.k||whySpell(p,true))return;
   const t=spellTargets(p).find(x=>x.r===d.r&&x.c===d.c);if(!t)return;
-  busy=true;aimOff();p.ap[R.cost]--;p.spCd=R.cd;
+  busy=true;aimOff();p.ap[R.cost]--;p.spCd=R.cd;if(R.k==='aim')p.ammo--;   /* t195: прицельный тоже тратит стрелу/болт */
   try{if(R.k==='aim')await rangedShot(p,t,{...rangedOf(p),k:'aim',n:R.n,cd:R.cd,b:(rangedOf(p).b||0)+R.b,aim:1});
     else if(R.k==='sense')await senseCast(p,R);else if(R.k==='flask')await flaskCast(p,t,R);else if(R.k==='charge')await chargeCast(p,t,R);
     else if(R.k==='fire')await rangedShot(p,t,R);else if(R.k==='shield')await shieldCast(p,t,R);else if(R.k==='morale')await moraleCast(p,R);else await freezeCast(p,t,R);}catch(e){console.error(e);}
@@ -95,12 +96,31 @@ async function chargeCast(p,t,R){const rm0=roomAt(p.r,p.c);addLog(`${p.name}: «
   try{follow();}catch(e){}
   if(roomAt(p.r,p.c)!==rm0)try{await roomTrapCheck(p);}catch(e){}
   if(!alive(p))return;
-  const x=cell(t.r,t.c);if(!isFoe(x))return;const boss=x.ev==='boss',hp0=p.hp;
+  const x=cell(t.r,t.c);if(!isFoe(x))return;const boss=x.ev==='boss',hp0=p.hp,mhp0=x.hp;
   p.chargeB=R.b;S.modalOwner=p;
   try{if(boss){S.monObj=bossOf(x);S.monCell=[t.r,t.c];await resolve('monster',p);}else{S.monFix=x.mon;S.monCell=[t.r,t.c];await resolve('monster',p);}}
   finally{p.chargeB=0;S.monObj=null;S.monFix=null;S.monCell=null;S.modalOwner=null;}
   if(boss)try{bossHitFx(bossOf(x),p,hp0,t.r,t.c);}catch(e){}
+  if(alive(p)&&isFoe(cell(t.r,t.c))&&mhp0!=null&&cell(t.r,t.c).hp<mhp0)try{await chargeKnock(p,t,R);}catch(e){console.error(e);}   /* t195: удар достиг цели, но враг выжил — отлетает */
   if(alive(p))descSpot(p);}
+/* t195 (ПРЕДЛОЖЕНИЕ): отброс после «Натиска». Если удар попал (−♥), но враг жив — он отлетает от Орка по линии удара на KNOCK_N клеток
+   (босс — на KNOCK_BOSS; мимик, стоящий как сундук, не отлетает). Летит клетка за клеткой и останавливается перед препятствием:
+   стеной/проёмом без прохода, глыбой (в т. ч. «клеткой со скелетом»), колонной, алтарём/пленником/приманкой (x.so), вещью/ловушкой/торговцем,
+   другим монстром или боссом, героем (живым или павшим), лестницей, непросмотренной клеткой. Нет места ни на одну клетку — остаётся на месте. */
+const KNOCK_BOSS=1;
+function knockFreeCell(r,c){const y=cell(r,c);return !!y&&!!y.rev&&!y.block&&!y.col&&!scnSolid(y)&&!y.ev&&!y.stairs&&!y.stairsHid&&!S.players.some(q=>q.r===r&&q.c===c&&(alive(q)||q.mode==='dead'));}
+function knockCells(fr,fc,dr,dc,max){const s=STEP8.find(q=>q[0]===dr&&q[1]===dc),out=[];if(!s)return out;let a=fr,b=fc;
+  for(let k=0;k<max;k++){if(!stepOk(a,b,s))break;const r=a+dr,c=b+dc;if(!inB(r,c)||!knockFreeCell(r,c))break;out.push([r,c]);a=r;b=c;}
+  return out;}
+async function chargeKnock(p,t,R){const x=cell(t.r,t.c);if(!isFoe(x)||(x.ev==='monster'&&x.mon===7&&!x.mimicOpen))return;
+  const boss=x.ev==='boss',nm=boss?bossOf(x).n:MONSTERS[x.mon].n,dr=Math.sign(t.r-p.r),dc=Math.sign(t.c-p.c);if(!dr&&!dc)return;
+  const cs=knockCells(t.r,t.c,dr,dc,boss?KNOCK_BOSS:R.knock),n=cs.length;sfx('wall');buzz(90);
+  if(!n){addLog(`${p.name}: «${R.n}» — ${nm} упирается и не может отлететь.`);toast(`${nm}: отлететь некуда`,1600);return;}
+  const [r1,c1]=cs[n-1],y=cell(r1,c1);
+  Object.assign(y,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,from:[t.r,t.c],fly:1,trap:null,tag:x.tag||null,elit:x.elit||null,frz:x.frz||null,brn:x.brn||null,brnBy:x.brnBy??null,bt:x.bt||0,mimicOpen:!!x.mimicOpen});
+  Object.assign(x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,tag:null,elit:null,frz:null,brn:null,brnBy:null,bt:null,mimicOpen:false});
+  addLog(`${p.name}: «${R.n}» — ${nm} отлетает на ${n} ${plural(n,'клетку','клетки','клеток')}.`);toast(`${nm} отброшен на ${n} кл.`,1800);
+  boardDirty=true;boardFull=true;render();try{lookCell(r1,c1,1200);}catch(e){}await wait(700);}
 async function freezeCast(p,t,R){const x=cell(t.r,t.c),boss=x.ev==='boss',n=boss?R.bossTurns:R.turns;faceHero(p,t.r,t.c);faceMon(t.r,t.c,p.r,p.c);
   if(!boss&&x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}
   if(x.brn){x.brn=null;x.brnBy=null;addLog(`${t.m.n}: лёд погасил пламя.`);}   // t174: заморозка тушит поджог

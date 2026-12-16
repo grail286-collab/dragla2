@@ -29,8 +29,9 @@ function paintSkillBtns(p,k,mv,mine){const sb=$('rpShoot'),kb=$('rpSkill'),h=ski
     b.classList.toggle('on',on);b.classList.toggle('cd',!on&&cd>0);b.classList.toggle('dim',!on&&!(cd>0)&&!!w);
     if(cd>0){if(b.dataset.cd!==String(cd))b.dataset.cd=cd;}else if(b.dataset.cd)delete b.dataset.cd;
     if(b.textContent!==tx)b.textContent=tx;if(b.title!==title)b.title=title;b.setAttribute('aria-disabled',w||cd>0?'true':'false');};
-  {const w=R?(why0||whyShoot(h)):'',on=!!AIM&&!AIM.k;
-    set(sb,!!R,R&&R.icon==='➹'?'xbow':'bow',on,w,0,on?'✕ Отменить выстрел':`${R?R.icon:''} Дальний бой`,on?'Отменить прицеливание':w?`Дальний бой: ${w}`:R?`Выстрелить: ${R.w}, до ${R.range} клеток`:'');}
+  {const am=R?ammoOf(h):null,w=R?(am<=0?ammoCl(h).no:why0||whyShoot(h)):'',on=!!AIM&&!AIM.k;   // t195: остаток — цифра на кнопке (data-am), при 0 — серая/«нет стрел»
+    set(sb,!!R,R&&R.icon==='➹'?'xbow':'bow',on,w,0,on?'✕ Отменить выстрел':`${R?R.icon:''} Дальний бой${am!=null?' · '+am:''}`,on?'Отменить прицеливание':w?`Дальний бой: ${w}${am>0?` (${ammoText(h,am)})`:''}`:R?`Выстрелить: ${R.w}, до ${R.range} клеток · осталось ${ammoText(h,am)}`:'');
+    if(R&&am!=null){if(sb.dataset.am!==String(am))sb.dataset.am=am;sb.classList.toggle('am0',am<=0);sb.classList.toggle('amlow',am>0&&am<=3);}else{delete sb.dataset.am;sb.classList.remove('am0','amlow');}}
   {const cd=SP?(h.spCd|0):0,w=SP?(why0||whySpell(h)):'',on=!!AIM&&!!AIM.k;
     const info=!SP?'':SP.self?(SP.k==='sense'?`скрытые ловушки в ${SP.rad} клетках`:'на весь отряд'):SP.heroes?`герой до ${SP.range} клеток или сам`:SP.k==='charge'?`рывок до ${SP.range} клеток по прямой и удар +${SP.b}`:SP.k==='aim'?`+${SP.b} к Ловкости, попадание −2 ♥`:`${SP.min>1?SP.min+'–':'до '}${SP.range} клеток`;
     set(kb,!!SP,SP?ICON_OF[SP.k]||'fire':'fire',on,w,cd,on?'✕ Отменить':SP?`${SP.icon} ${SP.n}`:'',
@@ -213,6 +214,19 @@ function harm(p,h){
   if(h.voidTp){if(warded(p))parts.push('камень судьбы удержал тебя на месте');else{p.voidTp=h.voidTp;parts.push(`пустота перенесёт тебя на клетку в радиусе ${h.voidTp}`);}}
   return parts.join(', ');
 }
+const AMMO_CACHE=.3;   // t195: шанс, что «схрон» окажется со стрелами/болтами (если в отряде есть стрелок)
+// t195 (ПРЕДЛОЖЕНИЕ): находка боеприпасов 1–15 шт. Свой стрелок нужного типа берёт сам; иначе (другой герой) — отряд делится: сразу уходят стрелку отряда (без сумки и передачи — новой механики нет)
+async function ammoFind(p,cache){
+  const have=['archer','ranger'].filter(id=>ammoShooters(id).length),own=ammoCl(p)&&clsOf(p).id,id=own&&have.includes(own)?own:have.length?have[rnd(have.length)]:null,n=between(AMMO_FIND);
+  const mod=(icon,img,title,text)=>modal({icon,tone:'good',img,title,sub:cache?'Чей-то схрон':'Находка',text,buttons:[{label:'Забрать',cls:'primary'}]});
+  if(!id){const g=n*2;p.gold+=g;addLog(`${p.name}: ${n} стрел/болтов некому отдать — проданы: +${g} золотых.`);sfx('coins');await mod('➶','img/shot-bow.jpg','Стрелы и болты',`Связка стрел и болтов, но стрелка в отряде не осталось. Продашь торговцу: +${g} золотых.`);return;}
+  const A=AMMO[id],q=ammoGive(p,id,n),who=id==='archer'?'Лучнице':'Следопыту',what=ammoText(q,n);
+  sfx('sword');
+  if(q===p){addLog(`${p.name} нашёл ${A.gen==='стрел'?'стрелы':'болты'}: +${what}.`);
+    await mod(A.ic,A.img,A.n,`${cache?'За камнем у стены — чей-то запас: ':''}${what}. В ${id==='archer'?'колчане':'сумке с болтами'} теперь ${q.ammo}.`);}
+  else{addLog(`${p.name} нашёл ${A.gen==='стрел'?'стрелы':'болты'} (${what}) — отряд передаёт ${who} ${q.name}.`);
+    await mod(A.ic,A.img,A.n,`${p.name} нашёл ${what}. Это не для его оружия, поэтому отряд делится: ${what} уходят ${who} ${q.name}. У неё/него теперь ${q.ammo}.`.replace('У неё/него',id==='archer'?'У неё':'У него'));}
+  render();}
 async function resolve(ev,p){
   const good=(icon,title,text)=>{addLog(text);sfx(FIND_SFX[ev]);return modal({icon,tone:'good',img:ev==='key'?'img/key.jpg':`img/item-${ev}.jpg`,title,sub:'Находка',text,buttons:[{label:'Забрать',cls:'primary'}]});};
   const luckB=()=>p.luck>0?3:0,cuB=curseB(p);
@@ -244,7 +258,9 @@ async function resolve(ev,p){
     case'whelp':await whelpMeet(p,luckB(),cuB);break;
     case'merchP':await merchant(p,'P');break;
     case'merchW':await merchant(p,'W');break;
-    case'cache':{const g=between([40,90]);p.gold+=g;
+    case'ammo':await ammoFind(p);break;   // t195
+    case'cache':{if(coopOn()&&ammoParty()&&RNG()<AMMO_CACHE){await ammoFind(p,true);break;}   /* t195: в схроне — иногда стрелы/болты вместо золота */
+      const g=between([40,90]);p.gold+=g;
       await good('$','Чей-то схрон',[`Под расшатанной плитой — россыпь монет. Кто-то прятал их здесь и не вернулся: +${g} золотых.`,`За камнем у стены блестит чей-то тайник: +${g} золотых. Хозяину они уже не понадобятся.`,`Монеты рассыпаны по полу, будто кто-то бросил кошель и бежал. Чей-то схрон: +${g} золотых.`][rnd(3)]);break;}
     case'ghost':p.ghostP=(p.ghostP||0)+1;await good('≋','Зелье призрачного шага','Редкая находка! Мутное янтарное зелье: выпей его перед броском кубика — и весь этот ход ты проходишь сквозь стены, в любую соседнюю клетку.');break;
     case'mantle':if(!p.mantle){p.mantle=true;await good('♨','Огнестойкая мантия','Редчайшая находка! Мантия, расшитая огненными рунами. Если поиск в логове разбудит дракона, мантия выдержит его пламя: ты останешься жив с 1 ♥, но потеряешь половину золота. Мантия сгорит.');}
@@ -418,6 +434,19 @@ async function ratDice(p){
    Попадание: урон как в ближнем бою; промах — ответного удара нет. Выстрел тратит атаку хода. Ближний бой этих героев в «Спуске» −2. */
 const RANGED={archer:{w:'лук',range:5,b:0,icon:'➶',img:'img/shot-bow.jpg',verb:'натягивает тетиву'},ranger:{w:'арбалет',range:4,b:1,icon:'➹',img:'img/shot-xbow.jpg',verb:'вскидывает арбалет'}};
 const MELEE_PEN=2;
+/* t195 (ПРЕДЛОЖЕНИЕ): боеприпасы. Лучница — 15 стрел, Следопыт — 10 болтов; каждый дальний выстрел (и «Прицельный») тратит 1 шт.;
+   в лавке Боровика 5 шт. за 10 золотых (не больше max у стрелка); находка «стрелы/болты» — 1–15 шт. Чародейку (огненный шар) это не касается. */
+const AMMO={archer:{start:15,max:30,one:'стрела',gen:'стрел',no:'нет стрел',n:'Стрелы',ic:'➶',img:'img/shot-bow.jpg'},
+  ranger:{start:10,max:20,one:'болт',gen:'болтов',no:'нет болтов',n:'Болты',ic:'➹',img:'img/shot-xbow.jpg'}};
+const AMMO_PACK=5,AMMO_PRICE=10,AMMO_FIND=[1,15];
+const ammoCl=p=>{if(!coopOn()||!p)return null;const c=clsOf(p);return c&&AMMO[c.id]||null;};
+const ammoOf=p=>{const A=ammoCl(p);if(!A)return null;if(p.ammo==null)p.ammo=A.start;return p.ammo;};   // null — у героя нет боеприпасов (не стрелок)
+const ammoText=(p,n)=>{const A=ammoCl(p);return A?`${n} ${plural(n,A.one,A.gen==='стрел'?'стрелы':'болта',A.gen)}`:`${n}`;};
+const ammoShooters=id=>coopOn()&&S?S.players.filter(q=>alive(q)&&clsOf(q)&&clsOf(q).id===id):[];
+const ammoParty=()=>ammoShooters('archer').length>0||ammoShooters('ranger').length>0;
+// кому достанутся боеприпасы типа id (archer — стрелы, ranger — болты): сам герой, если он такой стрелок, иначе стрелок отряда с наименьшим запасом
+function ammoTarget(p,id){const c=p&&clsOf(p);if(c&&c.id===id&&alive(p)){ammoOf(p);return p;}const l=ammoShooters(id);if(!l.length)return null;l.forEach(q=>ammoOf(q));return l.slice().sort((a,b)=>a.ammo-b.ammo)[0];}
+function ammoGive(p,id,n){const q=ammoTarget(p,id);if(!q)return null;ammoOf(q);q.ammo+=n;return q;}
 const rangedOf=p=>{if(!coopOn())return null;const c=clsOf(p);return c&&RANGED[c.id]||null;};
 // стоит ли на клетке то, что останавливает стрелу (кроме самого стрелка)
 function shotBlock(p,r,c){const x=cell(r,c);if(!x||!x.rev||x.block)return true;
@@ -444,18 +473,20 @@ function shootTargets(p){const R=rangedOf(p);if(!R||!p||!alive(p)||p.r==null||p.
     const d=cheb(p.r,p.c,r,c);if(d<2)continue;const x=cell(r,c);if(!isFoe(x))continue;
     if(shotLine(p,p.r,p.c,r,c))out.push({r,c,d,boss:x.ev==='boss',m:x.ev==='boss'?bossOf(x):MONSTERS[x.mon]});}
   return out;}
-const canShoot=p=>!!(rangedOf(p)&&p&&p.ap&&p.ap.atk>0&&shootTargets(p).length);
+const canShoot=p=>!!(rangedOf(p)&&p&&p.ap&&p.ap.atk>0&&ammoOf(p)>0&&shootTargets(p).length);   // t195: и боеприпасы
 function whyShoot(p){const R=rangedOf(p);if(!R)return 'только у лучницы и следопыта в «Спуске»';
   if(!S||S.over||!alive(p)||!isLocal(p)||P()!==p||lockedTurn())return 'не твой ход';
   if(busy||rolling)return 'подожди';if(S.phase!=='move'||!p.ap)return 'сначала брось d4';
   if(!(p.ap.atk>0))return 'атака в этом ходу уже потрачена';
+  if(ammoOf(p)<=0)return ammoCl(p).no;   // t195
   if(!shootTargets(p).length)return `нет цели в пределах ${R.range} клеток — стены, монстры и герои закрывают линию выстрела`;
   return '';}
 // выстрел (действие партии a:'shoot' — в сети у всех одинаково)
 async function shootAct(d){
   const p=P();if(!coopOn()||S.phase!=='move'||busy||!p||!p.ap||!(p.ap.atk>0))return;
   const t=shootTargets(p).find(x=>x.r===d.r&&x.c===d.c);if(!t)return;
-  busy=true;aimOff();p.ap.atk--;
+  if(!(ammoOf(p)>0))return;
+  busy=true;aimOff();p.ap.atk--;p.ammo--;   /* t195: выстрел тратит 1 стрелу/болт */
   try{await rangedShot(p,t);}catch(e){console.error(e);}
   descAfter(p);}
 async function rangedShot(p,t,R0){

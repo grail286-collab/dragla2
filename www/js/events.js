@@ -142,7 +142,10 @@ function shopItems(p,kind,scr){
     {k:'pick',n:'Кирка ⚒',d:'пробьёт стену из тупика',price:35,ok:()=>!p.pick,buy:()=>{p.pick=true;}},
     {k:'amulet',n:'Амулет удачи ☘',d:'+3 к трём проверкам',price:40,ok:()=>!(p.luck>0),buy:()=>{p.luck=3;}},
     {k:'mantle',n:'Огнестойкая мантия ♨',d:'спасёт от пламени дракона в логове',price:300,ok:()=>!p.mantle,buy:()=>{p.mantle=true;}},
-    {k:'rope',n:'Верёвка «почти новая» ➰',d:'гнилая: рвётся в 70% случаев',price:25,ok:()=>!p.rope,buy:()=>{p.rope=true;p.ropeWorn=true;}}].filter(it=>!coopOn()||!['rope','mantle','pick'].includes(it.k));
+    {k:'rope',n:'Верёвка «почти новая» ➰',d:'гнилая: рвётся в 70% случаев',price:25,ok:()=>!p.rope,buy:()=>{p.rope=true;p.ropeWorn=true;}},
+    // t195 (ПРЕДЛОЖЕНИЕ): 5 стрел / 5 болтов за 10 золотых; покупает любой герой, боеприпасы получает стрелок отряда (с наименьшим запасом); товара нет, если нужного стрелка в отряде нет или его колчан полон
+    ...['archer','ranger'].map(id=>({k:'ammo_'+id,n:`${AMMO[id].n} ×${AMMO_PACK} ${AMMO[id].ic}`,d:`+${AMMO_PACK} ${AMMO[id].gen} ${id==='archer'?'Лучнице':'Следопыту'}${ammoTarget(p,id)&&ammoTarget(p,id)!==p?' ('+ammoTarget(p,id).name+')':''}`,price:AMMO_PRICE,
+      ok:()=>{if(!coopOn())return false;const q=ammoTarget(p,id);return !!q&&ammoOf(q)<AMMO[id].max;},buy:()=>{const q=ammoGive(p,id,AMMO_PACK);if(q&&q!==p)addLog(`${q.name} получает: ${AMMO[id].n.toLowerCase()} ×${AMMO_PACK}.`);}}))].filter(it=>!coopOn()||!['rope','mantle','pick'].includes(it.k)).filter(it=>coopOn()||!/^ammo_/.test(it.k));
 }
 async function merchant(p,kind){
   const M=SHOP[kind];sfx('shroom');
@@ -158,6 +161,8 @@ async function merchant(p,kind){
       buttons:[...can.map(it=>({label:`${it.n.replace(/ [^ ]+$/,'')} — ${it.price}`,value:it.k})),{label:spent?'Спасибо, хватит':'Уйти',cls:'primary',value:'leave'}],
       cpuPick:()=>{const has=k=>can.some(it=>it.k===k);
         if(kind==='P'&&has('potion')&&p.potions<1&&p.gold>=90)return'potion';
+        if(kind==='W'&&has('ammo_archer')&&p.gold>=30&&(ammoTarget(p,'archer').ammo||0)<=5)return'ammo_archer';   // t195
+        if(kind==='W'&&has('ammo_ranger')&&p.gold>=30&&(ammoTarget(p,'ranger').ammo||0)<=4)return'ammo_ranger';
         if(kind==='W'&&has('sword')&&p.gold>=140)return'sword';
         if(kind==='W'&&has('shield')&&p.gold>=200)return'shield';
         if(kind==='W'&&has('mantle')&&p.gold>=520)return'mantle';

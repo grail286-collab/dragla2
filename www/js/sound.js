@@ -8,7 +8,7 @@ const SFX={shot:'sfx/wind_fast.mp3',shroom:'sfx/mushroom.mp3',shield:'sfx/armor_
   monster:'sfx/find_the_monster.mp3',trap:'sfx/find_the_trap.mp3',kill:'sfx/kill_the_monster.mp3',step:'sfx/step_of_hero.mp3',
   map:'sfx/map.mp3',hunt:'sfx/hunter_begin_hunt.mp3',btn:'sfx/button.mp3',dice:'sfx/dice_down.mp3',fireOut:'sfx/fire_out.mp3',lair:'sfx/meet_the_dragonlair.mp3',allLose:'sfx/then_all_lose.mp3',eaten:'sfx/eat_by_the_dragon.mp3'};
 // звук, который играет при появлении окна находки
-const FIND_SFX={cache:'coins',ghost:'potion',mantle:'shield',cloak:'teleport',shield:'shield',pick:'sword',silver:'sword',key:'key',scroll:'findScroll',stone:'stone',map:'map',gold:'coins',chest:'chest',potion:'potion',haste:'speed',amulet:'amulet',sword:'sword',bomb:'sleep'};
+const FIND_SFX={ammo:'sword',cache:'coins',ghost:'potion',mantle:'shield',cloak:'teleport',shield:'shield',pick:'sword',silver:'sword',key:'key',scroll:'findScroll',stone:'stone',map:'map',gold:'coins',chest:'chest',potion:'potion',haste:'speed',amulet:'amulet',sword:'sword',bomb:'sleep'};
 // громкость 0–100; 0 = выключено (старые настройки «вкл/выкл» переносятся)
 function loadVol(k,old){try{const v=localStorage.getItem(k);if(v!=null&&!isNaN(+v))return Math.max(0,Math.min(100,+v));if(localStorage.getItem(old)==='off')return 0;}catch(e){}return 80;}
 let sfxVol=loadVol('dragon-sfx-vol','dragon-sound'),soundOn=sfxVol>0;
