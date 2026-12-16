@@ -185,13 +185,13 @@ const bonusT=(...a)=>a.filter(Boolean).join(', ');
 
 /* ===== t203: Алхимик — три зелья, лужи масла и кислоты, болезни монстров =====
    Лечение: союзник или пленник до 3 клеток — +1 ♥ и снимает ВСЕ недуги (яд, ожог, болезнь шамана, отравление ведьмы, кислота, масло, проклятие, рана, заговор, трупный яд).
-   Масло: бросок на клетку до 6 клеток — лужа 3×3 (только проходимые клетки того же зала). Наступил — пропуск хода (и монстр, и герой).
+   Масло: бросок на клетку до 6 клеток — лужа 2×2 (только проходимые клетки того же зала). Наступил — пропуск хода (и монстр, и герой).
      Огненный шар Чародейки по клетке лужи поджигает всю лужу: кто стоит в огне (герой или монстр) — −1 ♥ в конце раунда. Горящая лужа — 3 раунда, обычная — 5.
-   Кислота: лужа 3×3 до 6 клеток. Монстр наступил — −1 ♥, клетка очищается, −2 к его проверке атаки за каждую такую клетку (накапливается; ПРЕДЛОЖЕНИЕ: 3 раунда).
+   Кислота: лужа 2×2 до 6 клеток. Монстр наступил — −1 ♥, клетка очищается, −2 к его проверке атаки за каждую такую клетку (накапливается; ПРЕДЛОЖЕНИЕ: 3 раунда).
      Герой наступил — −1 ♥ и −2 ко всем проверкам (ПРЕДЛОЖЕНИЕ: 3 хода, снимается лечением; клетка не очищается). ПРЕДЛОЖЕНИЕ: кислотная лужа высыхает за 5 раундов. */
 const POT={heal:{n:'Лечение',ic:'✚',d:'союзник или пленник до 3 клеток: +1 ♥ и снимает все недуги'},
-  oil:{n:'Бутыль с маслом',ic:'🛢',d:'лужа 3×3 до 6 клеток: наступивший пропускает ход; огненный шар её поджигает'},
-  acid:{n:'Бутыль с кислотой',ic:'🧪',d:'лужа 3×3 до 6 клеток: монстр −1 ♥ и −2 к атаке, герой −1 ♥ и −2 ко всем проверкам'}};
+  oil:{n:'Бутыль с маслом',ic:'🛢',d:'лужа 2×2 до 6 клеток: наступивший пропускает ход; огненный шар её поджигает'},
+  acid:{n:'Бутыль с кислотой',ic:'🧪',d:'лужа 2×2 до 6 клеток: монстр −1 ♥ и −2 к атаке, герой −1 ♥ и −2 ко всем проверкам'}};
 const PUD_R=6,PUD_OIL_T=5,PUD_FIRE_T=3,PUD_ACID_T=5,ACID_MON_T=3,ACID_HERO_T=3,ACID_B=-2,SICK_T=6,SICK_B=-3;
 function potTargets(p,pot){const R=SPELL.alch;
   if(pot==='heal'){const out=S.players.map((q,i)=>({q,i})).filter(({q})=>alive(q)&&q.mode==='out'&&q.r!=null&&cheb(p.r,p.c,q.r,q.c)<=R.range&&shotLine(p,p.r,p.c,q.r,q.c,true))
@@ -204,14 +204,21 @@ function potTargets(p,pot){const R=SPELL.alch;
 // лужи — в состоянии партии (S.pud): {k:'oil'|'acid', cells:[[r,c]…], t: раундов до высыхания, fire: раундов горения, by: кто бросил}
 function pudAt(r,c){for(const u of (S.pud||[]))if(u.cells.some(q=>q[0]===r&&q[1]===c))return u;return null;}
 const pudOilAt=(r,c)=>{const u=pudAt(r,c);return u&&u.k==='oil'&&!u.fire?u:null;};
-function pudCells(r,c){const out=[],rm=roomAt(r,c);for(let a=r-1;a<=r+1;a++)for(let b=c-1;b<=c+1;b++){if(!inB(a,b))continue;const x=cell(a,b);if(!x.rev||x.block||x.col||roomAt(a,b)!==rm)continue;out.push([a,b]);}return out;}
+// t207 (t208u/t209u): лужа 2×2 вместо 3×3. Выбранная клетка + 3 клетки, дополняющие квадрат В СТОРОНУ ОТ бросающего (from=[r,c]) — решение Дмитрия.
+// Если бросающий на одной линии с целью (та же строка/столбец) — сторона по второй оси: +1, а у края поля или зала — −1 (детерминированно).
+function pudCells(r,c,from){const out=[],rm=roomAt(r,c);const fr=from?from[0]:r,fc=from?from[1]:c;
+  const fits=(a,b)=>inB(a,b)&&roomAt(a,b)===rm;
+  let dr=-Math.sign(fr-r),dc=-Math.sign(fc-c);   // от бросающего
+  if(!dr)dr=fits(r+1,c)?1:-1;if(!dc)dc=fits(r,c+1)?1:-1;
+  if(!fits(r+dr,c))dr=-dr;if(!fits(r,c+dc))dc=-dc;
+  for(const [a,b] of [[r,c],[r+dr,c],[r,c+dc],[r+dr,c+dc]]){if(!inB(a,b))continue;const x=cell(a,b);if(!x.rev||x.block||x.col||roomAt(a,b)!==rm)continue;out.push([a,b]);}return out;}
 function pudAdd(k,cells,by){const L=(S.pud||[]).map(u=>({...u,cells:u.cells.filter(q=>!cells.some(z=>z[0]===q[0]&&z[1]===q[1]))})).filter(u=>u.cells.length);
   L.push({k,cells,t:k==='oil'?PUD_OIL_T:PUD_ACID_T,fire:0,by});S.pud=L;boardDirty=true;boardFull=true;}
 function pudIgnite(r,c,p){const u=pudOilAt(r,c);if(!u)return false;u.fire=PUD_FIRE_T;u.by=S.players.indexOf(p);sfx('fire');boardDirty=true;boardFull=true;render();
   addLog(`Масляная лужа вспыхивает! Горит ${PUD_FIRE_T} раунда: кто в огне — −1 ♥ в конце раунда.`);toast('🔥 Масляная лужа горит!',2200);return true;}
 async function igniteCast(p,t,R){faceHero(p,t.r,t.c);if(window.shotFx)try{shotFx(p.r,p.c,t.r,t.c,true,'fire');}catch(e){}await wait(400);pudIgnite(t.r,t.c,p);
   addLog(`${p.name}: «${R.n}» — в масляную лужу.`);await modal({icon:'🔥',tone:'fire',title:`${R.n}: масляная лужа`,sub:`Чародейка · ${p.name}`,text:`Огненный шар падает в масло — лужа вспыхивает целиком и горит ${PUD_FIRE_T} раунда. Кто стоит в огне — герой или монстр — теряет 1 ♥ в конце каждого раунда.\n\nПерезарядка: ${R.cd} хода.`});}
-async function throwCast(p,t,pot,R){faceHero(p,t.r,t.c);const cells=pudCells(t.r,t.c);if(!cells.length)return;
+async function throwCast(p,t,pot,R){faceHero(p,t.r,t.c);const cells=pudCells(t.r,t.c,[p.r,p.c]);if(!cells.length)return;
   if(window.shotFx)try{shotFx(p.r,p.c,t.r,t.c,true,pot);}catch(e){}await wait(450);
   pudAdd(pot,cells,S.players.indexOf(p));sfx('potion');render();
   const P0=POT[pot];addLog(`${p.name}: «${P0.n}» — ${pot==='oil'?'масляная':'кислотная'} лужа (${cells.length} кл.).`);
@@ -281,7 +288,7 @@ function potMenu(p){let el=$('potMenu');if(!el){el=document.createElement('div')
 function aimPot(pot){const p=P(),SP=spellOf(p);if(!SP||!SP.menu)return;const w=whySpell(p);if(w){toast(`${SP.n}: ${w}.`,2600);return;}
   const all=spellTargets(p,pot);if(pot==='heal'&&!all.length){toast(`${POT.heal.n}: нет союзника или пленника в пределах ${SP.range} клеток.`,2600);return;}
   AIM={turn:S.turnNo,list:pot==='heal'?all:all.filter(t=>t.foe),k:'flask',pot,cells:pot!=='heal'};aimFrame(true);aimPaint();
-  toast(pot==='heal'?`${POT.heal.n}: нажми на прицел над героем или пленником (до ${SP.range} клеток).`:`${POT[pot].n}: нажми на любую открытую клетку в пределах ${PUD_R} клеток — лужа 3×3.`,2800);render();}
+  toast(pot==='heal'?`${POT.heal.n}: нажми на прицел над героем или пленником (до ${SP.range} клеток).`:`${POT[pot].n}: нажми на любую открытую клетку в пределах ${PUD_R} клеток — лужа 2×2.`,2800);render();}
 
 /* t203: Следопыт — «Скрытое перемещение» (вместо «Чутья следопыта»). ПРЕДЛОЖЕНИЕ: до 4 клеток (по Чебышёву), как телепорт — стены и фигуры не мешают;
    только открытые свободные клетки: без монстра, героя, глыбы, колонны, объекта сценария, вещи/ловушки, лестницы. Действие, перезарядка 3. Свободных ударов нет.

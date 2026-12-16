@@ -40,7 +40,7 @@ function cpuSneak(p,ts){const foes=[];for(let r=p.r-5;r<=p.r+5;r++)for(let c=p.c
 function cpuThrow(p){const heroes=S.players.filter(q=>alive(q)&&q.mode==='out'&&q.r!=null);let best=null;
   for(let r=p.r-PUD_R-1;r<=p.r+PUD_R+1;r++)for(let c=p.c-PUD_R-1;c<=p.c+PUD_R+1;c++){if(!inB(r,c))continue;const x=cell(r,c);if(!x.rev||x.ev!=='monster'||!x.awake||x.frz>0||x.oilSk)continue;
     if(heroes.some(h=>cheb(h.r,h.c,r,c)<2))continue;const hp=heroPath(r,c,40,true)||heroPath(r,c,40,false);if(!hp||hp.dist<2)continue;const [sr,sc]=hp.step;
-    if(cheb(p.r,p.c,sr,sc)>PUD_R||!cell(sr,sc).rev)continue;const cs=pudCells(sr,sc);if(cs.some(([a,b])=>heroes.some(h=>h.r===a&&h.c===b)||pudAt(a,b)))continue;
+    if(cheb(p.r,p.c,sr,sc)>PUD_R||!cell(sr,sc).rev)continue;const cs=pudCells(sr,sc,[p.r,p.c]);if(cs.some(([a,b])=>heroes.some(h=>h.r===a&&h.c===b)||pudAt(a,b)))continue;
     let n=0;for(const [a,b] of cs){const y=cell(a,b);if(y.ev==='monster')n++;}for(let a=sr-2;a<=sr+2;a++)for(let b=sc-2;b<=sc+2;b++)if(inB(a,b)&&cell(a,b).ev==='monster'&&cell(a,b).awake)n++;
     const sc0=n*10-hp.dist;if(!best||sc0>best.s)best={s:sc0,r:sr,c:sc,n};}
   if(!best)return null;const mage=S.players.some(q=>alive(q)&&q.cls==='mage'&&q.mode==='out');

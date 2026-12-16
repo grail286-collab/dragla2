@@ -77,6 +77,7 @@ function genRoom(R,Cc,from,start){
   else if(w<.85&&spots.length){const [r,c]=take();cell(r,c).ev=pickW(ammoParty()?DITEMS:DITEMS.filter(x=>x[0]!=='ammo'));}
   if(spots.length&&RNG()<.16+deep*.03){const [r,c]=take();cell(r,c).ev='trap';}   // скрытая ловушка на клетке: проверка — только у наступившего
   if(S.hall&&!S.hall.done&&inHall(R,Cc))hallForm();   // t191: первый зал большого зала алтаря открылся — открываются все четыре
+  if(typeof prisTrapFix==='function')prisTrapFix();   // t207: ловушка не на единственном пути пленника
   return rm;
 }
 /* t186: обстановка залов «Спуска» — ПРЕДЛОЖЕНИЕ (числа ниже).
