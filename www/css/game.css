@@ -865,6 +865,10 @@ body:has(#modal:not([hidden])) .coach,body:has(#tutor:not([hidden])) .coach{disp
 :root button.rpskip.ic.dim{opacity:.6}   /* t181: было .45 — на тёмном поле почти не видно */
 :root button.rpskip.ic.cd{filter:grayscale(1) drop-shadow(0 4px 6px rgba(0,0,0,.65))}
 :root button.rpskip.ic.cd:hover{filter:grayscale(1) drop-shadow(0 4px 6px rgba(0,0,0,.65));transform:none}
+:root button.rpskip.ic[data-am]::before{content:attr(data-am);position:absolute;right:-3px;bottom:-4px;min-width:22px;height:22px;padding:0 4px;box-sizing:border-box;border-radius:11px;background:#1b1410;border:2px solid #e3b25a;color:#ffe9b8;font:900 14px/18px var(--body),sans-serif;text-align:center;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.7)}   /* t195: остаток стрел/болтов */
+:root button.rpskip.ic.amlow[data-am]::before{border-color:#ff9a3a;color:#ffb35a}
+:root button.rpskip.ic.am0[data-am]::before{background:#4a1410;border-color:#ff5a45;color:#ffd2c4}
+:root button.rpskip.ic.am0{opacity:.5;filter:grayscale(.7) drop-shadow(0 4px 6px rgba(0,0,0,.65))}
 :root button.rpskip.ic.cd::before{content:attr(data-cd);position:absolute;right:-1px;bottom:-3px;font:900 21px/1 var(--body),sans-serif;color:#ffd34a;-webkit-text-stroke:1px #2a1600;text-shadow:0 0 3px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;pointer-events:none}
 .pill .pfx.sh{color:#ffe28a;filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 4px rgba(255,220,120,.7))}
 .pill .pfx.mo{color:#ffb347;filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 4px rgba(255,170,60,.7))}
