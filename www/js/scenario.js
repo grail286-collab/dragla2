@@ -508,39 +508,8 @@ const prisEscorted=(r,c)=>S.players.some(q=>alive(q)&&q.r!=null&&cheb(q.r,q.c,r,
 const prisHome=()=>S.scn&&S.scn.home||[startRoomI()*RS+1,startRoomI()*RS+1];
 function prisPass(a,b,heroes){const t=cell(a,b);if(!t.rev||t.block||t.so||t.stairs||t.stairsHid)return false;if(t.ev&&(BAD[t.ev]||t.ev==='boss'))return false;
   if(heroes&&S.players.some(q=>(alive(q)||q.mode==='dead')&&q.r===a&&q.c===b))return false;return true;}
-// t207: ловушку на клетке (и известную, и скрытую) пленник обходит, если есть обход; если обхода нет — идёт по ней
-// (после t207 на единственном пути ловушек нет: prisTrapFix). Монстры перекрывают путь, как раньше.
-function prisPassT(a,b,heroes){const t=cell(a,b);if(t.ev==='trap'){if(!t.rev||t.block||t.so||t.stairs||t.stairsHid)return false;
-    return !(heroes&&S.players.some(q=>(alive(q)||q.mode==='dead')&&q.r===a&&q.c===b));}return prisPass(a,b,heroes);}
 function prisPath(r,c){const [hr,hc]=prisHome(),goal=(a,b)=>a===hr&&b===hc;
-  return scnBfs(r,c,goal,(a,b)=>prisPass(a,b,true))||scnBfs(r,c,goal,(a,b)=>prisPass(a,b,false))
-    ||scnBfs(r,c,goal,(a,b)=>prisPassT(a,b,true))||scnBfs(r,c,goal,(a,b)=>prisPassT(a,b,false));}
-/* t207: «не ставь ловушки на единственный путь узника». Клетка-ловушка (x.ev==='trap') — «узкое место», если без неё
-   от пленника (sc.at) до точки сопровождения (prisHome) не дойти. Проходимость — как у пленника, но без учёта монстров, вещей, ловушек и героев
-   (глыбы, клетки со скелетом, объекты сценария и лестницы — непроходимы). Узкое место: ловушка переносится на другую подходящую клетку
-   того же зала (не проход, не узкое место, пустая), иначе снимается. Порядок обхода — по залам и клеткам, без RNG(): у всех в сети одинаково.
-   Вызывается после генерации каждого зала и после переползания ловушек (модификатор «Подвижные ловушки», этаж 5+). */
-function prisWalk(a,b){const t=cell(a,b);return !!(t.rev&&!t.block&&!scnSolid(t)&&!t.stairs&&!t.stairsHid);}
-function prisReach(sr,sc0,hr,hc,br,bc){if(sr===br&&sc0===bc)return false;const seen=new Set([sr*N+sc0]),q=[[sr,sc0]];
-  for(let i=0;i<q.length;i++){const [a,b]=q[i];if(a===hr&&b===hc)return true;
-    for(const d of ['U','R','D','L']){if(!passOpen(a,b,d))continue;const r2=a+D[d][0],c2=b+D[d][1],k=r2*N+c2;if(seen.has(k))continue;
-      if(r2===br&&c2===bc)continue;if(!(r2===hr&&c2===hc)&&!prisWalk(r2,c2))continue;seen.add(k);q.push([r2,c2]);}}
-  return false;}
-function prisChoke(r,c){const sc=S.scn;if(!sc||!sc.at)return false;const [sr,s0]=sc.at,[hr,hc]=prisHome();if((r===sr&&c===s0)||(r===hr&&c===hc))return false;
-  if(!prisReach(sr,s0,hr,hc,-1,-1))return false;   // до точки не дойти и без этой клетки — не из-за неё
-  return !prisReach(sr,s0,hr,hc,r,c);}
-function prisTrapFix(){const sc=S.scn;if(!COOP()||!sc||sc.id!=='prisoner'||!sc.at||sc.done)return;
-  const rooms=Object.keys(S.rooms).sort();
-  for(const key of rooms){const [R,Cc]=key.split(',').map(Number);
-    for(const [r,c] of roomCells(R,Cc)){const x=cell(r,c);if(x.ev!=='trap'||!prisChoke(r,c))continue;
-      const gates=new Set([...S.rooms[key].exits].map(d=>roomGate(R,Cc,d).join(',')));
-      const to=roomCells(R,Cc).find(([a,b])=>{const y=cell(a,b);return (a!==r||b!==c)&&!gates.has(a+','+b)&&y.rev&&!y.block&&!y.ev&&!y.so&&!y.stairs&&!y.stairsHid&&!S.players.some(q=>q.r===a&&q.c===b)&&!prisChoke(a,b);});
-      const info={trap:x.trap??null,visited:x.visited};
-      Object.assign(x,{ev:null,trap:null,visited:false});
-      if(to){Object.assign(cell(to[0],to[1]),{ev:'trap',trap:info.trap,visited:info.visited});(sc.trapMoved=sc.trapMoved||[]).push([r,c,to[0],to[1]]);}
-      else (sc.trapDropped=sc.trapDropped||[]).push([r,c]);
-      boardDirty=true;}}}
-
+  return scnBfs(r,c,goal,(a,b)=>prisPass(a,b,true))||scnBfs(r,c,goal,(a,b)=>prisPass(a,b,false));}
 async function scnFollow(){const sc=S.scn;if(!sc||sc.done||!sc.at)return;
   if(sc.id==='prisoner')return prisFollow();
   const kind=sc.id==='escort'?'npc':null;if(!kind)return;
@@ -564,7 +533,7 @@ async function prisFollow(){const sc=S.scn,[r,c]=sc.at,x=cell(r,c),so=x.so;
   if(sc.pd0==null)sc.pd0=pth.dist;
   if(RNG()<PRIS_SKIP){so.lag=(so.lag||0)+1;addLog(`Пленник: «${PRIS_SAY}» — пропускает ход.`);sayAt(r,c,PRIS_SAY,2800);boardDirty=true;return;}   // t203
   so.blk=0;const [nr,nc]=pth.step;
-  if(!(nr===hr&&nc===hc)&&!prisPassT(nr,nc,true))return;   // следующая клетка занята героем — подождать; t207: на ловушку можно шагнуть, если обхода нет
+  if(!(nr===hr&&nc===hc)&&!prisPass(nr,nc,true))return;   // следующая клетка занята героем — подождать
   cell(nr,nc).so=so;x.so=null;so.from=[r,c];so.rest=PRIS_REST;sc.at=[nr,nc];sc.pdist=pth.dist-1;boardDirty=true;boardFull=true;
   lookCell(nr,nc,1500);render();await wait(260);
   if(nr===hr&&nc===hc)await prisArrive(cell(nr,nc));
@@ -596,7 +565,7 @@ async function scnElite(){const sc=S.scn;if(!sc||sc.id!=='hunt'||sc.done)return;
     S.monFix=x.mon;S.monCell=[r,c];S.modalOwner=p;try{await resolve('monster',p);}finally{S.monFix=null;S.monCell=null;S.modalOwner=null;}}}
 // t203: «Защита алтаря» — прочность алтаря вдвое меньше (было 8+k → ceil((8+k)/2)), 10 раундов (было 6), монстров на 30% больше,
 // число волн — по размеру отряда (ПРЕДЛОЖЕНИЕ по прогонам ИИ: 1/2/3/4 героя — ×0.3/×0.45/×0.6/×1; при 4 героях ровно +30%). Волна = накопитель: база 1.5 монстра за раунд (прежнее «1 и 2 по очереди») × 1.3 × множитель.
-const DEF_ROUNDS=10,DEF_MUL=1.3,DEF_BASE=1.5,DEF_SCALE=[0,.15,.45,.7,1];   // t207 (t210u): подобрано под ~40% побед ИИ на 1–4 героях
+const DEF_ROUNDS=10,DEF_MUL=1.3,DEF_BASE=1.5,DEF_SCALE=[0,.3,.45,.6,1];
 const DEF_HP=k=>Math.ceil((8+k)/2);
 const defParty=()=>Math.max(1,Math.min(4,S.players.length));
 const defPerRound=()=>DEF_BASE*DEF_MUL*DEF_SCALE[defParty()];
@@ -730,7 +699,7 @@ function scnTrapsMove(){for(const key of Object.keys(S.rooms)){const [R,Cc]=key.
     const nb=[];for(const d of ['U','R','D','L']){if(!passOpen(r,c,d))continue;const a=r+D[d][0],b=c+D[d][1];if(Math.floor(a/RS)===R&&Math.floor(b/RS)===Cc&&scnFreeCell(a,b))nb.push([a,b]);}
     if(!nb.length)continue;const [a,b]=nb[Math.floor(RNG()*nb.length)],t=cell(a,b);
     Object.assign(t,{ev:'trap',trap:x.trap??null,visited:false,moved:S.scn.t});Object.assign(x,{ev:null,trap:null});}}
-  boardDirty=true;prisTrapFix();}   // t207
+  boardDirty=true;}
 // множители фазы злодеяния: гнёзда, артефакт у отряда
 function scnSpawnAdj(){const sc=S.scn;let add=0,mul=1,cap=0;if(!COOP()||!sc)return {add,mul,cap};
   if(sc.id==='nests'&&!sc.done)mul=Math.max(0,3-sc.got)/3;

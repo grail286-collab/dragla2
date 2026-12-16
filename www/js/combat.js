@@ -33,7 +33,7 @@ function paintSkillBtns(p,k,mv,mine){const sb=$('rpShoot'),kb=$('rpSkill'),h=ski
     set(sb,!!R,R&&R.icon==='➹'?'xbow':'bow',on,w,0,on?'✕ Отменить выстрел':`${R?R.icon:''} Дальний бой${am!=null?' · '+am:''}`,on?'Отменить прицеливание':w?`Дальний бой: ${w}${am>0?` (${ammoText(h,am)})`:''}`:R?`Выстрелить: ${R.w}, до ${R.range} клеток · осталось ${ammoText(h,am)}`:'');
     if(R&&am!=null){if(sb.dataset.am!==String(am))sb.dataset.am=am;sb.classList.toggle('am0',am<=0);sb.classList.toggle('amlow',am>0&&am<=3);}else{delete sb.dataset.am;sb.classList.remove('am0','amlow');}}
   {const cd=SP?(h.spCd|0):0,w=SP?(why0||whySpell(h)):'',on=!!AIM&&!!AIM.k;
-    const info=!SP?'':SP.self?(SP.k==='sense'?`скрытые ловушки в ${SP.rad} клетках`:'на весь отряд'):SP.heroes?`герой до ${SP.range} клеток или сам`:SP.k==='charge'?`рывок до ${SP.range} клеток по прямой и удар +${SP.b}`:SP.k==='aim'?`+${SP.b} к Ловкости, попадание −2 ♥`:`${SP.min>1?SP.min+'–':'до '}${SP.range} клеток`;
+    const info=!SP?'':SP.k==='sneak'?`перенос на клетку до ${SP.range}`:SP.self?(SP.k==='sense'?`скрытые ловушки в ${SP.rad} клетках`:'на весь отряд'):SP.menu?'лечение / масло / кислота':SP.heroes?`герой до ${SP.range} клеток или сам`:SP.k==='charge'?`рывок до ${SP.range} клеток по прямой и удар +${SP.b}`:SP.k==='aim'?`+${SP.b} к Ловкости, попадание −2 ♥`:`${SP.min>1?SP.min+'–':'до '}${SP.range} клеток`;
     set(kb,!!SP,SP?ICON_OF[SP.k]||'fire':'fire',on,w,cd,on?'✕ Отменить':SP?`${SP.icon} ${SP.n}`:'',
       on?'Отменить прицеливание':!SP?'':cd>0?`${SP.n}: перезарядка — ещё ${cd} ${plural(cd,'ход','хода','ходов')}`:w?`${SP.n}: ${w}`:`${SP.n}: ${info} · перезарядка ${SP.cd}`);}}
 /* ---------- встреча героев на одной клетке: d20 против d20, победитель забирает 25% мешка ---------- */
@@ -317,8 +317,9 @@ async function resolve(ev,p){
           else t=shieldSave(p)?`${m.n} бьёт изо всех сил — щит принял удар и раскололся. Ты цел!`:`${m.n} ${m.how||'ранил героя'}: ${harm(p,m)}.`;
           addLog(`${m.n}: ${t}`);return t;}}});
       if(p.voidTp){const rad=p.voidTp;p.voidTp=0;if(!coop&&p.hp>0&&alive(p))await voidTeleport(p,m,rad);}
+      if(coop&&!S.monObj&&mx.hp>0)try{monHexContact(p,mx,mx.mon);}catch(e){}   // t203: шаман/ведьма — порча при первом контакте
       if(coop){
-        if(mx.hp<=0){Object.assign(mx,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,tag:null,elit:null,frz:null,brn:null,brnBy:null});}
+        if(mx.hp<=0){Object.assign(mx,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,tag:null,elit:null,frz:null,brn:null,brnBy:null});monFxClear(mx);}
         else{mx.awake=true;mx.visited=false;   // живой монстр продолжает ходить (раньше после поражения героя клетка оставалась «посещённой» и монстр замирал)
           if(mc[0]===p.r&&mc[1]===p.c&&(alive(p)||p.mode==='dead')){   // герой наступил на живого монстра — его отбрасывает назад, ход окончен
             const back=p.stack.pop();if(back){p.r=back[0];p.c=back[1];if(p.trail.length>1)p.trail.pop();}

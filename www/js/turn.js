@@ -8,17 +8,18 @@ async function nextTurn(){
   const notes=[],n=S.players.length;let found=-1;
   // герой, за которого по таймеру сыграл компьютер, со следующего хода снова в руках игрока
   S.players.forEach(q=>{if(q.afk){q.afk=false;if(!q.dropped)q.cpu=false;}});
-  {const pp=P();if(pp){pp.psnTurn=false;pp.morTurn=false;}}   // t171: ход с ядом закончился; t174: и с боевым духом
+  {const pp=P();if(pp){pp.psnTurn=false;pp.morTurn=false;pp.sickTurn=false;pp.acidTurn=false;if(pp.carry&&typeof prisCarryEnd==='function')prisCarryEnd(pp);}}   // t171: ход с ядом закончился; t174: и с боевым духом
   S.prev=S.cur;let soloSkip=0;
   for(let i=0;i<n*3;i++){
     S.cur=(S.cur+1)%n;
     const p=P();
     if(!alive(p))continue;
+    if(p.ritual&&typeof ritualCheck==='function')ritualCheck(p);   // t203: ритуал снятия проклятия — ранен → прерван
     if(p.stun>0&&S.players.filter(alive).length>1){
       if(S.awake&&heroRing(p)<=S.fire){p.burnSkip=true;found=S.cur;break;}   // в огне пламя достанет и оцепеневшего
-      p.stun--;if(!p.stun)p.hold=null;addLog(`${p.name} пропускает ход${p.hold?` (${HOLD[p.hold].n})`:''}.`);notes.push(`${p.name} пропускает ход — ещё не пришёл в себя.`);continue;}
+      p.stun--;if(!p.stun)p.hold=null;addLog(`${p.name} пропускает ход${p.ritual?' (ритуал снятия проклятия)':p.hold?` (${HOLD[p.hold].n})`:''}.`);if(!p.stun&&p.ritual&&typeof ritualDone==='function')ritualDone(p);notes.push(`${p.name} пропускает ход — ещё не пришёл в себя.`);continue;}
     if(p.stun>0&&COOP()&&S.prev>=0)soloSkip=p.stun;   // t171: «Спуск», герой один — пропуск = лишний раунд монстров (раньше пропуск просто отменялся)
-    if(p.stun>0){p.stun=0;p.hold=null;}
+    if(p.stun>0){p.stun=0;p.hold=null;if(p.ritual&&typeof ritualDone==='function')ritualDone(p);}
     found=S.cur;break;
   }
   if(found<0){if(!S.players.some(alive))return finish();S.cur=S.players.findIndex(alive);}
@@ -125,6 +126,8 @@ function startTurn(){
   if(p.ward>0)p.ward--;                   // камень судьбы: защита от негативных эффектов
   if(p.lock>0){p.lock--;if(!p.lock){if(p.hp<MAXHP)p.hp++;addLog(`${p.name}: срок сделки истёк — демон вернул сердце.`);}}
   p.woundTurn=(p.wound||0)>0;if(p.woundTurn)p.wound--;
+  p.sickTurn=(p.sick||0)>0;if(p.sickTurn)p.sick--;   // t203: болезнь шамана (−3), ходы героя
+  p.acidTurn=(p.acid||0)>0;if(p.acidTurn)p.acid--;   // t203: кислота (−2)
   p.psnTurn=(p.poison||0)>0;if(p.psnTurn){p.poison--;addLog(`${p.name} отравлен газом: d4 = 1, ${POISON_B} ко всем проверкам${p.poison?'':' (последний ход)'}.`);}   // t171
   if(p.spCd>0)p.spCd--;   // t171: перезарядка заклинания Чародейки / Ведуньи
   S.players.forEach(q=>{if(q.shBy===S.cur){q.shBy=null;if(q!==p)addLog(`${q.name}: щит Стража опущен.`);}});   // t174: щит держится до начала хода Стража
@@ -308,7 +311,8 @@ async function move(o){
     add(a,o.d);if(t.rev)add(t,OPP[o.d]);boardFull=true;
     if(!p.cpu)toast('Ты протиснулся сквозь завал — здесь теперь есть проход.',2600);
   }
-  stepTo(p,o);
+  const pr0=[p.r,p.c];stepTo(p,o);
+  if(p.carry&&COOP()&&typeof prisCarryStep==='function')await prisCarryStep(p,pr0);   // t203: Берсерк несёт пленника
   if(!onEdge(p.r,p.c))p.leaveNo=null;   // ушёл с края — следующее попадание на край снова спросит
   sfx('step');
   if(p.mode==='out'&&inRoom(p.r,p.c)){
@@ -342,6 +346,7 @@ async function move(o){
   else if(!x.visited&&alive(p)){x.visited=true;if(x.ev){await wait(180);await resolve(x.ev,p);}}
   if(coopOn()&&alive(p))descSpot(p);
   if(COOP()&&alive(p))scnStep(p);   // t169: артефакт с пола, проклятый зал, проверка цели
+  if(COOP()&&alive(p)&&S.pud&&S.pud.length&&typeof pudStepHero==='function')await pudStepHero(p);   // t203: масло (пропуск хода — descAfter завершит ход) / кислота
   if(COOP()&&alive(p)&&cell(p.r,p.c).so&&cell(p.r,p.c).so.k==='hole'&&scnOpen()){await scnHole(p);busy=false;nextTurn();return;}
   if(COOP()&&alive(p)&&cell(p.r,p.c).stairs&&cell(p.r,p.c).ev!=='boss'&&!scnOpen()&&isLocal(p)&&!p.cpu)toast('Лестница запечатана: сначала цель уровня.',2600);
   if(COOP()&&alive(p)&&cell(p.r,p.c).stairs&&cell(p.r,p.c).ev!=='boss'&&scnOpen()){await descend(p);busy=false;nextTurn();return;}
@@ -384,6 +389,6 @@ async function escapeHero(p,lead){
 }
 function buzz(ms){try{if(window.Android&&Android.vibrate)Android.vibrate(Array.isArray(ms)?ms.reduce((x,y,i)=>i%2?x:x+y,0):ms);else if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
 // штрафы к броскам d20: проклятие демона (−3) и рана после проигранной встречи (−3); итог броска не ниже 1
-const curseB=p=>p?(p.curseTurn?-3:0)+(p.woundTurn?-3:0)+(p.bless>0?1:0)+(p.poison>0||p.psnTurn?POISON_B:0)+(p.mor>0||p.morTurn?MORALE_B:0):0;   // t174: боевой дух +2   // t171: газ «Спуска» — −10
+const curseB=p=>p?(p.curseTurn?-3:0)+(p.woundTurn?-3:0)+(p.bless>0?1:0)+(p.poison>0||p.psnTurn?POISON_B:0)+(p.mor>0||p.morTurn?MORALE_B:0)+(p.sick>0||p.sickTurn?-3:0)+(p.acid>0||p.acidTurn?-2:0):0;   // t203: болезнь −3, кислота −2   // t174: боевой дух +2   // t171: газ «Спуска» — −10
 const warded=p=>!!(p&&p.ward>0);
-const penLabel=p=>[p&&(p.mor>0||p.morTurn)?`боевой дух +${MORALE_B}`:'',p&&(p.poison>0||p.psnTurn)?`яд ${POISON_B}`:'',p&&p.curseTurn?'проклятие демона':'',p&&p.woundTurn?'рана после встречи':'',p&&p.bless>0?'гармония духа':''].filter(Boolean).join(', ');
+const penLabel=p=>[p&&(p.mor>0||p.morTurn)?`боевой дух +${MORALE_B}`:'',p&&(p.poison>0||p.psnTurn)?`яд ${POISON_B}`:'',p&&p.curseTurn?'проклятие демона':'',p&&p.woundTurn?'рана после встречи':'',p&&p.bless>0?'гармония духа':'',p&&(p.sick>0||p.sickTurn)?'болезнь −3':'',p&&(p.acid>0||p.acidTurn)?'кислота −2':''].filter(Boolean).join(', ');

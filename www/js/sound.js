@@ -69,11 +69,12 @@ document.addEventListener('click',e=>{
 },true);
 
 /* ---------- музыка: вступление на экране выбора игроков, подземелье — фоном по кругу ---------- */
-const MUSIC={wake:{src:'sfx/dragon_not_wait.mp3',vol:0.4},intro:{src:'sfx/intro_music.mp3',vol:0.7},dungeon:{src:['sfx/dungeon_back_music1.mp3','sfx/dungeon_back_music2.mp3'],vol:0.35}};
+const MUSIC={wake:{src:'sfx/dragon_not_wait.mp3',vol:0.4},intro:{src:'sfx/intro_music.mp3',vol:0.7},dungeon:{src:['sfx/dungeon_back_music1.mp3','sfx/dungeon_back_music2.mp3'],vol:0.35},descent:{src:'sfx/descent_music.mp3',vol:0.35}};   // t205: «Спуск» — только свой трек, по кругу (vol как у dungeon — ПРЕДЛОЖЕНИЕ)
 let musicVol=loadVol('dragon-music-vol','dragon-music'),musicOn=musicVol>0;
 let musicTrack=null,musicWant=null;const musicEl={};
 function splashUp(){const sp=document.getElementById('splash');return !!(sp&&!window.SPLASH_DONE);}
 function playMusic(name){
+  if(name==='wake'&&typeof S!=='undefined'&&S&&S.rules==='descent')name='descent';   // t205: в «Спуске» другие фоновые треки не включаются
   musicWant=name;
   if(!musicOn)return;
   if(name==='intro'&&splashUp())return;   // интро-музыка — сразу после заставки студии, не под логотипом

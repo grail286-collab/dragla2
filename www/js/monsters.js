@@ -117,7 +117,7 @@ function faceMon(r,c,r2,c2){}
 function lookCell(r,c,ms){}        // 3D (three3d.js) переопределяет: камера к клетке на ms
 async function monstersAct(){
   await bossesAct();
-  const list=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.rev&&x.ev==='monster'&&!x.visited&&x.mon!==7&&x.tag!=='elite'&&!(x.frz>0))list.push([r,c]);}   // t171: скованный льдом стоит
+  const list=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.rev&&x.ev==='monster'&&!x.visited&&x.mon!==7&&x.tag!=='elite'&&!(x.frz>0)){if(x.oilSk>0){x.oilSk=null;addLog(`${MONSTERS[x.mon].n} выбирается из масла — пропускает ход.`);boardDirty=true;continue;}list.push([r,c]);}}   // t203: масло — пропуск хода   // t171: скованный льдом стоит
   for(let [r,c] of list){
     let x=cell(r,c);if(x.ev!=='monster'||x.visited)continue;
     const mi=x.mon,m=MONSTERS[mi],rm=roomAt(r,c);
@@ -131,7 +131,8 @@ async function monstersAct(){
         if(fp){if(fp.path.length){lookCell(r,c,2500);await wait(MON_LOOK);addLog(`${m.n} ${near?'отступает':'выходит на позицию'} для выстрела.`);toast(`${m.n} ${near?'отступает':'выходит на позицию'}!`,1600);}
           for(const [nr,nc] of fp.path){const t=cell(nr,nc);
             Object.assign(t,{ev:'monster',mon:mi,awake:true,visited:false,hp:x.hp,hpMax:x.hpMax,from:[r,c],trap:null,tag:x.tag||null,elit:x.elit||null,frz:null,brn:x.brn||null,brnBy:x.brnBy??null});Object.assign(x,{ev:null,mon:null,awake:false,hp:null,hpMax:null,tag:null,elit:null,frz:null,brn:null,brnBy:null});
-            r=nr;c=nc;x=t;boardDirty=true;render();lookCell(r,c,2500);await wait(MON_STEP);}
+            monFxMove(x,t);r=nr;c=nc;x=t;boardDirty=true;render();lookCell(r,c,2500);await wait(MON_STEP);if(pudStepMon(r,c))break;}   // t203
+          if(x.ev!=='monster'||x.oilSk)break;
           tg=monShotTarget(r,c,m);if(tg)await monShoot(r,c,m,tg);break;}}
       let pth=null;if(x.tag==='wave'){const nb=heroPath(r,c,1);pth=nb&&nb.dist===1?nb:(heroPath(r,c,40,true,true)||heroPath(r,c,40,false,true));}   // t169: волна идёт к алтарю
       pth=pth||heroPath(r,c,40,true)||heroPath(r,c,40,false);if(!pth)break;
@@ -146,8 +147,10 @@ async function monstersAct(){
       const under=t.ev?{ev:t.ev,visited:t.visited,trap:t.trap}:null;   // обхода нет, на пути вещь/ловушка/торговец — монстр отпихивает её на свою клетку
       if(st===0){lookCell(r,c,2500);await wait(MON_LOOK);}   // камера к монстру, потом он идёт шаг за шагом (ожидание — только показ, на ход партии не влияет)
       Object.assign(t,{ev:'monster',mon:mi,awake:true,visited:false,hp:x.hp,hpMax:x.hpMax,from:[r,c],trap:null,tag:x.tag||null,elit:x.elit||null,frz:null,brn:x.brn||null,brnBy:x.brnBy??null});Object.assign(x,{ev:null,mon:null,awake:false,hp:null,hpMax:null,tag:null,elit:null,frz:null,brn:null,brnBy:null});
+      monFxMove(x,t);   // t203: кислота/масло/порча идут вместе с монстром
       if(under){Object.assign(x,under,{from:null});boardFull=true;}
       r=nr;c=nc;x=t;boardDirty=true;render();lookCell(r,c,2500);await wait(MON_STEP);
+      if(pudStepMon(r,c))break;   // t203: масло — стоп, кислота — −1 ♥
     }
     if(S.scnFail)break;
   }

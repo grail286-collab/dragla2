@@ -234,7 +234,7 @@ function byeScreen(){
 }
 function resumeSave(){
   const st=loadSave();if(!st){newGame();return;}
-  playMusic(st.awake?'wake':'dungeon');busy=false;setMapSize(st.N||st.cells.length);S=st;zoom=coopOn()?3:2;size();S.over=false;buildPills();addLog('Партия продолжена.');
+  playMusic(st.rules==='descent'?'descent':st.awake?'wake':'dungeon');busy=false;setMapSize(st.N||st.cells.length);S=st;zoom=coopOn()?3:2;size();S.over=false;buildPills();addLog('Партия продолжена.');
   if(alive(P()))startTurn();else nextTurn();
 }
 async function newGame(){
@@ -782,7 +782,7 @@ function startGame(names,map,opt={}){
   modalSeq=0;MODAL=null;   // номера окон считаются заново в каждой партии — у всех телефонов одинаково
   if(opt.seed)seedRNG(opt.seed);else RNG=Math.random;
   setMapSize(opt.rules==='descent'?DESC_N:(MAP_SIZES[map]||MAP_SIZES.small));
-  playMusic('dungeon');
+  playMusic(opt.rules==='descent'?'descent':'dungeon');   // t205: свой трек «Спуска»
   S={N,cells:Array.from({length:N},()=>Array.from({length:N},blank)),
     players:names.map(x=>{const q=mkP(x.name,x.name,SEATS[x.seat].color,SEATS[x.seat].home());q.cpu=!!x.cpu;q.portrait=x.portrait??x.seat;q.seat=x.seat;if(x.owner)q.net=x.owner;return q;}),
     cur:-1,phase:'move',log:[],msg:'',over:false,first:true,turnNo:0};
