@@ -956,18 +956,6 @@ function syncAimCells(){const A=typeof AIM!=='undefined'?AIM:null;const on=!!(A&
   if(aimCellsFor===A)return;aimCellsFor=A;let L=[];try{L=spellTargets(P(),A.pot);}catch(e){}const mat=aimCellMats[A.pot||A.k]||aimCellMats.sneak;
   while(aimCells.length<L.length){const m=new THREE.Mesh(aimCellGeo,mat);m.renderOrder=3;m.visible=false;SC.add(m);aimCells.push(m);}
   aimCells.forEach((m,i)=>{const q=L[i];m.visible=!!q;if(q){const [x,z]=cellXZ(q.r,q.c);m.material=mat;m.position.set(x,.072,z);}});}
-// t207 (t208u): предпросмотр лужи 2×2 под курсором мыши (на телефоне курсора нет — клетки лужи появятся после броска)
-const pudPrevMat={oil:new THREE.MeshBasicMaterial({color:0xffd070,transparent:true,opacity:.5,depthWrite:false,toneMapped:false}),acid:new THREE.MeshBasicMaterial({color:0xb8ff70,transparent:true,opacity:.5,depthWrite:false,toneMapped:false})};
-const pudPrev=[];let pudHov=null;
-for(let i=0;i<4;i++){const m=new THREE.Mesh(aimCellGeo,pudPrevMat.oil);m.visible=false;m.renderOrder=4;m.position.y=.078;SC.add(m);pudPrev.push(m);}
-function pudPrevSync(){const A=typeof AIM!=='undefined'?AIM:null;let L=[];
-  if(A&&A.cells&&A.pot&&A.pot!=='heal'&&pudHov&&S&&S.rules==='descent'){try{const p=P();if(spellTargets(p,A.pot).some(t=>t.r===pudHov[0]&&t.c===pudHov[1]))L=pudCells(pudHov[0],pudHov[1],[p.r,p.c]);}catch(e){}}
-  pudPrev.forEach((m,i)=>{const q=L[i];m.visible=!!q;if(q){const [x,z]=cellXZ(q[0],q[1]);m.material=pudPrevMat[A.pot]||pudPrevMat.oil;m.position.set(x,.078,z);}});}
-cv.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const A=typeof AIM!=='undefined'?AIM:null;if(!A||!A.cells||!A.pot){if(pudHov){pudHov=null;pudPrevSync();}return;}
-  const b=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},cam);
-  if(!ray.ray.intersectPlane(plane,hit))return;const c=Math.round(hit.x)+C,r=Math.round(hit.z)+C;pudHov=inB(r,c)?[r,c]:null;pudPrevSync();activeUntil=performance.now()+200;});
-cv.addEventListener('pointerleave',()=>{pudHov=null;pudPrevSync();});
-window.__pudPrev=()=>pudPrev.filter(m=>m.visible).length;
 // t203: «Скрытое перемещение» — дымка на старой и новой клетке, фишка переносится сразу (без скольжения)
 window.sneakFx=function(i,r0,c0,r1,c1){if(!S)return;const T=tokens.get(i);if(T)T.x=null;const t0=performance.now(),T_=650,ps=[];
   for(const [r,c] of [[r0,c0],[r1,c1]]){const [x,z]=cellXZ(r,c);const m=new THREE.Mesh(scnGeo('snkRing',()=>new THREE.RingGeometry(.15,.42,28)),new THREE.MeshBasicMaterial({color:0x9fd4ff,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
@@ -1456,7 +1444,7 @@ function frame(){
   if(!B||B.G!==S||B.N!==N||B.cells!==S.cells)build();
   // клетки: проверяем по кусочку поля за кадр, чтобы не тормозить
   if(now-lastCells>120||B.anim.length){lastCells=now;for(let r=0;r<N;r++)for(let c=0;c<N;c++){syncCell(r,c,now);if(!inRoom(r,c)&&!inChasm(r,c))syncDeco(r,c);}}
-  syncFire();syncArrows(now);syncPud(t,now);syncAimCells();pudPrevSync();   // t203: лужи, подсветка клеток прицела
+  syncFire();syncArrows(now);syncPud(t,now);syncAimCells();   // t203: лужи, подсветка клеток прицела
   // анимация раскрытия: скала опускается
   if(B.anim.length)shadowDirty=true;
   B.anim=B.anim.filter(a=>{const k=Math.min(1,(now-a.t0)/450);
