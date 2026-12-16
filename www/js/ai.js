@@ -14,13 +14,37 @@ function cpuSpell(p){const R=spellOf(p);if(!R||!canSpell(p))return null;const ts
     if(!c.length)return null;c.sort((a,b)=>(a.q.hp-b.q.hp)||(b.th-a.th));return {r:c[0].t.r,c:c[0].t.c,k:'shield'};}
   // t180: ИИ — прицельный по самому раненому; чутьё — если рядом есть скрытые ловушки; склянка — раненому/отравленному/горящему; натиск — по самому слабому
   if(R.k==='aim'){ts.sort((a,b)=>((cell(a.r,a.c).hp??99)-(cell(b.r,b.c).hp??99))||a.d-b.d);return {r:ts[0].r,c:ts[0].c,k:'aim'};}
+  if(R.k==='sneak')return cpuSneak(p,ts);   // t203
   if(R.k==='sense'){let n=0;for(let r=p.r-R.rad;r<=p.r+R.rad;r++)for(let c=p.c-R.rad;c<=p.c+R.rad;c++){if(!inB(r,c))continue;const x=cell(r,c);if(x.rev&&x.ev==='trap'&&!x.visited)n++;}return n?{r:p.r,c:p.c,k:'sense'}:null;}
-  if(R.k==='flask'){const c=ts.map(t=>({t,q:S.players[t.hi]})).filter(o=>o.q.hp<maxHP(o.q)||o.q.poison>0||o.q.burn>0);if(!c.length)return null;
-    c.sort((a,b)=>(a.q.hp-b.q.hp)||((b.q.poison>0)+(b.q.burn>0))-((a.q.poison>0)+(a.q.burn>0)));return {r:c[0].t.r,c:c[0].t.c,k:'flask'};}
+  if(R.k==='flask'){   // t203: лечение раненому/больному (и пленнику), иначе — бутыль под ноги идущему к отряду монстру
+    const ail=q=>(q.poison>0)+(q.burn>0)+(q.sick>0)+(q.acid>0)+(!!q.oil)+(q.curse>0)+(q.wound>0)+(q.jinx>0);
+    const c=ts.filter(t=>t.hero).map(t=>({t,q:S.players[t.hi]})).filter(o=>o.q.hp<maxHP(o.q)||ail(o.q));
+    if(c.length){c.sort((a,b)=>(a.q.hp-b.q.hp)||(ail(b.q)-ail(a.q)));return {r:c[0].t.r,c:c[0].t.c,k:'flask',pot:'heal'};}
+    const pr=ts.find(t=>t.pris),so=pr&&prisLive();if(so&&so.hp<so.hpMax)return {r:pr.r,c:pr.c,k:'flask',pot:'heal'};
+    return cpuThrow(p);}
   if(R.k==='charge'){if(p.hp<=1&&!ts.some(t=>(cell(t.r,t.c).hp??9)<=1))return null;ts.sort((a,b)=>((cell(a.r,a.c).hp??99)-(cell(b.r,b.c).hp??99))||a.d-b.d);return {r:ts[0].r,c:ts[0].c,k:'charge'};}
-  if(R.k==='fire'){const pen=t=>{const x=cell(t.r,t.c);return (x.brn?50:0)+(x.frz>0?30:0);};ts.sort((a,b)=>pen(a)-pen(b)||(cell(a.r,a.c).hp??99)-(cell(b.r,b.c).hp??99)||a.d-b.d);   /* t174: горящего и скованного — в последнюю очередь */return {r:ts[0].r,c:ts[0].c,k:'fire'};}
+  if(R.k==='fire'){const pen=t=>{const x=cell(t.r,t.c);if(t.pud)return 999;return (x.brn?50:0)+(x.frz>0?30:0)-(pudOilAt(t.r,t.c)?40:0);};ts.sort((a,b)=>pen(a)-pen(b)||(cell(a.r,a.c).hp??99)-(cell(b.r,b.c).hp??99)||a.d-b.d);   /* t174: горящего и скованного — в последнюю очередь */return {r:ts[0].r,c:ts[0].c,k:'fire'};}
   const near=t=>S.players.some(q=>alive(q)&&q.r!=null&&cheb(q.r,q.c,t.r,t.c)<=2),thr=ts.filter(t=>near(t)&&(t.boss||cell(t.r,t.c).awake));
   if(!thr.length)return null;thr.sort((a,b)=>(b.boss-a.boss)||((cell(b.r,b.c).hp??0)-(cell(a.r,a.c).hp??0)));return {r:thr[0].r,c:thr[0].c,k:'freeze'};}
+// t203 (ПРЕДЛОЖЕНИЕ): ИИ-Следопыт — «Скрытое перемещение», если на 1 ♥ рядом монстр (уйти подальше) или шагов ≤1 и перенос сокращает путь к цели уровня на ≥3 клетки
+function cpuSneak(p,ts){const foes=[];for(let r=p.r-5;r<=p.r+5;r++)for(let c=p.c-5;c<=p.c+5;c++)if(inB(r,c)&&isFoe(cell(r,c))&&cell(r,c).rev)foes.push([r,c]);
+  const near=(r,c)=>foes.reduce((m,f)=>Math.min(m,cheb(r,c,f[0],f[1])),99);
+  if(p.hp<=1&&near(p.r,p.c)<=1){const t=ts.slice().sort((a,b)=>near(b.r,b.c)-near(a.r,a.c))[0];return t&&near(t.r,t.c)>=3?{r:t.r,c:t.c,k:'sneak'}:null;}
+  if((p.moves||0)>1)return null;const g=typeof scnGoals==='function'?scnGoals(p):null;if(!g||!g.length)return null;
+  const isG=(a,b)=>g.some(q=>q[0]===a&&q[1]===b),pass=(a,b)=>{const x=cell(a,b);return x.rev&&!x.block;};
+  const d0=scnBfs(p.r,p.c,isG,pass);if(!d0)return null;let best=null;
+  for(const t of ts){if(near(t.r,t.c)<=1)continue;const d=isG(t.r,t.c)?{dist:0}:scnBfs(t.r,t.c,isG,pass);if(d&&(!best||d.dist<best.d))best={t,d:d.dist};}
+  return best&&d0.dist-best.d>=3?{r:best.t.r,c:best.t.c,k:'sneak'}:null;}
+// t203 (ПРЕДЛОЖЕНИЕ): ИИ-Алхимик бросает бутыль на клетку, куда сейчас шагнёт бодрствующий монстр (не ближе 2 клеток к героям),
+// так, чтобы лужа не задевала героев и не ложилась на старую. Масло — если жива Чародейка (поджечь) или монстров рядом ≥2; иначе кислота.
+function cpuThrow(p){const heroes=S.players.filter(q=>alive(q)&&q.mode==='out'&&q.r!=null);let best=null;
+  for(let r=p.r-PUD_R-1;r<=p.r+PUD_R+1;r++)for(let c=p.c-PUD_R-1;c<=p.c+PUD_R+1;c++){if(!inB(r,c))continue;const x=cell(r,c);if(!x.rev||x.ev!=='monster'||!x.awake||x.frz>0||x.oilSk)continue;
+    if(heroes.some(h=>cheb(h.r,h.c,r,c)<2))continue;const hp=heroPath(r,c,40,true)||heroPath(r,c,40,false);if(!hp||hp.dist<2)continue;const [sr,sc]=hp.step;
+    if(cheb(p.r,p.c,sr,sc)>PUD_R||!cell(sr,sc).rev)continue;const cs=pudCells(sr,sc,[p.r,p.c]);if(cs.some(([a,b])=>heroes.some(h=>h.r===a&&h.c===b)||pudAt(a,b)))continue;
+    let n=0;for(const [a,b] of cs){const y=cell(a,b);if(y.ev==='monster')n++;}for(let a=sr-2;a<=sr+2;a++)for(let b=sc-2;b<=sc+2;b++)if(inB(a,b)&&cell(a,b).ev==='monster'&&cell(a,b).awake)n++;
+    const sc0=n*10-hp.dist;if(!best||sc0>best.s)best={s:sc0,r:sr,c:sc,n};}
+  if(!best)return null;const mage=S.players.some(q=>alive(q)&&q.cls==='mage'&&q.mode==='out');
+  return {r:best.r,c:best.c,k:'flask',pot:mage||best.n>=3?'oil':'acid'};}
 function cpuChoose(me){
   const o=options(me);if(!o.length)return null;
   if(coopOn()&&S.scn){const c=cpuDescChoose(me,o);if(c!==undefined)return c;}   // t169: в «Спуске» ИИ идёт к цели уровня

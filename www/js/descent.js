@@ -77,6 +77,7 @@ function genRoom(R,Cc,from,start){
   else if(w<.85&&spots.length){const [r,c]=take();cell(r,c).ev=pickW(ammoParty()?DITEMS:DITEMS.filter(x=>x[0]!=='ammo'));}
   if(spots.length&&RNG()<.16+deep*.03){const [r,c]=take();cell(r,c).ev='trap';}   // скрытая ловушка на клетке: проверка — только у наступившего
   if(S.hall&&!S.hall.done&&inHall(R,Cc))hallForm();   // t191: первый зал большого зала алтаря открылся — открываются все четыре
+  if(typeof prisTrapFix==='function')prisTrapFix();   // t207: ловушка не на единственном пути пленника
   return rm;
 }
 /* t186: обстановка залов «Спуска» — ПРЕДЛОЖЕНИЕ (числа ниже).
@@ -137,7 +138,7 @@ function hallForm(){const h=S.hall;if(!h||h.done)return;h.done=true;
   mons.forEach(([r,c],i)=>{if(h.id==='defend'||i>=3){const x=cell(r,c);Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false});}});
   if(h.id==='defend')for(const [R,Cc] of rooms)S.rooms[rkey(R,Cc)].trap=null;
   if(S.scn&&h.id==='destroy')S.scn.put=S.scn.put.filter(it=>it.k!=='altar');
-  const k=scnK();const hp=h.id==='defend'?8+k:10+2*k,good=h.id==='defend';
+  const k=scnK();const hp=h.id==='defend'?DEF_HP(k):10+2*k,good=h.id==='defend';
   const main=cell(mr,mc);main.so={k:'altar',good:good?1:0,hp,hpMax:hp,big:1};if(!good)delete main.so.good;
   for(const a of [[mr,mc+1],[mr+1,mc],[mr+1,mc+1]])cell(a[0],a[1]).so={k:'altarpart',ref:[mr,mc]};
   S.scn.at=[mr,mc];boardDirty=true;
@@ -197,7 +198,7 @@ function roomTrapWho(rm){const inRoom=S.players.filter(q=>alive(q)&&roomAt(q.r,q
   return all;}
 // начало уровня: отряд в центральном зале
 function coopStart(){
-  S.rooms={};S.hall=null;S.stairs=null;S.exitOpen=false;S.bossUp=false;S.taskSeen=null;S.levF=null;   // t177; t180: колонна этажа «Рычаги»
+  S.rooms={};S.pud=[];S.hall=null;S.stairs=null;S.exitOpen=false;S.bossUp=false;S.taskSeen=null;S.levF=null;   // t177; t180: колонна этажа «Рычаги»
   const m=Math.floor(RNn()/2),b0=m*RS,c0=m*RS,spots=[[b0+2,c0+1],[b0+2,c0+2],[b0+1,c0+1],[b0+1,c0+2]];
   S.players.forEach((q,i)=>{if(q.mode==='dead'){q.mode='out';q.hp=1;}if(q.mode!=='out')return;
     q.home=spots[i%4];q.r=q.home[0];q.c=q.home[1];q.trail=[[q.r,q.c]];q.stun=0;newLeg(q);ammoOf(q);   /* t195: боеприпасы — один раз при старте партии (между этажами сохраняются) */});
