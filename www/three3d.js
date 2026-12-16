@@ -626,7 +626,7 @@ const MON3={2:['mon_goblin',.62],11:['mon_zombie',.72],12:['mon_witch',.72],'cul
 const frzFig=f=>f.tFrz||(f.tFrz=(()=>{const g=f.mesh.clone(true);g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.setHex(0xa8dcff);if(o.material.emissive){o.material.emissive.setHex(0x2f7fff);o.material.emissiveIntensity=.6;}}});return g;})());   // t171
 const brnFig=f=>f.tBrn||(f.tBrn=(()=>{const g=f.mesh.clone(true);g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.setHex(0xffa060);if(o.material.emissive){o.material.emissive.setHex(0xff4a00);o.material.emissiveIntensity=.65;}}});return g;})());   // t174: горит
 const tintFig=(f,col)=>f['t'+col]||(f['t'+col]=(()=>{const g=f.mesh.clone(true);g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.setHex(col);o.material.emissive.setHex(col);o.material.emissiveIntensity=.18;}});return g;})());
-const ITEM_EV=new Set(Object.keys(EV3).concat(['shield','scroll','ghost','mantle','gold','cache']).filter(k=>k!=='kobold'));
+const ITEM_EV=new Set(Object.keys(EV3).concat(['shield','scroll','ghost','mantle','gold','cache','ammo']).filter(k=>k!=='kobold'));
 const st0=k=>!!k.stash;
 const decoReset=()=>{if(B)B.deco.forEach(d=>{if(d)d.sig='';});};
 const ensureFig=key=>FIG[key]||(FIG[key]={url:'models/'+key,mesh:null,wait:[decoReset]});
@@ -643,6 +643,9 @@ const bossRimMat=new THREE.MeshBasicMaterial({color:0xffc94a,toneMapped:false});
 const BOSS3=[['mon_troll',1.1],['mon_rat',.95],['mon_skeleton',1.05],['mon_spider',1.05],['mon_imp',1.0],['mon_firechief',1.0],['mon_minotaur',1.15]];
 const monRimMat=new THREE.MeshBasicMaterial({color:0xe0523a,toneMapped:false});
 const coinGeo=new THREE.CylinderGeometry(.045,.045,.012,10);coinGeo._shared=true;
+const ammoShaft=new THREE.CylinderGeometry(.007,.007,.4,5),ammoHead=new THREE.ConeGeometry(.02,.07,5),ammoFeather=new THREE.BoxGeometry(.09,.002,.035),ammoTie=new THREE.CylinderGeometry(.03,.03,.02,8);
+[ammoShaft,ammoHead,ammoFeather,ammoTie].forEach(g=>g._shared=true);
+const ammoWood=new THREE.MeshStandardMaterial({color:0x9a6a3a,roughness:.8}),ammoIron=new THREE.MeshStandardMaterial({color:0xc8ced6,metalness:.8,roughness:.3}),ammoFeatherM=new THREE.MeshStandardMaterial({color:0xd8402c,roughness:.9,side:THREE.DoubleSide}),ammoRope=new THREE.MeshStandardMaterial({color:0xd8c28a,roughness:.9});   // t195
 const coinMat=new THREE.MeshStandardMaterial({color:0xf2c14e,metalness:.75,roughness:.3,emissive:0x3a2600});
 const itemGlow=(()=>{const k=64,c=document.createElement('canvas');c.width=c.height=k;const g=c.getContext('2d'),gr=g.createRadialGradient(k/2,k/2,0,k/2,k/2,k/2);
   gr.addColorStop(0,'rgba(255,214,120,.55)');gr.addColorStop(1,'rgba(255,214,120,0)');g.fillStyle=gr;g.fillRect(0,0,k,k);
@@ -675,8 +678,17 @@ function addEvent(g,k,r,c){
   let lift=0,host=g;
   if(mon&&spec){host=new THREE.Group();g.add(host);   // монстр с подставкой — отдельной группой: её можно сдвинуть, когда монстр идёт
     const b=new THREE.Mesh(monBaseGeo,monBaseMat),rim=new THREE.Mesh(monRimGeo,boss?bossRimMat:monRimMat);if(boss){b.scale.set(1.45,1,1.45);rim.scale.set(1.45,1.45,1);}b.position.y=.04;rim.rotation.x=Math.PI/2;rim.position.y=.08;b.castShadow=b.receiveShadow=true;host.add(b,rim);lift=.08;
-    if(k.from){const [fx,fz]=cellXZ(k.from[0],k.from[1]),[tx,tz]=cellXZ(r,c);host.position.set(fx-tx,0,fz-tz);g.userData.slide={o:host,t0:performance.now()};
-      B.monYaw.set(r*N+c,Math.atan2(tx-fx,tz-fz));k.from=null;}}
+    if(k.from){const [fx,fz]=cellXZ(k.from[0],k.from[1]),[tx,tz]=cellXZ(r,c);host.position.set(fx-tx,0,fz-tz);g.userData.slide={o:host,t0:performance.now(),ms:k.fly?650:450,hop:k.fly?.42:.12};
+      B.monYaw.set(r*N+c,Math.atan2(tx-fx,tz-fz)+(k.fly?Math.PI:0));k.from=null;k.fly=null;}}
+  if(ev==='ammo'){   /* t195: связка стрел/болтов — модель из примитивов (общие геометрии и материалы), парит и вращается как другие вещи */
+    const w=new THREE.Group();
+    for(let q=0;q<6;q++){const a=(q-2.5)*.045,y=((q%2)?.035:0),arrow=new THREE.Group();
+      const sh=new THREE.Mesh(ammoShaft,ammoWood);sh.rotation.z=Math.PI/2;arrow.add(sh);
+      const hd=new THREE.Mesh(ammoHead,ammoIron);hd.rotation.z=-Math.PI/2;hd.position.x=.2;arrow.add(hd);
+      const fl=new THREE.Mesh(ammoFeather,ammoFeatherM);fl.position.x=-.15;arrow.add(fl);
+      arrow.position.set(0,y,a);arrow.rotation.y=(q-2.5)*.04;w.add(arrow);}
+    const tie=new THREE.Mesh(ammoTie,ammoRope);tie.rotation.z=Math.PI/2;tie.position.x=-.03;tie.position.y=.02;w.add(tie);
+    w.scale.setScalar(1.15);w.rotation.x=.35;w.position.y=.22;g.userData.spin=w;w.rotation.y=hsh(r,c,63)*6;g.add(w);return;}
   if(spec){const f=ensureFig(spec[0]);if(!f.mesh){loadFig(spec[0]);return;}
     const fz=mon&&k.frz>0,tc=spec[2];   // t171: скованный льдом — голубой, ледяной блеск
     const bn=mon&&!fz&&k.brn>0;   // t174: горит — огненно-оранжевый
@@ -1434,8 +1446,8 @@ function frame(){
   B.deco.forEach(d=>{if(!d||!d.g.userData.fade)return;const fd=d.g.userData.fade,k=fd.hold!=null?fd.hold:Math.max(0,1-(performance.now()-fd.t0)/PRIS_FADE_MS);/* fd.hold — только для снимков */fd.ms.forEach(m=>{m.opacity=k;});shadowDirty=true;});   // t191: растворение пленника
   B.deco.forEach(d=>{if(!d)return;const u=d.g.userData;if(u.monW&&u.monT!=null){let dd=u.monT-u.monW.rotation.y;dd=Math.atan2(Math.sin(dd),Math.cos(dd));if(Math.abs(dd)>.01){u.monW.rotation.y+=dd*Math.min(1,dt*10);shadowDirty=true;}else u.monT=null;}});   // t191
   B.deco.forEach(d=>{if(!d)return;const u=d.g.userData,w=u.kob||u.face;if(w)w.rotation.y=Math.atan2(cam.position.x-d.g.position.x,cam.position.z-d.g.position.z)-.35;
-    if(u.slide){const k=Math.min(1,(performance.now()-u.slide.t0)/450),e=1-Math.pow(1-k,3),o=u.slide.o;   // монстр делает шаг
-      if(!u.slide.p0)u.slide.p0=o.position.clone();o.position.copy(u.slide.p0).multiplyScalar(1-e);o.position.y=Math.sin(k*Math.PI)*.12;if(k>=1){o.position.set(0,0,0);u.slide=null;}shadowDirty=true;}
+    if(u.slide){const k=Math.min(1,(performance.now()-u.slide.t0)/(u.slide.ms||450)),e=1-Math.pow(1-k,3),o=u.slide.o;   // монстр делает шаг
+      if(!u.slide.p0)u.slide.p0=o.position.clone();o.position.copy(u.slide.p0).multiplyScalar(1-e);o.position.y=Math.sin(k*Math.PI)*(u.slide.hop||.12);if(k>=1){o.position.set(0,0,0);u.slide=null;}shadowDirty=true;}
     if(u.spin){if(curLt&&d.g.position.distanceToSquared(curLt)<25)rareShadow=true;u.spin.rotation.y+=dt*.9;u.spin.position.y=.08+Math.sin(t*2+d.g.position.x)*.03;}});
   // метки ходов
   const tg=targets();marks.forEach((m,i)=>{const q=tg[i];m.visible=!!q;if(q){const [x,z]=cellXZ(q[0],q[1]);m.position.set(x,inRoom(q[0],q[1])?.24:cell(q[0],q[1]).rev?(S.rules==='descent'?.07:.03):blockTopY(q[0],q[1])+.025,z);m.scale.setScalar(1+Math.sin(t*5)*.08);}});
