@@ -714,8 +714,8 @@ function addMerchant(g,r,c){const f=FIG.merchP;if(!f.mesh){loadFig('merchP');ret
   w.rotation.y=y;g.add(w);}
 function decoSig(k){const st=k.stash;return (k.rev?'':'h')+(k.stairs?'S':'')+(S.rules==='trophy'||S.rules==='descent'?'T':'')+(k.ev?(k.visited?'v':'u')+k.ev+(k.mon??'')+(k.hp!=null?'h'+k.hp+'/'+k.hpMax:'')+(k.mimicOpen?'M':''):'')+'|'+(st?st.kind+(st.zombie?'z':'')+(st.left!=null?st.left:''):'')+'|'+(k.scar||'')+scnSig3(k)+(k.cage?'|C':'')+(k.wd?'|W'+k.wd.k+k.wd.s:'');}
 // --- t169: объекты сценариев «Спуска» — из готовых моделей и простых форм, с подписью-значком
-function scnSig3(k){const o=k.so;return (o?'|S'+o.k+(o.on?1:0)+(o.big?'B':'')+(o.free?'f':'')+(o.fade?'F':'')+(o.blk?'b':'')+(o.open?'o':'')+(o.hint?'h':'')+(o.art?'a':'')+(o.safe?'s':'')+(o.hp!=null?o.hp+'/'+o.hpMax:''):'')
-  +(k.stairsHid?'|H':'')+(k.frz>0?'|F'+k.frz:'')+(k.brn>0?'|B'+k.brn:'')+(k.jam?'|J'+k.jam:'')   // t171: заморозка, заклинившая дверь
+function scnSig3(k){const o=k.so;return (o?'|S'+o.k+(o.on?1:0)+(o.big?'B':'')+(o.free?'f':'')+(o.fade?'F':'')+(o.blk?'b':'')+(o.open?'o':'')+(o.hint?'h':'')+(o.art?'a':'')+(o.safe?'s':'')+(o.car?'C':'')+(o.hp!=null?o.hp+'/'+o.hpMax:''):'')
+  +(k.stairsHid?'|H':'')+(k.frz>0?'|F'+k.frz:'')+(k.brn>0?'|B'+k.brn:'')+(k.acN>0&&k.acT>0?'|A'+k.acN:'')+(k.oilSk?'|O':'')+(k.jam?'|J'+k.jam:'')   // t171: заморозка, заклинившая дверь
   +(k.tag?'|t'+k.tag:'')+(k.elit?'E':'')+(k.trk!=null&&S.scn&&S.scn.t-k.trk<4?'|k'+k.trk:'')+(k.stairs&&S.rules==='descent'&&typeof scnOpen==='function'&&!scnOpen()?'|L':'');}
 const brnMat=new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.9,toneMapped:false}),brnMat2=new THREE.MeshBasicMaterial({color:0xffd04a,transparent:true,opacity:.9,toneMapped:false});   // t174: язычки пламени
 const frzMat=new THREE.MeshBasicMaterial({color:0x9fdcff,transparent:true,opacity:.75,toneMapped:false});   // t171
@@ -728,6 +728,20 @@ const scnGreenM=new THREE.MeshBasicMaterial({color:0x7dff8a,toneMapped:false});
 function scnFig(key){const f=FIG[key]||ensureFig(key);if(!f.mesh){if(!f.wait.includes(decoReset))f.wait.push(decoReset);loadFig(key);return null;}return f;}
 // t191: поворот к противнику при атаке (герой — цель поворота T.hdT, плавно догоняет; монстр — u.monT, догоняет в цикле декора)
 faceHero=function(p,r,c){try{if(!S||p==null||p.r==null||r==null)return;const T=tokens.get(S.players.indexOf(p));if(!T)return;const [x,z]=cellXZ(r,c),dx=x-T.x,dz=z-T.z;if(Math.hypot(dx,dz)<.05)return;T.hdT=Math.atan2(dx,dz);if(T.hd==null)T.hd=T.hdT;}catch(e){}}
+// t203: строка над фигуркой (пленник: «Мои раны не дают мне идти быстро!»). Только визуал, в состояние не пишется
+const SAYS=[];
+function sayTex(t){const W=640,H=170,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  g.font='700 40px sans-serif';const words=t.split(' '),lines=[''];words.forEach(w=>{const L=lines[lines.length-1];if(g.measureText((L?L+' ':'')+w).width>W-60&&L)lines.push(w);else lines[lines.length-1]=(L?L+' ':'')+w;});
+  const lh=48,h=lines.length*lh+34,y0=(H-h)/2;g.fillStyle='rgba(24,16,8,.88)';g.strokeStyle='#e0b060';g.lineWidth=5;
+  const rr=(x,y,w,hh,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+hh,r);g.arcTo(x+w,y+hh,x,y+hh,r);g.arcTo(x,y+hh,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();};
+  rr(8,y0,W-16,h,26);g.fill();g.stroke();g.fillStyle='#ffe9c0';g.textAlign='center';g.textBaseline='middle';lines.forEach((L,i)=>g.fillText(L,W/2,y0+17+lh/2+i*lh));
+  const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;return tx;}
+sayAt=function(r,c,t,ms){try{if(!B||r==null)return;const m=new THREE.SpriteMaterial({map:sayTex(t),transparent:true,depthTest:false,depthWrite:false,toneMapped:false});
+  const sp=new THREE.Sprite(m);sp.scale.set(2.3,.61,1);sp.renderOrder=999;const [x,z]=cellXZ(r,c);sp.position.set(x,1.3,z);SC.add(sp);SAYS.push({sp,t0:performance.now(),ms:ms||2600});activeUntil=performance.now()+400;}catch(e){}};
+function sayTick(now){for(let i=SAYS.length-1;i>=0;i--){const s=SAYS[i],k=(now-s.t0)/s.ms;
+  if(k>=1){SC.remove(s.sp);s.sp.material.map.dispose();s.sp.material.dispose();SAYS.splice(i,1);continue;}
+  s.sp.position.y=1.3+k*.25;s.sp.material.opacity=k<.8?1:1-(k-.8)/.2;activeUntil=Math.max(activeUntil,now+120);}}
+window.__says=()=>SAYS.length;
 faceMon=function(r,c,r2,c2){try{if(!B||r==null||r2==null||(r===r2&&c===c2))return;const d=B.deco[r*N+c];if(!d||!d.g.userData.monW)return;const [x1,z1]=cellXZ(r,c),[x2,z2]=cellXZ(r2,c2);d.g.userData.monT=Math.atan2(x2-x1,z2-z1);B.monYaw.set(r*N+c,d.g.userData.monT);}catch(e){}}
 const PRIS_FADE_MS=1000;   // = PRIS_FADE (scenario.js)
 function scnPut(g,key,h,tint,yaw){const f=scnFig(key);if(!f)return null;const m=(tint?tintFig(f,tint):f.mesh).clone();m.scale.setScalar(h);m.position.y=-(f.minY??-.5)*h;
@@ -759,10 +773,11 @@ function addScn(g,k,r,c){const o=k.so,yaw=hsh(r,c,91)*6.28;
     const d=new THREE.Mesh(glowDisc,itemGlow);d.position.y=.015;d.scale.setScalar(kk);GG.add(d);
     scnLabel(GG,o.good?'✠':'⛧',o.good?'#8fd0ff':'#ff5a3a',AK[2]*kk+.22);const bar=hpBar(o.hp,o.hpMax);bar.position.y=AK[2]*kk;GG.add(bar);}
   else if(o.k==='prisoner'||o.k==='npc'){const w=scnPut(g,o.k==='npc'?'pathfinder':'gnome_warrior',o.k==='npc'?.62:.5,o.k==='npc'?0xb8d4ff:0x9a9aa6,yaw);
+    if(o.k==='prisoner'&&o.car&&w){g.userData.car=1;g.userData.carW=w;o.from=null;}   // t203: на плечах Берсерка — модель рисуется у него, кадр двигает её за фишкой
     if(o.k==='prisoner'&&o.from){const [fx,fz]=cellXZ(o.from[0],o.from[1]),[tx,tz]=cellXZ(r,c);if(w){w.position.set(fx-tx,0,fz-tz);w.rotation.y=Math.atan2(tx-fx,tz-fz);g.userData.slide={o:w,t0:performance.now()};}o.from=null;}   // t191: пленник идёт плавно и смотрит по ходу
     if(o.k==='prisoner'&&o.fade){const ms=[];if(w)w.traverse(q=>{if(q.isMesh){q.material=q.material.clone();q.material.transparent=true;q.material.depthWrite=false;ms.push(q.material);}});g.userData.fade={t0:performance.now(),ms};return;}   // t191: дошёл до точки — растворяется (без кольца, метки и полоски)
     if(o.k==='prisoner'&&!o.free){scnRing(g,ironMat,.2);const ch=new THREE.Mesh(scnGeo('chain',()=>new THREE.TorusGeometry(.08,.015,6,14)),ironMat);ch.position.set(.12,.08,0);g.add(ch);}
-    else scnRing(g,scnGoldM,.26);
+    else if(!o.car)scnRing(g,scnGoldM,.26);
     scnLabel(g,o.k==='npc'?'☥':'⛓',o.free||o.k==='npc'?'#ecc66a':'#c0c0c8',o.k==='npc'?1.0:.85);
     if(o.free||o.k==='npc'){const bar=hpBar(o.hp,o.hpMax);bar.position.y=o.k==='npc'?.82:.68;g.add(bar);}}
   else if(o.k==='circle'){scnRing(g,scnGoldM,.36);scnRing(g,scnGoldM,.24);const lt=new THREE.PointLight(0xffd27a,.8,1.6,2);lt.position.y=.3;g.add(lt);scnLabel(g,'◎','#ecc66a',.5);}
@@ -845,6 +860,8 @@ function syncDeco(r,c){
   if(k.brn>0&&!(k.frz>0)&&k.rev&&(k.ev==='monster'||k.ev==='boss')){const sp=glyphSprite('🔥','#ffb060');sp.position.set(.22,k.ev==='boss'?1.6:1.15,0);sp.scale.setScalar(.42);g.add(sp);   // t174: поджог
     for(let q=0;q<5;q++){const fl=new THREE.Mesh(scnGeo('brnCone',()=>new THREE.ConeGeometry(.08,.36,7)),q%2?brnMat2:brnMat);const a=q/5*Math.PI*2+hsh(r,c,77);fl.position.set(Math.cos(a)*.34,.24,Math.sin(a)*.34);fl.scale.y=.7+.5*hsh(r,c,80+q);g.add(fl);}
     const ring=new THREE.Mesh(scnGeo('brnRing',()=>new THREE.TorusGeometry(.36,.035,6,28)),brnMat);ring.rotation.x=Math.PI/2;ring.position.y=.1;g.add(ring);}
+  if(k.rev&&k.ev==='monster'&&k.acN>0&&k.acT>0){const sp=glyphSprite('☣','#9dff5a');sp.position.set(-.24,1.32,0);sp.scale.setScalar(.36);g.add(sp);}   // t203: кислота — штраф к атаке
+  if(k.rev&&k.ev==='monster'&&k.oilSk){const sp=glyphSprite('🛢','#e0b060');sp.position.set(.24,1.32,0);sp.scale.setScalar(.36);g.add(sp);}   // t203: поскользнулся в масле
   if(k.frz>0&&k.rev&&(k.ev==='monster'||k.ev==='boss')){const sp=glyphSprite('❄','#d8f2ff');sp.position.set(.22,k.ev==='boss'?1.6:1.15,0);sp.scale.setScalar(.42);g.add(sp);   // t171: «Ледяные оковы»
     const ice=new THREE.Mesh(scnGeo('frzRing',()=>new THREE.TorusGeometry(.36,.035,6,28)),frzMat);ice.rotation.x=Math.PI/2;ice.position.y=.1;g.add(ice);}
   if(k.jam&&k.rev&&S.rules==='descent'){const dd={U:[-1,0],D:[1,0],L:[0,-1],R:[0,1]}[k.jam];if(dd){   // t171: заклинившая дверь — доски крест-накрест и цепь
@@ -916,6 +933,49 @@ function syncArrows(now){
 const TL_POOL=[];for(let i=0;i<8;i++){const l=new THREE.PointLight(0xff8a2c,0,2.2,1.6);SC.add(l);TL_POOL.push(l);}
 
 // огонь пробуждения
+// t203: лужи Алхимика — масло (тёмное, полупрозрачное), кислота (зелёная), горящее масло (оранжевое + языки пламени)
+let pudSig=null,pudG=null;const pudFl=[];
+const ritMat=new THREE.MeshBasicMaterial({color:0xc890ff,transparent:true,opacity:.85,toneMapped:false});   // t203: круг ритуала снятия проклятия
+const pudMat={oil:new THREE.MeshBasicMaterial({color:0x3a2608,transparent:true,opacity:.66,depthWrite:false}),acid:new THREE.MeshBasicMaterial({color:0x86ff3c,transparent:true,opacity:.42,depthWrite:false,toneMapped:false}),
+  fire:new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:.6,depthWrite:false,toneMapped:false}),sheen:new THREE.MeshBasicMaterial({color:0xd8b070,transparent:true,opacity:.18,depthWrite:false})};
+function syncPud(t,now){const L=(S&&S.rules==='descent'&&S.pud)||[];const sig=JSON.stringify(L.map(u=>[u.k,u.fire>0?1:0,u.cells]));
+  if(sig!==pudSig){pudSig=sig;if(pudG){SC.remove(pudG);pudG.traverse(o=>{if(o.geometry&&o.userData.own)o.geometry.dispose();});}pudG=new THREE.Group();pudFl.length=0;
+    const disc=scnGeo('pudDisc',()=>new THREE.CircleGeometry(.5,22)),cone=scnGeo('brnCone',()=>new THREE.ConeGeometry(.08,.36,7));
+    L.forEach((u,ui)=>u.cells.forEach(([r,c],j)=>{const [x,z]=cellXZ(r,c),h=hsh(r,c,301+ui);
+      const m=new THREE.Mesh(disc,u.fire>0?pudMat.fire:pudMat[u.k]);m.rotation.x=-Math.PI/2;m.position.set(x+(h-.5)*.08,.078+ui*.001,z+(hsh(r,c,302)-.5)*.08);m.scale.set(1.02+h*.12,.96+hsh(r,c,303)*.14,1);m.renderOrder=2;pudG.add(m);
+      if(u.k==='oil'&&!(u.fire>0)){const s2=new THREE.Mesh(disc,pudMat.sheen);s2.rotation.x=-Math.PI/2;s2.position.set(x+.12,.082,z-.1);s2.scale.setScalar(.35);pudG.add(s2);}
+      if(u.fire>0)for(let q=0;q<3;q++){const f=new THREE.Mesh(cone,q%2?brnMat2:brnMat);const a=q/3*Math.PI*2+h*6;f.position.set(x+Math.cos(a)*.22,.2,z+Math.sin(a)*.22);f.userData.ph=h*9+q;pudG.add(f);pudFl.push(f);}}));
+    SC.add(pudG);}
+  if(pudFl.length){pudFl.forEach(f=>{f.scale.y=.65+.45*Math.abs(Math.sin(t*9+f.userData.ph));});activeUntil=Math.max(activeUntil,now+120);}}
+// t203: клетки, куда можно бросить бутыль / перейти «Скрытым перемещением» — подсветка на время прицеливания
+const aimCellGeo=new THREE.PlaneGeometry(.88,.88);aimCellGeo.rotateX(-Math.PI/2);const aimCellMats={oil:new THREE.MeshBasicMaterial({color:0xe0b060,transparent:true,opacity:.22,depthWrite:false,toneMapped:false}),
+  acid:new THREE.MeshBasicMaterial({color:0x9dff5a,transparent:true,opacity:.2,depthWrite:false,toneMapped:false}),sneak:new THREE.MeshBasicMaterial({color:0x7fc8ff,transparent:true,opacity:.38,depthWrite:false,toneMapped:false})};
+const aimCells=[];let aimCellsFor=null;
+function syncAimCells(){const A=typeof AIM!=='undefined'?AIM:null;const on=!!(A&&A.cells&&S&&S.rules==='descent');
+  if(!on){if(aimCellsFor){aimCellsFor=null;aimCells.forEach(m=>m.visible=false);}return;}
+  if(aimCellsFor===A)return;aimCellsFor=A;let L=[];try{L=spellTargets(P(),A.pot);}catch(e){}const mat=aimCellMats[A.pot||A.k]||aimCellMats.sneak;
+  while(aimCells.length<L.length){const m=new THREE.Mesh(aimCellGeo,mat);m.renderOrder=3;m.visible=false;SC.add(m);aimCells.push(m);}
+  aimCells.forEach((m,i)=>{const q=L[i];m.visible=!!q;if(q){const [x,z]=cellXZ(q.r,q.c);m.material=mat;m.position.set(x,.072,z);}});}
+// t207 (t208u): предпросмотр лужи 2×2 под курсором мыши (на телефоне курсора нет — клетки лужи появятся после броска)
+const pudPrevMat={oil:new THREE.MeshBasicMaterial({color:0xffd070,transparent:true,opacity:.5,depthWrite:false,toneMapped:false}),acid:new THREE.MeshBasicMaterial({color:0xb8ff70,transparent:true,opacity:.5,depthWrite:false,toneMapped:false})};
+const pudPrev=[];let pudHov=null;
+for(let i=0;i<4;i++){const m=new THREE.Mesh(aimCellGeo,pudPrevMat.oil);m.visible=false;m.renderOrder=4;m.position.y=.078;SC.add(m);pudPrev.push(m);}
+function pudPrevSync(){const A=typeof AIM!=='undefined'?AIM:null;let L=[];
+  if(A&&A.cells&&A.pot&&A.pot!=='heal'&&pudHov&&S&&S.rules==='descent'){try{const p=P();if(spellTargets(p,A.pot).some(t=>t.r===pudHov[0]&&t.c===pudHov[1]))L=pudCells(pudHov[0],pudHov[1],[p.r,p.c]);}catch(e){}}
+  pudPrev.forEach((m,i)=>{const q=L[i];m.visible=!!q;if(q){const [x,z]=cellXZ(q[0],q[1]);m.material=pudPrevMat[A.pot]||pudPrevMat.oil;m.position.set(x,.078,z);}});}
+cv.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const A=typeof AIM!=='undefined'?AIM:null;if(!A||!A.cells||!A.pot){if(pudHov){pudHov=null;pudPrevSync();}return;}
+  const b=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},cam);
+  if(!ray.ray.intersectPlane(plane,hit))return;const c=Math.round(hit.x)+C,r=Math.round(hit.z)+C;pudHov=inB(r,c)?[r,c]:null;pudPrevSync();activeUntil=performance.now()+200;});
+cv.addEventListener('pointerleave',()=>{pudHov=null;pudPrevSync();});
+window.__pudPrev=()=>pudPrev.filter(m=>m.visible).length;
+// t203: «Скрытое перемещение» — дымка на старой и новой клетке, фишка переносится сразу (без скольжения)
+window.sneakFx=function(i,r0,c0,r1,c1){if(!S)return;const T=tokens.get(i);if(T)T.x=null;const t0=performance.now(),T_=650,ps=[];
+  for(const [r,c] of [[r0,c0],[r1,c1]]){const [x,z]=cellXZ(r,c);const m=new THREE.Mesh(scnGeo('snkRing',()=>new THREE.RingGeometry(.15,.42,28)),new THREE.MeshBasicMaterial({color:0x9fd4ff,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
+    m.rotation.x=-Math.PI/2;m.position.set(x,.1,z);SC.add(m);ps.push(m);}
+  const st=()=>{const k=Math.min(1,(performance.now()-t0)/T_);ps.forEach(m=>{m.scale.setScalar(1+k*1.6);m.material.opacity=.8*(1-k);});activeUntil=performance.now()+120;
+    if(k<1)requestAnimationFrame(st);else ps.forEach(m=>{SC.remove(m);m.material.dispose();});};st();};
+window.__aimCells=()=>aimCells.filter(m=>m.visible).length;
+window.__pud=()=>({sig:pudSig,meshes:pudG?pudG.children.length:0,flames:pudFl.length});
 function syncFire(){
   const f=S.awake?S.fire:-1;if(f===B.fireN)return;B.fireN=f;B.burnCells=[];let fk=0;   // язычков ровно столько, сколько горящих клеток
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const i=r*N+c;
@@ -1193,6 +1253,7 @@ const lesMat=new THREE.MeshBasicMaterial({color:0xffd23a,transparent:true,opacit
 const lesMarks=[];for(let i=0;i<12;i++){const m=new THREE.Mesh(lesGeo,lesMat);m.visible=false;m.renderOrder=5;SC.add(m);lesMarks.push(m);}
 function targets(){
   if(!S||S.over||!$('modal').hidden||lockedTurn())return [];
+  if(typeof AIM!=='undefined'&&AIM&&AIM.cells)return [];   // t203: при прицеливании по клеткам (бутыль, скрытое перемещение) метки шагов не мешают
   if(S.phase==='tp'&&S.tp)return S.tp.spots;
   if(S.phase==='exit')return EXITS;
   if(S.phase==='move'&&!busy){return options(P()).map(o=>[o.r,o.c]);}
@@ -1230,7 +1291,10 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
     else{tAz-=dx*.006;tEl=Math.min(1.45,Math.max(.35,tEl+dy*.005));userUntil=performance.now()+6000;}}
   p.x=e.clientX;p.y=e.clientY;
   if(ptr.size===2){const [a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);distMul=clampMul(dm0*pinch0/Math.max(1,d));moved=99;}});
-const up=e=>{const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);
+// t203: пока палец/мышь на поле (и 600 мс после отпускания) автоматические перелёты камеры (follow/lookCell от ходов ИИ, сети, монстров) не перехватывают сдвиг —
+// раньше они каждые ~100 мс сбрасывали panXZ, кадр тянул камеру назад к герою, а следующий pointermove — снова к пальцу: «перетягивание» = дёрганье
+let holdUntil=0;const camHeld=()=>ptr.size>0||performance.now()<holdUntil;window.__camHeld=camHeld;
+const up=e=>{const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(ptr.size===0&&p&&moved>8)holdUntil=performance.now()+600;
   if(p&&moved<10&&performance.now()-downAt<600)tap(e.clientX,e.clientY);};
 cv.addEventListener('pointerup',up);
 // t180: камера «Спуска» как в режиме «Тьма»: угол обзора не меняется, одним пальцем/мышью — сдвиг поля (точка под пальцем остаётся под пальцем),
@@ -1243,7 +1307,7 @@ function descPan(x0,y0,x1,y1){if(!groundXY(x0,y0,panA)||!groundXY(x1,y1,panB))re
   panXZ=[Math.min(hi,Math.max(lo,bx+panA.x-panB.x)),Math.min(hi,Math.max(lo,bz+panA.z-panB.z))];
   tgt.x=panXZ[0];tgt.z=panXZ[1];cam.position.set(tgt.x+Math.sin(az)*Math.cos(el)*dist,Math.sin(el)*dist,tgt.z+Math.cos(az)*Math.cos(el)*dist);cam.lookAt(tgt.x,0,tgt.z);
   userUntil=performance.now()+8000;focusUntil=0;activeUntil=performance.now()+400;}
-window.__descPan=descPan;cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
+window.__descPan=descPan;cv.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);if(ptr.size===0)holdUntil=performance.now()+600;});
 // любое касание/колесо — сразу полный FPS (жесты камеры не должны идти рывками)
 let activeUntil=0;const wake3d=()=>{activeUntil=performance.now()+600;};
 ['pointerdown','pointermove','pointerup','wheel'].forEach(ev=>cv.addEventListener(ev,wake3d,{passive:true}));
@@ -1264,9 +1328,9 @@ lookAt=function(i,ms){if(!S)return;const now=performance.now();
 lookHunter=function(id){if(!S)return;const h=(S.hunters||[]).find(x=>x.id===id);if(!h||h.away)return;const now=performance.now();
   if(!peekBack||now>=focusUntil)peekBack={tAz,tEl,distMul};
   focusI=-2;focusXZ=cellXZ(h.r,h.c);focusUntil=now+5000;userUntil=0;activeUntil=now+400;};
-follow=function(){focusI=-1;focusXZ=null;userUntil=0;if(panXZ){panXZ=null;activeUntil=performance.now()+900;}};   // t180: после ручного сдвига — плавно назад к герою
+follow=function(){if(camHeld()&&panXZ)return;focusI=-1;focusXZ=null;userUntil=0;if(panXZ){panXZ=null;activeUntil=performance.now()+900;}};   // t180: после ручного сдвига — плавно назад к герою
 // «Спуск»: камера к клетке (монстр идёт к отряду) на ms, потом возвращается к ходящему герою
-lookCell=function(r,c,ms){if(!S)return;const now=performance.now();
+lookCell=function(r,c,ms){if(!S||(camHeld()&&panXZ))return;const now=performance.now();
   if(!peekBack||now>=focusUntil)peekBack={tAz,tEl,distMul};
   focusI=-2;focusXZ=cellXZ(r,c);focusUntil=now+(ms||2000);userUntil=0;activeUntil=now+(ms||2000);};
 
@@ -1295,9 +1359,10 @@ const arrowMat=new THREE.MeshBasicMaterial({color:0xfff0b8}),arrowTip=new THREE.
 window.shotFx=function(r0,c0,r1,c1,hit,kind){if(!S)return;const [x0,z0]=cellXZ(r0,c0);let [x1,z1]=cellXZ(r1,c1);
   if(!hit){const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz)||1;x1+=(-dz/l)*.45+dx/l*.6;z1+=(dx/l)*.45+dz/l*.6;}
   let g,sh,tp;
-  if(kind==='fire'||kind==='ice'){   // t171: огненный шар Чародейки / иней Ведуньи
-    g=new THREE.Group();sh=new THREE.Mesh(new THREE.SphereGeometry(kind==='fire'?.09:.07,10,8),new THREE.MeshBasicMaterial({color:kind==='fire'?0xff7a22:0xaee4ff,toneMapped:false}));
-    tp=new THREE.Mesh(new THREE.SphereGeometry(kind==='fire'?.15:.12,10,8),new THREE.MeshBasicMaterial({color:kind==='fire'?0xffb040:0xdff4ff,transparent:true,opacity:.35,toneMapped:false}));g.add(sh,tp);SC.add(g);}
+  if(kind==='fire'||kind==='ice'||kind==='oil'||kind==='acid'){   // t171: огненный шар Чародейки / иней Ведуньи; t203: бутыли Алхимика
+    const C1={fire:0xff7a22,ice:0xaee4ff,oil:0x5a3a10,acid:0x7dff3a}[kind],C2={fire:0xffb040,ice:0xdff4ff,oil:0xc89040,acid:0xc8ff9a}[kind];
+    g=new THREE.Group();sh=new THREE.Mesh(new THREE.SphereGeometry(kind==='fire'?.09:.07,10,8),new THREE.MeshBasicMaterial({color:C1,toneMapped:false}));
+    tp=new THREE.Mesh(new THREE.SphereGeometry(kind==='fire'?.15:.12,10,8),new THREE.MeshBasicMaterial({color:C2,transparent:true,opacity:.35,toneMapped:false}));g.add(sh,tp);SC.add(g);}
   else{g=new THREE.Group();sh=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.42,6),arrowMat);tp=new THREE.Mesh(new THREE.ConeGeometry(.034,.09,6),arrowTip);
   sh.rotation.z=Math.PI/2;tp.rotation.z=-Math.PI/2;tp.position.x=.25;g.add(sh,tp);g.rotation.y=Math.atan2(-(z1-z0),x1-x0);SC.add(g);}
   const t0=performance.now(),T=Math.max(260,Math.hypot(x1-x0,z1-z0)*80);
@@ -1369,6 +1434,8 @@ function place(){
   R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?55:45;cam.updateProjectionMatrix();
 }
 addEventListener('resize',()=>{rectKey='';});
+// t203: рамка поля поменяла размер (табличка героев, строка цели) — холст подстраивается в следующем же кадре, а не через 400 мс (иначе поле «прыгает»)
+try{const bx0=document.getElementById('box');if(bx0)new ResizeObserver(()=>{rectKey='';lastPlace=0;}).observe(bx0);}catch(e){}
 
 // курс на логово (центр поля): только в режимах, где оно есть. Визуал, в состояние игры не пишется.
 function faceLairYaw(x,z){if(!S||S.rules==='descent')return null;const dx=-x,dz=-z;return Math.hypot(dx,dz)<.2?null:Math.atan2(dx,dz);}
@@ -1389,7 +1456,7 @@ function frame(){
   if(!B||B.G!==S||B.N!==N||B.cells!==S.cells)build();
   // клетки: проверяем по кусочку поля за кадр, чтобы не тормозить
   if(now-lastCells>120||B.anim.length){lastCells=now;for(let r=0;r<N;r++)for(let c=0;c<N;c++){syncCell(r,c,now);if(!inRoom(r,c)&&!inChasm(r,c))syncDeco(r,c);}}
-  syncFire();syncArrows(now);
+  syncFire();syncArrows(now);syncPud(t,now);syncAimCells();pudPrevSync();   // t203: лужи, подсветка клеток прицела
   // анимация раскрытия: скала опускается
   if(B.anim.length)shadowDirty=true;
   B.anim=B.anim.filter(a=>{const k=Math.min(1,(now-a.t0)/450);
@@ -1422,7 +1489,9 @@ function frame(){
        const gs=glyphSprite('⛨','#ffe28a');gs.position.set(.3,.62,0);gs.scale.set(.36,.24,1);T.shd.add(gs);T.shd.scale.y=1.5;T.g.add(T.shd);}
      if(T.shd){T.shd.visible=!!sh;if(sh)T.shd.material.opacity=.26+.1*Math.sin(performance.now()/300);}
      if(mo&&!T.mor){T.mor=glyphSprite('⚑','#ffb347');T.mor.position.set(-.3,1.0,0);T.mor.scale.setScalar(.28);T.g.add(T.mor);}
-     if(T.mor)T.mor.visible=!!mo;}
+     if(T.mor)T.mor.visible=!!mo;
+     {const ef=S.rules==='descent'&&p.mode!=='dead'?[(p.sick>0||p.sickTurn)?['✱','#c8e64a']:null,(p.poison>0||p.psnTurn)?['☠','#7dff6a']:null,(p.acid>0||p.acidTurn)?['☣','#9dff5a']:null,p.oil&&p.stun>0?['🛢','#e0b060']:null,p.ritual?['☍','#d8b0ff']:null].filter(Boolean):[];   // t203: болезнь, отравление, кислота, масло — значки над фигуркой
+      const key=ef.map(e=>e[0]).join('');if(T.fxKey!==key){T.fxKey=key;if(T.fxG){T.g.remove(T.fxG);}T.fxG=new THREE.Group();ef.forEach((e,j)=>{const sp=glyphSprite(e[0],e[1]);sp.position.set((j-(ef.length-1)/2)*.28,1.28,0);sp.scale.setScalar(.27);T.fxG.add(sp);});if(p.ritual){const rg=new THREE.Mesh(scnGeo('ritRing',()=>new THREE.TorusGeometry(.4,.03,6,32)),ritMat);rg.rotation.x=Math.PI/2;rg.position.y=.06;T.fxG.add(rg);const rg2=new THREE.Mesh(scnGeo('ritRing2',()=>new THREE.TorusGeometry(.3,.018,6,6)),ritMat);rg2.rotation.x=Math.PI/2;rg2.position.y=.07;T.fxG.add(rg2);}T.g.add(T.fxG);}}}
     const f=flick(now,i*3.3+1)/.78;T.lt.intensity=(p===cur?2.6:1.3)*f;T.lt.distance=p===cur?4.8:3.2;if(T.foBase)T.fo.scale.setScalar(T.foBase*f);else T.fo.scale.set(1,f*1.1,1);
     T.lt.castShadow=p===cur;
     T.halo.material.opacity=p===cur?.55+Math.sin(t*4)*.25:0;
@@ -1445,6 +1514,9 @@ function frame(){
     if(T.fig){T.fig.rotation.y=T.hd||0;if(T.fly)T.fig.position.y=Math.sin(t*2+h.id)*.06;}else T.g.position.y=T.y+Math.sin(t*2+h.id)*.04;});
   B.deco.forEach(d=>{if(!d||!d.g.userData.fade)return;const fd=d.g.userData.fade,k=fd.hold!=null?fd.hold:Math.max(0,1-(performance.now()-fd.t0)/PRIS_FADE_MS);/* fd.hold — только для снимков */fd.ms.forEach(m=>{m.opacity=k;});shadowDirty=true;});   // t191: растворение пленника
   B.deco.forEach(d=>{if(!d)return;const u=d.g.userData;if(u.monW&&u.monT!=null){let dd=u.monT-u.monW.rotation.y;dd=Math.atan2(Math.sin(dd),Math.cos(dd));if(Math.abs(dd)>.01){u.monW.rotation.y+=dd*Math.min(1,dt*10);shadowDirty=true;}else u.monT=null;}});   // t191
+  B.deco.forEach(d=>{if(!d||!d.g.userData.car)return;const u=d.g.userData,qi=S.players.findIndex(q=>q.carry),T=qi>=0?tokens.get(qi):null;   // t203: пленник на плечах Берсерка
+    if(T&&u.carW){u.carW.position.set(T.g.position.x-d.g.position.x,T.g.position.y+.5,T.g.position.z-d.g.position.z);u.carW.rotation.set(0,(T.hd||0)+Math.PI/2,1.3);u.carW.matrixAutoUpdate=true;u.carW.updateMatrix();u.carW.updateMatrixWorld(true);shadowDirty=true;}});
+  sayTick(now);
   B.deco.forEach(d=>{if(!d)return;const u=d.g.userData,w=u.kob||u.face;if(w)w.rotation.y=Math.atan2(cam.position.x-d.g.position.x,cam.position.z-d.g.position.z)-.35;
     if(u.slide){const k=Math.min(1,(performance.now()-u.slide.t0)/(u.slide.ms||450)),e=1-Math.pow(1-k,3),o=u.slide.o;   // монстр делает шаг
       if(!u.slide.p0)u.slide.p0=o.position.clone();o.position.copy(u.slide.p0).multiplyScalar(1-e);o.position.y=Math.sin(k*Math.PI)*(u.slide.hop||.12);if(k>=1){o.position.set(0,0,0);u.slide=null;}shadowDirty=true;}
@@ -1484,8 +1556,9 @@ function frame(){
   if(peeking&&focusXZ){[fx,fz]=focusXZ;}
   else if((zoom===0||zoom===false)&&!peeking){fx=0;fz=0;}
   else if(fp){if(fp.mode==='room'||fp.r==null){fx=0;fz=0;}else{[fx,fz]=cellXZ(fp.r,fp.c);}}
+  const held=camHeld();if(held&&panXZ)userUntil=Math.max(userUntil,now+8000);   // t203: держим сдвиг, пока палец на поле
   if(now>userUntil){/* камера сама держит ходящего героя */panXZ=null;}
-  const dc=DESC_CAM();if(dc&&S.cur!==panCur){panCur=S.cur;panXZ=null;}   // новый ход — камера снова к ходящему
+  const dc=DESC_CAM();if(dc&&S.cur!==panCur){panCur=S.cur;if(!held)panXZ=null;}   // новый ход — камера снова к ходящему
   if(dc&&panXZ&&!peeking){fx=panXZ[0];fz=panXZ[1];}   // t180: сдвинутое вручную место
   tgt.x+=((fx||0)-tgt.x)*Math.min(1,dt*3);tgt.z+=((fz||0)-tgt.z)*Math.min(1,dt*3);
   const ov=(zoom===0||zoom===false)&&!peeking;
@@ -1493,7 +1566,7 @@ function frame(){
   if(dc){tAz=.55;if(ptr.size===0&&!ov&&!peeking)tEl=zoom===3?.85:.95;}   // t180: в «Спуске» камера не крутится
   // как в 2D: в обзоре тьма мягче, вблизи — гуще, и свет факелов виден ярче
   hemi.intensity+=((ov?.8:.42)-hemi.intensity)*.08;
-  az+=(tAz-az)*.1;el+=(tEl-el)*.1;
+  {const ka=1-Math.pow(.9,dt*60);az+=(tAz-az)*ka;el+=(tEl-el)*ka;}   // t203: сглаживание по времени, а не по числу кадров (при 30/60/120 FPS одинаково)
   distMul=clampMul(distMul);   // t114: что бы ни накопилось (щипок, колесо, возврат после «подглядывания») — камера не уйдёт за пределы
   const want=Math.min(camMax()*(dc?1.18:1),Math.max(CAM_MIN,(peeking&&(zoom===0||zoom===false)?12:zoomDist()*(dc&&ov?1.18:1))*distMul));   // t180: обзор под углом .55 — чуть дальше, чтобы углы поля влезли
   dist+=(want-dist)*Math.min(1,dt*4);
