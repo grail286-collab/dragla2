@@ -323,7 +323,7 @@ async function sneakCast(p,t,R){const r0=p.r,c0=p.c,rm0=roomAt(r0,c0);sfx('step'
       Огненный бес (8), Бес-огнеметатель (16), боссы «Повелитель огня» (4) и «Огненный вождь» (5). На них не действуют
       ни масло, ни кислота, ни горение (толкование: «это не действует» — про все эффекты). */
 const ACID_LAND=1,FIRE_BURN=(SPELL.mage&&SPELL.mage.burn)||2;
-const FIRE_MONS=new Set([8,16]),FIRE_BOSSES=new Set([4,5]);
+const FIRE_MONS=new Set([8,14,16]),FIRE_BOSSES=new Set([4,5]);
 function fireImmune(x){if(!x)return false;if(x.ev==='boss')return FIRE_BOSSES.has(x.boss||0);return x.ev==='monster'&&FIRE_MONS.has(x.mon);}
 const monName=x=>x.ev==='boss'?bossOf(x).n:MONSTERS[x.mon].n;
 async function pudLand(pot,cells,p){const by=S.players.indexOf(p),dead=[];

@@ -164,6 +164,7 @@ async function monstersAct(){
 // t174: горящий монстр теряет 1 ♥ в конце фазы монстров; лёд гасит пламя; босса огонь не добивает (остаётся 1 ♥)
 function burnTick(){for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(!x.brn)continue;
   if(!isFoe(x)){x.brn=null;x.brnBy=null;continue;}
+  if(typeof fireImmune==='function'&&fireImmune(x)){x.brn=null;x.brnBy=null;continue;}   // t215: огненные монстры не горят — любой источник
   const boss=x.ev==='boss',n=boss?bossOf(x).n:MONSTERS[x.mon].n;
   if(x.frz>0){x.brn=null;x.brnBy=null;addLog(`${n}: лёд погасил пламя.`);boardDirty=true;continue;}
   if(!boss&&x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}

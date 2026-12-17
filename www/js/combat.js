@@ -505,7 +505,8 @@ async function rangedShot(p,t,R0){
       let s;
       if(!win){s=`Промах. ${m.n} заметил ${fire?'чародейку':'стрелка'}.`;addLog(`${p.name}: ${fire?'огненный шар':'выстрел'} мимо — ${m.n}.`);return s;}
       hit=true;const T=tot!=null?tot:r+b,dmg=r===20?x.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/3)-(m.armor||0))+(R.aim?1:0);x.hp=Math.max(0,x.hp-dmg);   // t180: прицельный — на 1 ♥ больше (минимум 2)
-      const brn=x.hp>0&&fire&&R.burn&&!(x.frz>0)&&!(typeof fireImmune==='function'&&fireImmune(x));   // t211: огненные монстры не горятif(brn){x.brn=R.burn;x.brnBy=S.players.indexOf(p);}   // t174: поджог (скованного льдом не поджечь)
+      const brn=x.hp>0&&fire&&R.burn&&!(x.frz>0)&&!(typeof fireImmune==='function'&&fireImmune(x));   // t211: огненные монстры не горят
+      if(brn){x.brn=R.burn;x.brnBy=S.players.indexOf(p);}   // t174: поджог (скованного льдом не поджечь)
       if(x.hp>0){sfx('success');s=`${fire?'Пламя охватило цель':'Попадание'}: −${dmg} ♥. ${m.n} ещё держится — ${x.hp} из ${x.hpMax}.${brn?` ${m.n} горит: −1 ♥ в фазе монстров ${R.burn} раунда.`:fire&&x.frz>0?' Лёд не даёт пламени разгореться.':''}`;addLog(`${p.name} ${fire?'обжёг огнём':'подстрелил'}: ${m.n} (${x.hp}/${x.hpMax}).`);return s;}
       sfx('kill');S.kills=(S.kills||0)+1;const g=between(m.loot);p.gold+=g;
       s=`${boss?'Босс повержен! В его логове раскрывается лестница вниз. ':'Монстр повержен! '}Трофей: +${g} золотых.`;

@@ -329,3 +329,33 @@ sync();
   const bt=mid.querySelector('.mmbtns');bt&&new MutationObserver(()=>{mid.scrollTop=0;upd();}).observe(bt,{childList:true});
   new MutationObserver(()=>{if(!menu.hidden)requestAnimationFrame(upd);}).observe(menu,{attributes:true,attributeFilter:['hidden']});upd();})();
 })();
+
+/* t215: новогоднее оформление меню и экрана выбора героя (флаг XMAS_THEME в js/core.js):
+   снег на камнях арки (img/menu-snow.png, тот же прямоугольник, что у арки) и гирлянда из 9 тёплых огоньков
+   вдоль свода проёма. Слой pointer-events:none, под кнопками не мешает. Мерцание — CSS-анимация opacity. */
+(function(){
+  if(typeof XMAS_THEME==='undefined'||!XMAS_THEME)return;
+  const menu=document.getElementById('mainmenu');if(!menu)return;
+  document.documentElement.classList.add('xmas');
+  const lay=document.createElement('div');lay.className='xmassnow';lay.setAttribute('aria-hidden','true');
+  const img=document.createElement('img');img.src='img/menu-snow.png';img.alt='';lay.appendChild(img);
+  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('class','xmasgarl');svg.setAttribute('viewBox','0 0 824 996');svg.setAttribute('preserveAspectRatio','none');
+  // свод проёма: дуга от левой опоры к правой (координаты картинки арки 824×996)
+  const P0=[196,318],P1=[412,176],P2=[628,318],N=9,pts=[];
+  for(let i=0;i<N;i++){const t=(i+.5)/N,u=1-t;pts.push([u*u*P0[0]+2*u*t*P1[0]+t*t*P2[0],u*u*P0[1]+2*u*t*P1[1]+t*t*P2[1]]);}
+  let d=`M${P0[0]},${P0[1]} Q${P1[0]},${P1[1]} ${P2[0]},${P2[1]}`;
+  const wire=document.createElementNS(NS,'path');wire.setAttribute('d',d);wire.setAttribute('class','xmaswire');svg.appendChild(wire);
+  pts.forEach(([x,y],i)=>{const g=document.createElementNS(NS,'g');g.setAttribute('class','xmasbulb b'+(i%3));g.style.animationDelay=(i*.37).toFixed(2)+'s';
+    const halo=document.createElementNS(NS,'circle');halo.setAttribute('cx',x);halo.setAttribute('cy',y+12);halo.setAttribute('r',17);halo.setAttribute('class','xmashalo');
+    const b=document.createElementNS(NS,'ellipse');b.setAttribute('cx',x);b.setAttribute('cy',y+12);b.setAttribute('rx',6);b.setAttribute('ry',8);b.setAttribute('class','xmaslight');
+    g.appendChild(halo);g.appendChild(b);svg.appendChild(g);});
+  lay.appendChild(svg);menu.appendChild(lay);
+  const place=()=>{if(menu.hidden)return;const mm=menu.querySelector('.mmin');if(!mm)return;
+    const r=menu.getBoundingClientRect();if(!window.__mmFire||!__mmFire.archRect)return;const [ax,ay,aw,ah]=__mmFire.archRect();
+    lay.style.left=ax+'px';lay.style.top=ay+'px';lay.style.width=aw+'px';lay.style.height=ah+'px';};
+  new ResizeObserver(place).observe(menu);addEventListener('resize',place);menu.addEventListener('scroll',place);
+  new MutationObserver(place).observe(menu,{attributes:true,attributeFilter:['hidden','class']});
+  new MutationObserver(place).observe(menu.querySelector('.mmin'),{attributes:true,attributeFilter:['class','style']});
+  place();setTimeout(place,300);setTimeout(place,1500);
+  window.__xmasMenu=()=>({on:true,snow:!!lay.querySelector('img').naturalWidth,bulbs:svg.querySelectorAll('.xmasbulb').length,rect:[lay.style.left,lay.style.top,lay.style.width,lay.style.height]});
+})();

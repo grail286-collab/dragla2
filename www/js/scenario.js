@@ -477,7 +477,8 @@ const scnFreeCell=(a,b)=>{const t=cell(a,b);return t.rev&&!t.ev&&!t.block&&!t.so
 const PRIS_REST=0,PRIS_FADE=1000,PRIS_ESC=3;   // t203: отдыха больше нет — шаг каждый раунд (с шансом пропуска PRIS_SKIP)
 // t203: пленник — в самом дальнем зале (по проходам от стартового), идёт по 1 клетке в раунд, с шансом 20% пропускает ход («Мои раны не дают мне идти быстро!»).
 // Чем ближе он к выходу, тем чаще из ближайшего прохода приходят монстры (ПРЕДЛОЖЕНИЕ: по третям пути 20% → 35% → 50% за раунд). Берсерк (орк) может нести его (−1 ♥).
-const PRIS_FAR=5,PRIS_SKIP=.2,PRIS_SAY='Мои раны не дают мне идти быстро!',PRIS_WAVE=[.2,.35,.5];
+const PRIS_FAR=5,PRIS_SKIP=.1,PRIS_SPD=2,PRIS_LAG='Узник переводит дух',   // t215: 2 клетки за ход, пропуск 10%
+  PRIS_SAY='Мои раны не дают мне идти быстро!',PRIS_WAVE=[.2,.35,.5];
 function sayAt(r,c,t,ms){try{toast(t,ms||2400);}catch(e){}}   // 2D: всплывающая строка; в 3D three3d.js рисует текст над фигуркой
 // расстояния между залами по открытым проходам от стартового зала (BFS по залам)
 function roomDists(){const m=startRoomI(),s0=rkey(m,m),dist={};if(!S.rooms[s0])return dist;dist[s0]=0;const q=[[m,m]];
@@ -513,8 +514,8 @@ function prisPass(a,b,heroes){const t=cell(a,b);if(!t.rev||t.block||t.so||t.stai
 function prisPassT(a,b,heroes){const t=cell(a,b);if(t.ev==='trap'){if(!t.rev||t.block||t.so||t.stairs||t.stairsHid)return false;
     return !(heroes&&S.players.some(q=>(alive(q)||q.mode==='dead')&&q.r===a&&q.c===b));}return prisPass(a,b,heroes);}
 function prisPath(r,c){const [hr,hc]=prisHome(),goal=(a,b)=>a===hr&&b===hc;
-  return scnBfs(r,c,goal,(a,b)=>prisPass(a,b,true))||scnBfs(r,c,goal,(a,b)=>prisPass(a,b,false))
-    ||scnBfs(r,c,goal,(a,b)=>prisPassT(a,b,true))||scnBfs(r,c,goal,(a,b)=>prisPassT(a,b,false));}
+  // t215: герои для узника не препятствие — путь без учёта героев
+  return scnBfs(r,c,goal,(a,b)=>prisPass(a,b,false))||scnBfs(r,c,goal,(a,b)=>prisPassT(a,b,false));}
 /* t207: «не ставь ловушки на единственный путь узника». Клетка-ловушка (x.ev==='trap') — «узкое место», если без неё
    от пленника (sc.at) до точки сопровождения (prisHome) не дойти. Проходимость — как у пленника, но без учёта монстров, вещей, ловушек и героев
    (глыбы, клетки со скелетом, объекты сценария и лестницы — непроходимы). Узкое место: ловушка переносится на другую подходящую клетку
@@ -585,12 +586,15 @@ async function prisFollow(){const sc=S.scn,[r,c]=sc.at,x=cell(r,c),so=x.so;
   so.wt=0;
   if(!pth){if(!so.blk){so.blk=1;addLog('Путь пленнику перекрыт — он ждёт и ищет обход.');}boardDirty=true;return;}
   if(sc.pd0==null)sc.pd0=pth.dist;
-  if(RNG()<PRIS_SKIP){so.lag=(so.lag||0)+1;addLog(`Пленник: «${PRIS_SAY}» — пропускает ход.`);sayAt(r,c,PRIS_SAY,2800);boardDirty=true;return;}   // t203
-  so.blk=0;const [nr,nc]=pth.step;
-  if(!(nr===hr&&nc===hc)&&!prisPassT(nr,nc,true))return;   // следующая клетка занята героем — подождать; t207: на ловушку можно шагнуть, если обхода нет
-  cell(nr,nc).so=so;x.so=null;so.from=[r,c];so.rest=PRIS_REST;sc.at=[nr,nc];sc.pdist=pth.dist-1;boardDirty=true;boardFull=true;
-  lookCell(nr,nc,1500);render();await wait(260);
-  if(nr===hr&&nc===hc)await prisArrive(cell(nr,nc));
+  if(RNG()<PRIS_SKIP){so.lag=(so.lag||0)+1;addLog(`Узник пропускает ход: «${PRIS_LAG}».`);sayAt(r,c,PRIS_LAG,2800);boardDirty=true;return;}   // t215: 10%
+  so.blk=0;
+  for(let st=0;st<PRIS_SPD;st++){   // t215: до 2 клеток за ход; дошёл на первом шаге — стоп
+    const [cr,cc]=sc.at,cx=cell(cr,cc),pp=st?prisPath(cr,cc):pth;if(!pp)break;
+    const [nr,nc]=pp.step;
+    cell(nr,nc).so=so;cx.so=null;so.from=[cr,cc];so.rest=PRIS_REST;sc.at=[nr,nc];sc.pdist=pp.dist-1;boardDirty=true;boardFull=true;
+    lookCell(nr,nc,1500);render();await wait(260);
+    if(nr===hr&&nc===hc){await prisArrive(cell(nr,nc));break;}
+    if(!prisLive())break;}
   scnCheck();}
 // дошёл ровно до точки: растворяется и исчезает, потом — победа
 async function prisArrive(x){const sc=S.scn,so=x.so;if(!so||so.fade)return;
