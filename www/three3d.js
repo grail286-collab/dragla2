@@ -386,7 +386,26 @@ function stampRim(rims,rimN,rimEdges){
     const tile=pickBigWallTile(q,c,81),v=.38+hsh(q,c,48)*.24,col=new THREE.Color(v,v,v*1.04);
     rims.forEach((m,t)=>{if(t!==tile)poolDel(m,j);else poolSet(m,j,dm.matrix,col);});
     j++;});
-}
+  xmasRimPend=true;}
+let xmasRimPend=false;
+// t215: новогоднее оформление поля (XMAS_THEME в js/core.js): снег по верху каменной рамки и припорошённые верхушки стен и колонн.
+// Пол и клетки не трогаем. Статичные InstancedMesh без новых источников света и шейдеров.
+const XMAS=()=>typeof XMAS_THEME!=='undefined'&&XMAS_THEME;
+const xmasMat=new THREE.MeshLambertMaterial({color:0xeaf2ff});
+let xmasRimM=null;
+function xmasRim(){if(!XMAS()||!B&&false)return;
+  const list=[];
+  for(let q=-1;q<N;q++)for(const [r,c] of [[-1,q],[q+1,-1],[N,q+1],[q,N]]){const [x,z]=cellXZ(r,c),h=(.4+hsh(r,c,41)*.5)*1.5,w=.82+hsh(r,c,42)*.26;
+    list.push([x+(hsh(r,c,43)-.5)*.14,h-.3,z+(hsh(r,c,44)-.5)*.14,w*1.02,w*1.02,(hsh(r,c,45)-.5)*.3]);}
+  rimEdgesOf().forEach(([r,c,dr,dc],e)=>{const [x,z]=cellXZ(r,c),q=e*7+3,h=(.4+hsh(q,r,41)*.5)*1.5,w=.86+hsh(q,c,42)*.3,d=.36+hsh(q,c,49)*.16;
+    list.push([x+dc*.32+(hsh(q,r,43)-.5)*.1,h-.3,z+dr*.32+(hsh(q,r,44)-.5)*.1,dr?w*1.02:d*1.06,dr?d*1.06:w*1.02,(hsh(q,c,45)-.5)*.3]);});
+  const par=xmasRimM&&xmasRimM.parent;if(xmasRimM){xmasRimM.parent&&xmasRimM.parent.remove(xmasRimM);}
+  const m=new THREE.InstancedMesh(rimGeoShared(),xmasMat,Math.max(1,list.length));
+  list.forEach(([x,y,z,sx,sz,ry],i)=>{dm.position.set(x,y+.035,z);dm.rotation.set(0,ry,0);dm.scale.set(sx,.07,sz);dm.updateMatrix();m.setMatrixAt(i,dm.matrix);});
+  dm.rotation.set(0,0,0);m.instanceMatrix.needsUpdate=true;m.castShadow=false;m.receiveShadow=false;m.frustumCulled=false;
+  xmasRimM=m;if(par)par.add(m);}
+function rimEdgesOf(){const out=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(inChasm(r,c))for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const r2=r+dr,c2=c+dc;if(inB(r2,c2)&&!inChasm(r2,c2)&&!inRoom(r2,c2))out.push([r,c,dr,dc]);}return out;}
+let rimGeoX=null;function rimGeoShared(){return rimGeoX||(rimGeoX=new THREE.BoxGeometry(1,1,1));}
 const dm=new THREE.Object3D();
 function cellXZ(r,c){return [c-C,r-C];}
 function build(){
@@ -433,6 +452,7 @@ function build(){
     rim.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(rimN*3),3);
     g.add(rim);rims.push(rim);
   }
+  if(XMAS()){xmasRim();if(xmasRimM)g.add(xmasRimM);}   // t215
   // временный B.zero, чтобы stampRim мог прятать чужие плитки до присваивания B
   const _prevB=B;B={zero};stampRim(rims,rimN,rimEdges);B=_prevB;
   // основание под всем полем
@@ -773,6 +793,7 @@ function addScn(g,k,r,c){const o=k.so,yaw=hsh(r,c,91)*6.28;
     const d=new THREE.Mesh(glowDisc,itemGlow);d.position.y=.015;d.scale.setScalar(kk);GG.add(d);
     scnLabel(GG,o.good?'✠':'⛧',o.good?'#8fd0ff':'#ff5a3a',AK[2]*kk+.22);const bar=hpBar(o.hp,o.hpMax);bar.position.y=AK[2]*kk;GG.add(bar);}
   else if(o.k==='prisoner'||o.k==='npc'){const w=scnPut(g,o.k==='npc'?'pathfinder':'gnome_warrior',o.k==='npc'?.62:.5,o.k==='npc'?0xb8d4ff:0x9a9aa6,yaw);
+    if(o.k==='prisoner')g.userData.pris=1;   // t215: узник может стоять на одной клетке с героем — кадр разводит модели
     if(o.k==='prisoner'&&o.car&&w){g.userData.car=1;g.userData.carW=w;o.from=null;}   // t203: на плечах Берсерка — модель рисуется у него, кадр двигает её за фишкой
     if(o.k==='prisoner'&&o.from){const [fx,fz]=cellXZ(o.from[0],o.from[1]),[tx,tz]=cellXZ(r,c);if(w){w.position.set(fx-tx,0,fz-tz);w.rotation.y=Math.atan2(tx-fx,tz-fz);g.userData.slide={o:w,t0:performance.now()};}o.from=null;}   // t191: пленник идёт плавно и смотрит по ходу
     if(o.k==='prisoner'&&o.fade){const ms=[];if(w)w.traverse(q=>{if(q.isMesh){q.material=q.material.clone();q.material.transparent=true;q.material.depthWrite=false;ms.push(q.material);}});g.userData.fade={t0:performance.now(),ms};return;}   // t191: дошёл до точки — растворяется (без кольца, метки и полоски)
@@ -841,6 +862,32 @@ function addJunk(g,r,c){
       g.add(b);if(hsh(r,c,85)<.4){const b2=b.clone();b2.position.x+=.18*(px<0?1:-1);b2.rotation.y+=1;g.add(b2);}}}
   else if(v<.55)pile(2+Math.floor(hsh(r,c,72)*3),-px,-pz,.2,false);                      // мелкая каменная крошка
 }
+
+// t215: снег на верхушках внутренних стен и колонн — по одной «шапке» на блок стены, повторяет раскладку syncCell
+let xmasWallM=null,xmasWallN=0;const xmasWallIdx=new Map();
+function xmasWalls(){if(!XMAS()||!B)return;
+  if(!xmasWallM||xmasWallM.parent!==B.g){if(xmasWallM&&xmasWallM.parent)xmasWallM.parent.remove(xmasWallM);
+    xmasWallN=N*N*16;xmasWallM=new THREE.InstancedMesh(rimGeoShared(),xmasMat,xmasWallN);xmasWallM.frustumCulled=false;xmasWallM.castShadow=false;
+    const z=new THREE.Matrix4().makeScale(0,0,0);for(let i=0;i<xmasWallN;i++)xmasWallM.setMatrixAt(i,z);B.g.add(xmasWallM);xmasWallIdx.clear();}
+  const hide=wi=>{dm.position.set(0,-99,0);dm.rotation.set(0,0,0);dm.scale.set(0,0,0);dm.updateMatrix();xmasWallM.setMatrixAt(wi,dm.matrix);};
+  const put=(wi,px,pz,w,dd,f)=>{if(S.rules==='descent')f*=2.25;else f*=1.15;
+    dm.position.set(px,TILE_Y+WALL_H*f+.025,pz);dm.rotation.set(0,0,0);dm.scale.set(w*1.08,.05,dd*1.08);dm.updateMatrix();xmasWallM.setMatrixAt(wi,dm.matrix);};
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const i=r*N+c,k=cell(r,c),[x,z]=cellXZ(r,c);
+    const cage=k.block&&k.cage&&S.rules==='descent';
+    const on=!(inRoom(r,c)||inChasm(r,c))&&k.rev&&!(k.block&&!cage);
+    if(!on){for(let j=0;j<16;j++)hide(i*16+j);continue;}
+    const ex=new Set(exitsOf(r,c,k)),a=.17,o=.5-a/2,mid=1-a*2;
+    SLOTS.forEach(([sx,sz,d],j)=>{
+      if(d==='c'){if(S.rules==='descent'&&ex.has(sz<0?'U':'D')&&ex.has(sx<0?'L':'R')){hide(i*16+j);return;}
+        put(i*16+j,x+sx*o,z+sz*o,a*(1+hsh(r,c,110+j)*.12),a*(1+hsh(r,c,114+j)*.12),1.15+hsh(r,c,118+j)*.45);return;}
+      const base=i*16+4+(j-4)*3;
+      if(ex.has(d)){for(let q=0;q<3;q++)hide(base+q);return;}
+      const ps=[0,1,2].map(q=>.6+hsh(r,c,130+j*3+q)),sum=ps[0]+ps[1]+ps[2],along=d==='U'||d==='D';let t=-mid/2;
+      ps.forEach((pp,q)=>{const L=mid*pp/sum,cen=t+L/2;t+=L;const f=.8+hsh(r,c,150+j*3+q)*.6,th=a*(.88+hsh(r,c,170+j*3+q)*.3);
+        if(along)put(base+q,x+cen,z+sz*o,L*.97,th,f);else put(base+q,x+sx*o,z+cen,th,L*.97,f);});});}
+  xmasWallM.instanceMatrix.needsUpdate=true;}
+window.__xmas3d=()=>({on:XMAS(),rim:!!(xmasRimM&&xmasRimM.parent),rimN:xmasRimM?xmasRimM.count:0,walls:!!(xmasWallM&&xmasWallM.parent)});
+
 function syncDeco(r,c){
   const i=r*N+c,k=cell(r,c);if(k.block&&!(k.cage&&S.rules==='descent'))return;
   const thief=k.stash&&k.stash.kind==='kobold';
@@ -1455,6 +1502,7 @@ function frame(){
   if(!S)return;
   if(!B||B.G!==S||B.N!==N||B.cells!==S.cells)build();
   // клетки: проверяем по кусочку поля за кадр, чтобы не тормозить
+  if(XMAS()&&(now-lastCells>120||B.anim.length))xmasWalls();   // t215
   if(now-lastCells>120||B.anim.length){lastCells=now;for(let r=0;r<N;r++)for(let c=0;c<N;c++){syncCell(r,c,now);if(!inRoom(r,c)&&!inChasm(r,c))syncDeco(r,c);}}
   syncFire();syncArrows(now);syncPud(t,now);syncAimCells();pudPrevSync();   // t203: лужи, подсветка клеток прицела
   // анимация раскрытия: скала опускается
@@ -1471,7 +1519,8 @@ function frame(){
     const down=p.mode==='dead'&&S.rules==='descent'&&p.r!=null;   // «Спуск»: герой без сил лежит на поле, пока его не поднимут
     const vis=(p.mode!=='dead'||down)&&p.mode!=='home';T.g.visible=vis;if(!vis)return;
     let x,z;if(p.mode==='room'){[x,z]=roomSpot(i);}else{[x,z]=cellXZ(p.r,p.c);}
-    const bx=x,bz=z,co=crowd.get(i);if(co){x+=co[0];z+=co[1];}   // t186: x,z — с поправкой на угол клетки; bx,bz — центр клетки (для поворота)
+    const bx=x,bz=z,co=crowd.get(i);if(co){x+=co[0];z+=co[1];}
+    else if(p.r!=null&&p.mode!=='room'&&cell(p.r,p.c).so&&cell(p.r,p.c).so.k==='prisoner'&&cell(p.r,p.c).so.free){x-=CROWD_O*1.1;z+=CROWD_O*1.1;}   // t215: герой один на клетке с узником — в противоположный угол   // t186: x,z — с поправкой на угол клетки; bx,bz — центр клетки (для поворота)
     if(T.x===null||Math.hypot(x-T.x,z-T.z)>3){T.x=x;T.z=z;T.bx=bx;T.bz=bz;
       // старт / телепорт: в режимах с логовом смотрит на его центр (в «Спуске» логова нет — как раньше)
       if(T.hd==null){const yw=faceLairYaw(x,z);if(yw!=null)T.hd=T.hdT=yw;}}
@@ -1514,6 +1563,10 @@ function frame(){
     if(T.fig){T.fig.rotation.y=T.hd||0;if(T.fly)T.fig.position.y=Math.sin(t*2+h.id)*.06;}else T.g.position.y=T.y+Math.sin(t*2+h.id)*.04;});
   B.deco.forEach(d=>{if(!d||!d.g.userData.fade)return;const fd=d.g.userData.fade,k=fd.hold!=null?fd.hold:Math.max(0,1-(performance.now()-fd.t0)/PRIS_FADE_MS);/* fd.hold — только для снимков */fd.ms.forEach(m=>{m.opacity=k;});shadowDirty=true;});   // t191: растворение пленника
   B.deco.forEach(d=>{if(!d)return;const u=d.g.userData;if(u.monW&&u.monT!=null){let dd=u.monT-u.monW.rotation.y;dd=Math.atan2(Math.sin(dd),Math.cos(dd));if(Math.abs(dd)>.01){u.monW.rotation.y+=dd*Math.min(1,dt*10);shadowDirty=true;}else u.monT=null;}});   // t191
+  B.deco.forEach((d,di)=>{if(!d||!d.g.userData.pris)return;   // t215: узник на клетке с героем — сдвиг в угол клетки, как у героев (t186)
+    const r=Math.floor(di/N),c=di%N,[x,z]=cellXZ(r,c),hs=S.players.filter(q=>q.r===r&&q.c===c&&(alive(q)||q.mode==='dead'));
+    const off=hs.length?.27:0,tx=x+(off?CROWD_O*1.1:0),tz=z+(off?-CROWD_O*1.1:0);
+    if(Math.abs(d.g.position.x-tx)>.002||Math.abs(d.g.position.z-tz)>.002){d.g.position.x+=(tx-d.g.position.x)*.35;d.g.position.z+=(tz-d.g.position.z)*.35;shadowDirty=true;activeUntil=Math.max(activeUntil,now+300);}});
   B.deco.forEach(d=>{if(!d||!d.g.userData.car)return;const u=d.g.userData,qi=S.players.findIndex(q=>q.carry),T=qi>=0?tokens.get(qi):null;   // t203: пленник на плечах Берсерка
     if(T&&u.carW){u.carW.position.set(T.g.position.x-d.g.position.x,T.g.position.y+.5,T.g.position.z-d.g.position.z);u.carW.rotation.set(0,(T.hd||0)+Math.PI/2,1.3);u.carW.matrixAutoUpdate=true;u.carW.updateMatrix();u.carW.updateMatrixWorld(true);shadowDirty=true;}});
   sayTick(now);
@@ -1615,3 +1668,6 @@ window.__3d={R,cam,cv,loader,B:()=>B,FIG:()=>FIG,tokens:()=>tokens,edgeOpen,info
   }).then(()=>loader.hide());
 })();
 })();
+// t215: снежный слой поверх каменной рамки поля
+(function(){if(typeof XMAS_THEME==='undefined'||!XMAS_THEME)return;const add=()=>{const bs=document.querySelector('.boardslot');if(bs&&!bs.querySelector('.xmasframe')){const i=document.createElement('i');i.className='xmasframe';i.setAttribute('aria-hidden','true');bs.appendChild(i);}};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
