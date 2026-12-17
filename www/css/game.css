@@ -1365,3 +1365,31 @@ button:focus-visible,.pick:focus-visible{outline:none}
 :root .potmenu button.potb[data-pot=oil]{border-color:#e0b060}
 :root .potmenu button.potb[data-pot=acid]{border-color:#9dff5a}
 :root .potmenu button.potx{align-self:flex-start;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;font-size:14px}
+
+/* ===== t215: новогоднее оформление (класс xmas на <html> ставит js/menufire.js при XMAS_THEME=true) ===== */
+#mainmenu .xmassnow{position:fixed;pointer-events:none;z-index:1}
+#mainmenu .xmassnow img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#mainmenu .xmasgarl{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#mainmenu .xmaswire{fill:none;stroke:rgba(40,30,20,.55);stroke-width:2}
+#mainmenu .xmashalo{fill:#ffc35a;opacity:.28}
+#mainmenu .xmaslight{fill:#ffd98a;stroke:#fff3cf;stroke-width:1.2}
+#mainmenu .xmasbulb{animation:xmasTw 3.2s ease-in-out infinite}
+#mainmenu .xmasbulb.b1{animation-duration:2.6s}#mainmenu .xmasbulb.b2{animation-duration:3.8s}
+@keyframes xmasTw{0%,100%{opacity:.55}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#mainmenu .xmasbulb{animation:none}}
+/* снег на верхних гранях каменных плашек меню */
+html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::before,html.xmas #mainmenu .mmvk::before{
+  content:"";position:absolute;left:2px;right:2px;top:-9px;height:9px;pointer-events:none;z-index:2;
+  background:
+    radial-gradient(ellipse 22% 90% at 12% 100%,#f6faff 60%,transparent 72%),
+    radial-gradient(ellipse 30% 100% at 38% 100%,#f6faff 62%,transparent 74%),
+    radial-gradient(ellipse 26% 95% at 64% 100%,#f6faff 60%,transparent 72%),
+    radial-gradient(ellipse 24% 90% at 88% 100%,#f6faff 60%,transparent 72%),
+    linear-gradient(to bottom,transparent 30%,#eef5ff 32%,#eef5ff 70%,transparent 72%);
+  filter:drop-shadow(0 2px 1.5px rgba(110,160,220,.55))}
+/* t215: снег/иней по верхнему краю каменной рамки поля (слой .xmasframe создаёт three3d.js при XMAS_THEME) */
+.boardslot>.xmasframe{position:absolute;z-index:8;pointer-events:none;
+  left:calc(var(--gs)*-6px);right:calc(var(--gs)*-5px);top:calc(var(--gs)*-32px);bottom:calc(var(--gs)*-11px);
+  border-style:solid;border-color:transparent;
+  border-width:calc(var(--gs)*260px) calc(var(--gs)*300px) calc(var(--gs)*235px) calc(var(--gs)*300px);
+  border-image:url(../img/frame3-snow.png) 260 300 235 300 / calc(var(--gs)*260px) calc(var(--gs)*300px) calc(var(--gs)*235px) calc(var(--gs)*300px) / 0 round}
