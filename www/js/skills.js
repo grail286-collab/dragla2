@@ -211,16 +211,25 @@ function pudCells(r,c,from){const out=[],rm=roomAt(r,c);const fr=from?from[0]:r,
   let dr=-Math.sign(fr-r),dc=-Math.sign(fc-c);   // от бросающего
   if(!dr)dr=fits(r+1,c)?1:-1;if(!dc)dc=fits(r,c+1)?1:-1;
   if(!fits(r+dr,c))dr=-dr;if(!fits(r,c+dc))dc=-dc;
-  for(const [a,b] of [[r,c],[r+dr,c],[r,c+dc],[r+dr,c+dc]]){if(!inB(a,b))continue;const x=cell(a,b);if(!x.rev||x.block||x.col||roomAt(a,b)!==rm)continue;out.push([a,b]);}return out;}
+  const sq=(er,ec)=>[[r,c],[r+er,c],[r,c+ec],[r+er,c+ec]].filter(([a,b])=>{if(!inB(a,b))return false;const x=cell(a,b);return !!(x.rev&&!x.block&&!x.col);});   // t212u: соседний зал тоже годится — иначе у края зала лужа была бы меньше 4 клеток
+  out.push(...sq(dr,dc));
+  // t212u: ровно 4 клетки. Если квадрат «от бросающего» упёрся в глыбу/закрытую клетку — берём другой квадрат 2×2 с выбранной клеткой,
+  // где все 4 клетки проходимы: сначала тот, что ближе к стороне «от бросающего» (скалярное произведение), при равенстве — порядок [[dr,dc],[dr,-dc],[-dr,dc],[-dr,-dc]]. Без RNG().
+  if(out.length<4){let best=null,bs=-Infinity;
+    for(const [er,ec] of [[dr,dc],[dr,-dc],[-dr,dc],[-dr,-dc]]){const q=sq(er,ec);if(q.length<4)continue;const sc=er*dr+ec*dc;if(sc>bs){bs=sc;best=q;}}
+    if(best)return best;}
+  return out;}
 function pudAdd(k,cells,by){const L=(S.pud||[]).map(u=>({...u,cells:u.cells.filter(q=>!cells.some(z=>z[0]===q[0]&&z[1]===q[1]))})).filter(u=>u.cells.length);
   L.push({k,cells,t:k==='oil'?PUD_OIL_T:PUD_ACID_T,fire:0,by});S.pud=L;boardDirty=true;boardFull=true;}
 function pudIgnite(r,c,p){const u=pudOilAt(r,c);if(!u)return false;u.fire=PUD_FIRE_T;u.by=S.players.indexOf(p);sfx('fire');boardDirty=true;boardFull=true;render();
+  pudBurnAll(u,p);   // t211: кто стоит в луже в момент поджога — загорается
   addLog(`Масляная лужа вспыхивает! Горит ${PUD_FIRE_T} раунда: кто в огне — −1 ♥ в конце раунда.`);toast('🔥 Масляная лужа горит!',2200);return true;}
 async function igniteCast(p,t,R){faceHero(p,t.r,t.c);if(window.shotFx)try{shotFx(p.r,p.c,t.r,t.c,true,'fire');}catch(e){}await wait(400);pudIgnite(t.r,t.c,p);
   addLog(`${p.name}: «${R.n}» — в масляную лужу.`);await modal({icon:'🔥',tone:'fire',title:`${R.n}: масляная лужа`,sub:`Чародейка · ${p.name}`,text:`Огненный шар падает в масло — лужа вспыхивает целиком и горит ${PUD_FIRE_T} раунда. Кто стоит в огне — герой или монстр — теряет 1 ♥ в конце каждого раунда.\n\nПерезарядка: ${R.cd} хода.`});}
 async function throwCast(p,t,pot,R){faceHero(p,t.r,t.c);const cells=pudCells(t.r,t.c,[p.r,p.c]);if(!cells.length)return;
   if(window.shotFx)try{shotFx(p.r,p.c,t.r,t.c,true,pot);}catch(e){}await wait(450);
   pudAdd(pot,cells,S.players.indexOf(p));sfx('potion');render();
+  await pudLand(pot,cells,p);   // t211: масло/кислота, упавшие на клетку с монстром или героем
   const P0=POT[pot];addLog(`${p.name}: «${P0.n}» — ${pot==='oil'?'масляная':'кислотная'} лужа (${cells.length} кл.).`);
   await modal({icon:P0.ic,tone:pot==='oil'?'gold':'good',title:P0.n,sub:`Алхимик · ${p.name}`,text:pot==='oil'
     ?`Бутыль разбивается — по полу растекается масло (${cells.length} кл.). Кто наступит — монстр или герой — поскользнётся и пропустит ход.\n\nОгненный шар Чародейки подожжёт лужу: огонь горит ${PUD_FIRE_T} раунда, −1 ♥ каждому, кто в нём стоит. Без огня лужа высохнет за ${PUD_OIL_T} раундов.\n\nПерезарядка зелий: ${R.cd} хода.`
@@ -229,6 +238,7 @@ async function throwCast(p,t,pot,R){faceHero(p,t.r,t.c);const cells=pudCells(t.r
 function cureAll(q){const was=[];
   if(q.poison>0||q.psnTurn){q.poison=0;q.psnTurn=false;was.push('яд');}
   if(q.burn>0||q.burnTurn){q.burn=0;q.burnTurn=false;was.push('ожог');}
+  if(q.brn>0){q.brn=0;was.push('горение');}   // t211
   if(q.sick>0||q.sickTurn){q.sick=0;q.sickTurn=false;was.push('болезнь');}
   if(q.acid>0||q.acidTurn){q.acid=0;q.acidTurn=false;was.push('кислота');}
   if(q.oil){if(q.stun>0)q.stun--;q.oil=0;was.push('масло');}
@@ -239,6 +249,7 @@ function cureAll(q){const was=[];
   return was;}
 // шаг героя на лужу
 async function pudStepHero(p){const u=pudAt(p.r,p.c);if(!u||!alive(p))return;
+  if(u.k==='oil'&&u.fire){heroBurn(p);return;}   // t211: горящее масло — статус «горит»
   if(u.k==='oil'&&!u.fire){if(warded(p)){addLog(`${p.name} ступает в масло — камень судьбы уберёг.`);return;}p.stun=(p.stun||0)+1;p.oil=1;sfx('wall');try{buzz(60);}catch(e){}
     addLog(`${p.name} поскользнулся в масле — пропуск хода.`);toast(`${p.name} поскользнулся в масле: пропуск хода`,2200);boardDirty=true;return;}
   if(u.k==='acid'){const t=harm(p,{dmg:1});p.acid=ACID_HERO_T;addLog(`${p.name} ступает в кислоту: ${t}, ${ACID_B} ко всем проверкам на ${ACID_HERO_T} хода.`);toast(`${p.name}: кислота −1 ♥, ${ACID_B} к проверкам`,2200);sfx('poison');boardDirty=true;
@@ -249,7 +260,9 @@ function monFxMove(x,t){MON_FX.forEach(k=>{t[k]=x[k]||null;x[k]=null;});}
 function monFxClear(x){MON_FX.forEach(k=>{x[k]=null;});}
 // шаг монстра на лужу; true — монстр должен остановиться (масло или погиб)
 function pudStepMon(r,c){const u=pudAt(r,c),x=cell(r,c);if(!u||!isFoe(x)||x.ev==='boss')return false;const n=MONSTERS[x.mon].n;
-  if(u.k==='oil'&&!u.fire){x.oilSk=1;addLog(`${n} поскользнулся в масле — пропускает ход.`);toast(`${n} поскользнулся в масле!`,1600);boardDirty=true;boardFull=true;return true;}
+  if(u.k==='oil'&&u.fire){if(!fireImmune(x)){x.brn=FIRE_BURN;x.brnBy=u.by??null;boardDirty=true;boardFull=true;}return false;}   // t211
+  if(u.k==='oil'&&!u.fire){if(fireImmune(x))return false;x.oilSk=1;addLog(`${n} поскользнулся в масле — пропускает ход.`);toast(`${n} поскользнулся в масле!`,1600);boardDirty=true;boardFull=true;return true;}
+  if(u.k==='acid'&&fireImmune(x))return false;   // t211
   if(u.k==='acid'){u.cells=u.cells.filter(q=>!(q[0]===r&&q[1]===c));S.pud=S.pud.filter(v=>v.cells.length);
     if(x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}x.hp--;x.acN=(x.acN||0)+1;x.acT=ACID_MON_T;boardDirty=true;boardFull=true;sfx('poison');
     addLog(`${n} ступает в кислоту: −1 ♥ (${Math.max(0,x.hp)} из ${x.hpMax}), ${ACID_B*x.acN} к атаке.`);
@@ -258,16 +271,12 @@ function pudStepMon(r,c){const u=pudAt(r,c),x=cell(r,c);if(!u||!isFoe(x)||x.ev==
   return false;}
 // конец раунда: огонь жжёт, лужи сохнут, штраф кислоты у монстров проходит
 async function pudTick(){const L=S.pud||[],dead=[];
-  for(const u of L){if(u.fire>0){for(const [r,c] of u.cells){
-      for(const q of S.players)if(alive(q)&&q.mode==='out'&&q.r===r&&q.c===c){const t=harm(q,{dmg:1});addLog(`${q.name} в огне: ${t}.`);if(q.hp<=0)dead.push(q);}
-      const x=cell(r,c);if(isFoe(x)){const boss=x.ev==='boss',n=boss?bossOf(x).n:MONSTERS[x.mon].n;if(!boss&&x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}
-        if(boss&&x.hp<=1)continue;x.hp--;addLog(`${n} в огне: −1 ♥ (${Math.max(0,x.hp)} из ${x.hpMax}).`);
-        if(x.hp<=0&&!boss){const p=S.players[u.by],g=between(MONSTERS[x.mon].loot);if(p&&alive(p))p.gold+=g;S.kills=(S.kills||0)+1;sfx('kill');addLog(`${n} сгорел в масле!`);
-          Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,tag:null,elit:null,frz:null,brn:null,brnBy:null});monFxClear(x);}}}
+  for(const u of L){if(u.fire>0){   // t211: урон теперь через статус «горит» (pudBurnTick), а не −1 ♥ всем в луже
       u.fire--;if(u.fire<=0){u.cells=[];addLog('Масляная лужа догорела.');}}
     else{u.t--;if(u.t<=0)u.cells=[];}}
   S.pud=L.filter(u=>u.cells.length);
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(!isFoe(x)){if(x.acN||x.acT||x.oilSk||x.cst)monFxClear(x);continue;}if(x.acT>0){x.acT--;if(!x.acT)x.acN=null;}}
+  await pudBurnTick();   // t211
   boardDirty=true;boardFull=true;render();
   for(const q of dead)if(q.hp<=0&&q.mode!=='dead')await die(q,'','🔥','Сгорел в огне');}
 // t203: шаман и ведьма — при первом контакте с героем (бой), разово, 20%: болезнь (−3 ко всем проверкам 6 ходов) / отравление (как газ)
@@ -302,3 +311,54 @@ async function sneakCast(p,t,R){const r0=p.r,c0=p.c,rm0=roomAt(r0,c0);sfx('step'
   addLog(`${p.name}: «${R.n}» — бесшумно переходит на ${cheb(r0,c0,t.r,t.c)} кл.`);await wait(450);
   if(roomAt(p.r,p.c)!==rm0)try{await roomTrapCheck(p);}catch(e){}
   if(alive(p)){try{descSpot(p);}catch(e){}try{scnStep(p);}catch(e){}if(S.pud&&S.pud.length)await pudStepHero(p);}}
+
+/* ===== t211: лужи алхимика — эффекты в момент падения и горение =====
+   1. Масло легло на клетку с монстром или героем — он пропускает свой следующий ход (друзья тоже).
+   2. Кислота легла на клетку с монстром или героем — он сразу теряет здоровье: урон кислоты за шаг = 1 ♥ (ACID_LAND).
+   3. Горящее масло: кто стоит в нём при поджоге, заходит или остаётся — статус «горит», как от «Огненного шара» Чародейки
+      (монстр: x.brn = 2, −1 ♥ в конце фазы монстров; повторно не складывается, а обновляется). У героя такого статуса не было
+      (огненный шар героев не бьёт) — герою тот же статус: p.brn = 2, −1 ♥ в конце фазы монстров (ПРЕДЛОЖЕНИЕ: та же механика).
+      Прежний урон −1 ♥ в конце раунда всем, кто стоит в горящей луже, заменён статусом, чтобы урон не удваивался.
+   4. Огненные монстры: признака иммунитета к файерболу в коде нет — взяты монстры «огненной» темы (ПРЕДЛОЖЕНИЕ):
+      Огненный бес (8), Бес-огнеметатель (16), боссы «Повелитель огня» (4) и «Огненный вождь» (5). На них не действуют
+      ни масло, ни кислота, ни горение (толкование: «это не действует» — про все эффекты). */
+const ACID_LAND=1,FIRE_BURN=(SPELL.mage&&SPELL.mage.burn)||2;
+const FIRE_MONS=new Set([8,16]),FIRE_BOSSES=new Set([4,5]);
+function fireImmune(x){if(!x)return false;if(x.ev==='boss')return FIRE_BOSSES.has(x.boss||0);return x.ev==='monster'&&FIRE_MONS.has(x.mon);}
+const monName=x=>x.ev==='boss'?bossOf(x).n:MONSTERS[x.mon].n;
+async function pudLand(pot,cells,p){const by=S.players.indexOf(p),dead=[];
+  for(const [r,c] of cells){const x=cell(r,c);
+    for(const q of S.players){if(!alive(q)||q.mode!=='out'||q.r!==r||q.c!==c)continue;
+      if(pot==='oil'){const u=pudAt(r,c);if(u&&u.k==='oil'&&u.fire){heroBurn(q);continue;}   // масло легло в горящую лужу
+        if(warded(q)){addLog(`${q.name}: масло — камень судьбы уберёг.`);continue;}
+        if(!q.oil&&!(q.stun>0))q.stun=(q.stun||0)+1;q.oil=1;   // уже пропускает ход — повторно не складывается
+        addLog(`${q.name}: масло упало под ноги — скользко, пропуск хода.`);toast(`${q.name}: Скользко — пропуск хода`,2400);}
+      else{const t=harm(q,{dmg:ACID_LAND});q.acid=ACID_HERO_T;addLog(`${q.name}: кислота попала на него: ${t}, ${ACID_B} ко всем проверкам на ${ACID_HERO_T} хода.`);toast(`${q.name}: кислота −${ACID_LAND} ♥`,2200);
+        if(q.hp<=0&&q.mode!=='dead')dead.push(q);}}
+    if(!isFoe(x))continue;const n=monName(x);
+    if(fireImmune(x)){addLog(`${n}: огненный — ${pot==='oil'?'масло':'кислота'} на него не действует.`);continue;}
+    if(pot==='oil'){x.oilSk=1;addLog(`${n}: масло упало под ноги — пропустит ход.`);}
+    else{const boss=x.ev==='boss';
+      if(!boss&&x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}
+      if(boss&&x.hp<=1){addLog(`${n}: кислота попала на него, но босс держится на последнем сердце.`);continue;}
+      x.hp-=ACID_LAND;if(!boss){x.acN=(x.acN||0)+1;x.acT=ACID_MON_T;}
+      addLog(`${n}: кислота попала на него: −${ACID_LAND} ♥ (${Math.max(0,x.hp)} из ${x.hpMax}).`);
+      if(!boss&&x.hp<=0){const g=between(MONSTERS[x.mon].loot);if(p&&alive(p))p.gold+=g;S.kills=(S.kills||0)+1;addLog(`${n} растворился в кислоте!`);
+        Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,tag:null,elit:null,frz:null,brn:null,brnBy:null});monFxClear(x);}}}
+  boardDirty=true;boardFull=true;render();
+  for(const q of dead)if(q.hp<=0&&q.mode!=='dead')await die(q,'','🧪','Без сил');}
+function heroBurn(q){if(!alive(q)||q.mode!=='out')return;if(warded(q))return;const had=q.brn>0;q.brn=FIRE_BURN;
+  addLog(`${q.name} ${had?'снова ':''}горит (горящее масло): −1 ♥ в конце фазы монстров, ${FIRE_BURN} раунда.`);toast(`🔥 ${q.name} горит!`,2000);boardDirty=true;}
+function pudBurnAll(u,p){for(const [r,c] of u.cells){const x=cell(r,c);
+  for(const q of S.players)if(q.r===r&&q.c===c)heroBurn(q);
+  if(isFoe(x)&&!fireImmune(x)&&!(x.frz>0)){x.brn=FIRE_BURN;x.brnBy=S.players.indexOf(p);}}
+  boardDirty=true;boardFull=true;}
+// остаётся в горящем масле — статус обновляется каждый раунд; горение героя
+async function pudBurnTick(){const dead=[];
+  for(const u of (S.pud||[])){if(!(u.k==='oil'&&u.fire>0))continue;for(const [r,c] of u.cells){const x=cell(r,c);
+    for(const q of S.players)if(q.r===r&&q.c===c&&alive(q)&&q.mode==='out'&&!warded(q))q.brn=FIRE_BURN;
+    if(isFoe(x)&&!fireImmune(x)&&!(x.frz>0)){x.brn=FIRE_BURN;x.brnBy=u.by??null;}}}
+  for(const q of S.players){if(!(q.brn>0))continue;if(!alive(q)||q.mode!=='out'){q.brn=0;continue;}
+    const t=harm(q,{dmg:1});q.brn--;addLog(`${q.name} горит: ${t}.`);boardDirty=true;
+    if(q.hp<=0&&q.mode!=='dead')dead.push(q);else if(!q.brn)addLog(`${q.name}: пламя погасло.`);}
+  for(const q of dead)if(q.hp<=0&&q.mode!=='dead')await die(q,'','🔥','Сгорел');}

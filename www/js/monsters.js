@@ -50,6 +50,7 @@ async function bossesAct(){
     const b=bossOf(x),rm=roomAt(r,c);
     if(!x.awake){if(!S.players.some(q=>alive(q)&&roomAt(q.r,q.c)===rm)&&!(coopOn()&&heroPath(r,c,scnDark()?3:BOSS_SENSE)))continue;x.awake=true;x.bt=0;addLog(`${b.n} поднимается навстречу отряду!`);toast(`${b.n} пробудился!`,2200);continue;}
     if(x.frz>0){addLog(`${b.n} скован льдом.`);continue;}   // t171: «Ледяные оковы»
+    if(x.oilSk>0){x.oilSk=null;addLog(`${b.n} выбирается из масла — пропускает ход.`);boardDirty=true;continue;}   // t211
     x.bt=(x.bt||0)+1;
     if(b.regen&&x.hp<x.hpMax&&x.bt%2===0){x.hp++;   // t169 (ПРЕДЛОЖЕНИЕ): +1 ♥ раз в 2 раунда — раньше на 10-м этаже отряд не мог пробить реген
       addLog(`${b.n} собирает себя: ${x.hp} из ${x.hpMax} ♥.`);}

@@ -539,7 +539,30 @@ function prisTrapFix(){const sc=S.scn;if(!COOP()||!sc||sc.id!=='prisoner'||!sc.a
       Object.assign(x,{ev:null,trap:null,visited:false});
       if(to){Object.assign(cell(to[0],to[1]),{ev:'trap',trap:info.trap,visited:info.visited});(sc.trapMoved=sc.trapMoved||[]).push([r,c,to[0],to[1]]);}
       else (sc.trapDropped=sc.trapDropped||[]).push([r,c]);
-      boardDirty=true;}}}
+      boardDirty=true;}}
+  prisTrapPath();}
+// t211: несколько ловушек вместе могут перекрыть все пути, хотя поодиночке ни одна не «узкое место» (3 карты из 150 в t207).
+// Пока от пленника до точки нет пути в обход всех ловушек, которым он реально идёт (монстры и вещи для него непроходимы, как в prisPass),
+// ловушки на кратчайшем пути через них
+// переносятся (или снимаются) по одной, в порядке клеток пути. Без RNG().
+function prisTrapFree(a,b){return prisPass(a,b,false)&&cell(a,b).ev!=='trap';}
+function prisTrapPath(){const sc=S.scn,[sr,s0]=sc.at,[hr,hc]=prisHome();if(!scnBfs(sr,s0,(a,b)=>a===hr&&b===hc,(a,b)=>prisPassT(a,b,false)))return;
+  for(let guard=0;guard<40;guard++){
+    if(scnBfs(sr,s0,(a,b)=>a===hr&&b===hc,prisTrapFree))return;
+    const pth=scnBfs(sr,s0,(a,b)=>a===hr&&b===hc,(a,b)=>prisPassT(a,b,false));if(!pth)return;
+    const tr=pth.route.find(([a,b])=>cell(a,b).ev==='trap');if(!tr)return;
+    const [r,c]=tr,key=rkey(Math.floor(r/RS),Math.floor(c/RS)),[R,Cc]=key.split(',').map(Number),x=cell(r,c);
+    const gates=new Set(S.rooms[key]?[...S.rooms[key].exits].map(d=>roomGate(R,Cc,d).join(',')):[]);
+    const info={trap:x.trap??null,visited:x.visited};
+    Object.assign(x,{ev:null,trap:null,visited:false});
+    const to=roomCells(R,Cc).find(([a,b])=>{const y=cell(a,b);return (a!==r||b!==c)&&!gates.has(a+','+b)&&y.rev&&!y.block&&!y.ev&&!y.so&&!y.stairs&&!y.stairsHid&&!S.players.some(q=>q.r===a&&q.c===b)&&!prisChoke(a,b);});
+    if(to){Object.assign(cell(to[0],to[1]),{ev:'trap',trap:info.trap,visited:info.visited});
+      const free=scnBfs(sr,s0,(a,b)=>a===hr&&b===hc,prisTrapFree),onWay=free&&free.route.some(([a,b])=>a===to[0]&&b===to[1]);
+      if(!free||onWay){   // на новом месте ловушка снова легла бы на путь пленника — снимаем
+        Object.assign(cell(to[0],to[1]),{ev:null,trap:null,visited:false});(sc.trapDropped=sc.trapDropped||[]).push([r,c]);}
+      else (sc.trapMoved=sc.trapMoved||[]).push([r,c,to[0],to[1]]);}
+    else (sc.trapDropped=sc.trapDropped||[]).push([r,c]);
+    boardDirty=true;}}
 
 async function scnFollow(){const sc=S.scn;if(!sc||sc.done||!sc.at)return;
   if(sc.id==='prisoner')return prisFollow();
@@ -579,6 +602,7 @@ async function scnElite(){const sc=S.scn;if(!sc||sc.id!=='hunt'||sc.done)return;
   const pos=scnCells('elite')[0];if(!pos)return;let [r,c]=pos;const x=cell(r,c),m=MONSTERS[x.mon];
   if(x.rest){x.rest=0;return;}
   if(x.frz>0)return;   // t171: скованная льдом элита стоит
+  if(x.oilSk>0){x.oilSk=null;addLog(`${m.n} выбирается из масла — пропускает ход.`);boardDirty=true;return;}   // t211
   const home=sc.home||[startRoomI()*RS+1,startRoomI()*RS+1];
   const goal=(a,b)=>a===home[0]&&b===home[1];
   const pth=scnBfs(r,c,goal,(a,b)=>scnFreeCell(a,b)||(cell(a,b).so&&cell(a,b).so.k==='exit'&&!cell(a,b).ev));
