@@ -1393,3 +1393,11 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
   border-style:solid;border-color:transparent;
   border-width:calc(var(--gs)*260px) calc(var(--gs)*300px) calc(var(--gs)*235px) calc(var(--gs)*300px);
   border-image:url(../img/frame3-snow.png) 260 300 235 300 / calc(var(--gs)*260px) calc(var(--gs)*300px) calc(var(--gs)*235px) calc(var(--gs)*300px) / 0 round}
+
+/* t217: переключатель «Автобросок кубика d4» в окне «Громкость» */
+.autorow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;margin:2px 0 10px;padding-top:10px;border-top:1px solid rgba(232,184,90,.25);text-align:left}
+.autorow label{font-weight:700;color:var(--ink,#f3e6c4);font-size:15px}
+.autorow label i{font-style:normal;margin-right:6px}
+.autorow small{grid-column:1 / -1;color:rgba(243,230,196,.7);font-size:12px;line-height:1.3}
+.autorow .autotgl{min-height:34px;min-width:64px;padding:2px 10px;font-size:14px;font-weight:700;opacity:.8}
+.autorow .autotgl.on{opacity:1;color:#1d2a14;background:linear-gradient(#b9e07a,#7fbf45);border-color:#d8f0a8}
