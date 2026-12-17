@@ -213,14 +213,15 @@ function prisCarryGood(p){if(whyCarry(p)||p.hp<3||(p.moves||0)<2)return false;co
 const DASK={key:'',turn:-1,no:new Set()};
 function daskCand(p){
   const out=[];
-  scnActs(p).forEach(a=>out.push({key:'scn'+a.a+a.r+','+a.c,q:a.q,sub:a.sub,d:a.d}));   // t169: действия сценария
+  scnActs(p).forEach(a=>{if(a.a==='lever'||a.a==='cache'||a.a==='take'||a.a==='free')return;   // t219/t220: рычаг, механизмы и узник — кнопкой над объектом
+    out.push({key:'scn'+a.a+a.r+','+a.c,q:a.q,sub:a.sub,d:a.d});});   // t169: действия сценария
   if(!whyCarry(p))out.push({key:'carry'+S.turnNo,q:'Взять пленника на плечи?',sub:'−1 ♥ · до конца хода пленник идёт вместе с Берсерком',d:{k:'carry'}});   // t203
   // t137: вопрос «Помочь соратнику?» убран — поднимает значок двух фигурок над павшим (paintActIcons)
   descHelp(p).forEach(q=>{const H=heldBy(q),i=S.players.indexOf(q);out.push({key:'help'+i,q:`Помочь ${q.name} ${H.q}?`,sub:`${H.stn} d20, сложность ${H.dc} — действие`,d:{k:'help',q:i}});});   // t171
   descTraps(p).forEach(t=>{const tr=TRAPS[t.room?roomAt(p.r,p.c).trap:cell(t.r,t.c).trap??0];
     out.push({key:t.room?'trapR':'trap'+t.r+','+t.c,q:'Обезвредить ловушку?',sub:`«${tr?tr.n:'ловушка'}» — d20, действие`,d:t.room?{k:'disarm',room:1}:{k:'disarm',r:t.r,c:t.c}});});
   // t136: вопрос «Исследовать дальше?» убран — дверь открывает значок на арке прохода (paintActIcons), то же действие
-  const m=descMerch(p);if(m)out.push({key:'shop'+m.r+','+m.c,q:m.kind==='P'?'Заглянуть к Мухомору-зельевару?':'Поторговать с Боровиком-старьёвщиком?',sub:'Покупка — действие (если ничего не купишь, оно не тратится)',d:{k:'shop'}});
+  const m=null;if(m)out.push({key:'shop'+m.r+','+m.c,q:m.kind==='P'?'Заглянуть к Мухомору-зельевару?':'Поторговать с Боровиком-старьёвщиком?',sub:'Покупка — действие (если ничего не купишь, оно не тратится)',d:{k:'shop'}});
   return out;
 }
 // t136: значки действий прямо на поле. Дверь — на арке прохода, когда герой стоит у неизведанного зала; «поднять» — над павшим соратником рядом.
@@ -234,6 +235,12 @@ function paintActIcons(p,ok){
     descDown(p).forEach(q=>{const i=S.players.indexOf(q);list.push({k:'revive',key:'revive'+i,a:[q.r,q.c],h:1.55,d:{k:'revive',q:i},t:`Поднять: ${q.name} (действие)`});});
     if(p.cls==='orc'&&!p.carry&&prisNear(p)){const w=whyCarry(p),at=S.scn.at;list.push({k:'carry',key:'carry'+(w?'x':''),a:at,h:1.45,d:{k:'carry'},dis:w,t:w?`Нельзя: ${w}`:'Взять пленника на плечи (−1 ♥)'});}   // t203
     descHelp(p).forEach(q=>{const i=S.players.indexOf(q),H=heldBy(q);list.push({k:'help',key:'help'+i,a:[q.r,q.c],h:1.55,d:{k:'help',q:i},t:`Помочь: ${q.name} — ${H.q} (${H.stn} ${H.dc}, действие)`});});}
+  // t219/t220: вместо вопросов «Да/Нет» — кнопки над объектом: весы над торговцем, шестерёнка над рычагом/механизмом, оковы над узником
+  if(ok&&p){const m=p.ap&&p.ap.act>0?descMerch(p):null;
+    if(m)list.push({k:'shop',key:'shop'+m.r+','+m.c,a:[m.r,m.c],h:1.75,d:{k:'shop'},t:m.kind==='P'?'Поторговать с Мухомором-зельеваром (покупка — действие)':'Поторговать с Боровиком-старьёвщиком (покупка — действие)'});
+    scnActs(p).forEach(a=>{const key='scn'+a.a+a.r+','+a.c;if(DASK.no.has(key))return;
+      if(a.a==='lever'||a.a==='cache'||a.a==='take')list.push({k:'mech',key,a:[a.r,a.c],h:a.a==='lever'?1.5:1.35,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});
+      else if(a.a==='free')list.push({k:'free',key,a:[a.r,a.c],h:1.6,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});});}
   const key=list.map(x=>x.key).join('|');
   if(key===ACTI.key)return;
   ACTI.key=key;ACTI.list=list;L.textContent='';

@@ -42,6 +42,7 @@ function modal(o){
   if((MENU_HOLD||TASK_HOLD)&&!o.local&&S&&!S.online)return new Promise(res=>{const t=setInterval(()=>{if(!MENU_HOLD&&!TASK_HOLD){clearInterval(t);modal(o).then(res);}},150);});
   return new Promise(res=>{
     if(typeof closeCharSheet==='function')closeCharSheet();
+    if(typeof potMenuClose==='function')potMenuClose();   // t218: выбор зелий алхимика не висит поверх окон
     const sync=!!(S&&S.online&&!o.local);
     if(sync&&MODAL&&MODAL.local)MODAL.close();          // игровое окно вытесняет открытое меню
     if(S)render();

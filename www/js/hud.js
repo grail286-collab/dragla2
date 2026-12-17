@@ -47,6 +47,7 @@ function showSheetOverlay(){
 function openCharSheet(i){
   if(charSheetBlocked())return;
   const p=S.players[i];if(!p)return;
+  if(typeof potMenuClose==='function')potMenuClose();   // t218
   CS_MODE='sheet';CS_IDX=i;lookAt(i);paintCharSheet();showSheetOverlay();if(invHero()===p)invSeen(i);
 }
 // ---- «новое в рюкзаке»: флаг только на этом клиенте (в сеть и в сохранение не попадает), у каждого игрока за столом свой ----
@@ -477,9 +478,10 @@ async function useScrollBag(d={}){
 };
 $('rollcard').onclick=()=>{if(S&&!lockedTurn())act('roll');};
 $('movedie').onclick=()=>{if(S&&!lockedTurn())act('roll');};
-$('rpShoot').onclick=e=>{e.stopPropagation();if(!S||!coopOn())return;if(AIM){const was=!AIM.k;aimOff();render();if(was)return;}
+$('rpShoot').onclick=e=>{e.stopPropagation();if(!S||!coopOn())return;if(typeof potMenuClose==='function')potMenuClose();if(AIM){const was=!AIM.k;aimOff();render();if(was)return;}
   const h=skillHero(P());if(h&&h!==P()){toast('Дальний бой: не твой ход.',2000);return;}aimOn('shoot');};
-$('rpSkill').onclick=e=>{e.stopPropagation();if(!S||!coopOn())return;if(AIM){const was=!!AIM.k;aimOff();render();if(was)return;}
+$('rpSkill').onclick=e=>{e.stopPropagation();if(!S||!coopOn())return;
+  if(typeof potMenuOpen==='function'&&potMenuOpen()){potMenuClose();if(AIM)aimOff();render();return;}   // t218: повторное нажатие закрывает выбор зелийif(AIM){const was=!!AIM.k;aimOff();render();if(was)return;}
   const h=skillHero(P());if(h&&h!==P()){const R=spellOf(h);toast(`${R?R.n:'Умение'}: ${h.spCd>0?`перезарядка — ещё ${h.spCd} ${plural(h.spCd,'ход','хода','ходов')}`:'не твой ход'}.`,2200);return;}aimOn('skill');};
 $('rpSkip').onclick=()=>{if(S&&coopOn()&&S.phase==='move'){act('dend');return;}askSkip();};
 $('rpHide').onclick=()=>askHide();

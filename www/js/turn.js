@@ -158,7 +158,7 @@ async function beginTurn(p){
     if(out){busy=true;await escapeHero(p,'Герой выбрался из подземелья живым');busy=false;nextTurn();return;}
   }
   // перед ходом — бросок d4: столько шагов герой сделает в этот ход
-  S.phase='roll';S.roll=null;autoRollArm(p);   // t217
+  S.phase='roll';S.roll=null;autoRollArm(p);if(typeof potMenuClose==='function')potMenuClose();   // t218   // t217
   S.msg=!isLocal(p)?`${p.name} бросает d4…`:'Брось кубик d4 — он покажет, сколько шагов ты сделаешь.';
   render();follow();
   showRollPop(p);

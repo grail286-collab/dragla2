@@ -289,11 +289,24 @@ function monHexContact(p,mx,mi){if(!COOP()||!p||!alive(p)||!mx||mx.ev!=='monster
   sfx('poison');boardDirty=true;}
 // меню зелий Алхимика (только на этом телефоне; выбор уходит в act('shoot',{k:'flask',pot,…}))
 function potMenu(p){let el=$('potMenu');if(!el){el=document.createElement('div');el.id='potMenu';el.className='potmenu';el.hidden=true;document.body.appendChild(el);}
-  if(!el.hidden){el.hidden=true;return;}
-  el.innerHTML=Object.entries(POT).map(([k,o])=>`<button type="button" class="potb" data-pot="${k}" title="${esc(o.n)}: ${esc(o.d)}"><i>${o.ic}</i><b>${esc(o.n)}</b><small>${esc(o.d)}</small></button>`).join('')+'<button type="button" class="potx" aria-label="Закрыть">✕</button>';
+  if(!el.hidden){el.hidden=true;return;}   // t218: повторное нажатие на кнопку алхимика закрывает выбор
+  const POTS={heal:{n:'Лечение',d:'+1 ♥ и снимает<br>все недуги'},oil:{n:'Масло',d:'лужа 2×2:<br>пропуск хода'},acid:{n:'Кислота',d:'лужа 2×2: −1 ♥<br>и −2 к проверкам'}};   // t218: краткие подписи
+  el.innerHTML=Object.entries(POT).map(([k,o])=>`<button type="button" class="potb" data-pot="${k}" title="${esc(o.n)}: ${esc(o.d)}"><i class="poti poti-${k}" aria-hidden="true"></i><b>${esc(POTS[k].n)}</b><small>${POTS[k].d}</small></button>`).join('');   /* t218: без крестика */
   el.querySelectorAll('.potb').forEach(b=>b.onclick=e=>{e.stopPropagation();el.hidden=true;aimPot(b.dataset.pot);});
-  el.querySelector('.potx').onclick=e=>{e.stopPropagation();el.hidden=true;};
-  const kb=$('rpSkill');if(kb){const q=kb.getBoundingClientRect();el.style.bottom=Math.round(innerHeight-q.top+8)+'px';}el.hidden=false;}
+  el.__turn=S?S.turnNo:null;el.__cur=S?S.cur:null;
+  const kb=$('rpSkill');if(kb){const q=kb.getBoundingClientRect();let bot=Math.round(innerHeight-q.top+8);const ch=$('apchip');if(ch&&!ch.hidden){const c=ch.getBoundingClientRect();bot=Math.max(bot,Math.round(innerHeight-c.top+10));}el.style.bottom=bot+'px';}   /* t218: выше плашки «ОД» */
+  el.hidden=false;potMenuWatch();}
+// t218: закрыть выбор зелий (меню, окна, лист героя, смена хода…)
+function potMenuClose(){const el=$('potMenu');if(el&&!el.hidden)el.hidden=true;}
+function potMenuOpen(){const el=$('potMenu');return !!el&&!el.hidden;}
+let potMenuRaf=0;
+function potMenuWatch(){if(potMenuRaf)return;const tick=()=>{potMenuRaf=0;const el=$('potMenu');if(!el||el.hidden)return;
+  const vis=id=>{const e=$(id);return !!e&&!e.hidden;};
+  const p=S?P():null;
+  if(!S||S.over||vis('modal')||vis('charsheet')||vis('tutor')||vis('mainmenu')||(typeof introOn!=='undefined'&&introOn)||!coopOn()||S.phase!=='move'||(S.dph||'hero')!=='hero'||
+     el.__turn!==S.turnNo||el.__cur!==S.cur||!p||p.cpu||!isLocal(p)||lockedTurn()||$('rpSkill').hidden){el.hidden=true;return;}
+  potMenuRaf=requestAnimationFrame(tick);};potMenuRaf=requestAnimationFrame(tick);}
+document.addEventListener('pointerdown',e=>{const el=$('potMenu');if(!el||el.hidden)return;const t=e.target;if(el.contains(t)||(t.closest&&t.closest('#rpSkill')))return;el.hidden=true;},true);   // t218: нажатие мимо (другие кнопки, поле) закрывает выбор
 function aimPot(pot){const p=P(),SP=spellOf(p);if(!SP||!SP.menu)return;const w=whySpell(p);if(w){toast(`${SP.n}: ${w}.`,2600);return;}
   const all=spellTargets(p,pot);if(pot==='heal'&&!all.length){toast(`${POT.heal.n}: нет союзника или пленника в пределах ${SP.range} клеток.`,2600);return;}
   AIM={turn:S.turnNo,list:pot==='heal'?all:all.filter(t=>t.foe),k:'flask',pot,cells:pot!=='heal'};aimFrame(true);aimPaint();

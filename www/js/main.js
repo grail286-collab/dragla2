@@ -37,6 +37,7 @@ $('bMenu').onclick=async()=>{
   if(!S)return;
   if(!S.online&&busy&&!isCpuTurn())return;
   if(!$('modal').hidden)return;
+  if(typeof potMenuClose==='function')potMenuClose();   // t218
   inMenu=true;MENU_HOLD=!S.online;
   try{
   // меню партии: продолжить · начать заново · звук · подсказки · выйти из партии
