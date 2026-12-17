@@ -99,6 +99,10 @@ function setVol(kind,v){
 async function volumeDlg(){
   const row=(k,ico,t,v)=>`<div class="volrow"><label for="vol-${k}"><i>${ico}</i>${t}</label><button type="button" class="volmute" data-k="${k}" aria-label="Выключить">${v>0?'🔊':'🔇'}</button><input type="range" id="vol-${k}" data-k="${k}" min="0" max="100" step="5" value="${v}"><output id="volv-${k}">${v>0?v+'%':'выкл'}</output></div>`;
   const p=modal({local:true,icon:'♪',tone:'gold',title:'Громкость',html:row('music','🎵','Музыка',musicVol)+row('sfx','🔔','Звуки',sfxVol),buttons:[{label:'Готово',cls:'primary',value:true}]});
+  // t217: «Автобросок кубика d4» (по умолчанию выключен)
+  {const box0=$('mtext');if(box0&&typeof autoD4!=='undefined'){const d=document.createElement('div');d.className='autorow';
+    d.innerHTML=`<label for="autoD4"><i>🎲</i>Автобросок кубика d4</label><button type="button" class="autotgl" id="autoD4" role="switch" aria-checked="${autoD4}">${autoD4?'Вкл':'Выкл'}</button><small>В начале твоего хода кубик d4 на шаги бросается сам</small>`;
+    box0.appendChild(d);const b=d.querySelector('#autoD4');b.onclick=()=>{setAutoD4(!autoD4);b.textContent=autoD4?'Вкл':'Выкл';b.setAttribute('aria-checked',String(autoD4));b.classList.toggle('on',autoD4);try{sfx('coins');}catch(e){}};b.classList.toggle('on',autoD4);}}
   const box=$('mtext'),last={music:musicVol||60,sfx:sfxVol||80};let tSfx=0;
   const show=(k,v)=>{const r=box.querySelector('#vol-'+k),o=box.querySelector('#volv-'+k),b=box.querySelector(`.volmute[data-k="${k}"]`);
     if(r){r.value=v;r.style.setProperty('--p',v+'%');}if(o)o.textContent=v>0?v+'%':'выкл';if(b)b.textContent=v>0?'🔊':'🔇';};

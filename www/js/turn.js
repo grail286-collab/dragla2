@@ -158,7 +158,7 @@ async function beginTurn(p){
     if(out){busy=true;await escapeHero(p,'Герой выбрался из подземелья живым');busy=false;nextTurn();return;}
   }
   // перед ходом — бросок d4: столько шагов герой сделает в этот ход
-  S.phase='roll';S.roll=null;
+  S.phase='roll';S.roll=null;autoRollArm(p);   // t217
   S.msg=!isLocal(p)?`${p.name} бросает d4…`:'Брось кубик d4 — он покажет, сколько шагов ты сделаешь.';
   render();follow();
   showRollPop(p);
@@ -392,3 +392,24 @@ function buzz(ms){try{if(window.Android&&Android.vibrate)Android.vibrate(Array.i
 const curseB=p=>p?(p.curseTurn?-3:0)+(p.woundTurn?-3:0)+(p.bless>0?1:0)+(p.poison>0||p.psnTurn?POISON_B:0)+(p.mor>0||p.morTurn?MORALE_B:0)+(p.sick>0||p.sickTurn?-3:0)+(p.acid>0||p.acidTurn?-2:0):0;   // t203: болезнь −3, кислота −2   // t174: боевой дух +2   // t171: газ «Спуска» — −10
 const warded=p=>!!(p&&p.ward>0);
 const penLabel=p=>[p&&(p.mor>0||p.morTurn)?`боевой дух +${MORALE_B}`:'',p&&(p.poison>0||p.psnTurn)?`яд ${POISON_B}`:'',p&&p.curseTurn?'проклятие демона':'',p&&p.woundTurn?'рана после встречи':'',p&&p.bless>0?'гармония духа':'',p&&(p.sick>0||p.sickTurn)?'болезнь −3':'',p&&(p.acid>0||p.acidTurn)?'кислота −2':''].filter(Boolean).join(', ');
+
+/* t217: «Автобросок кубика d4» (настройка autoD4). В начале хода живого локального героя, когда игра ждёт бросок d4,
+   кубик бросается сам — через act('roll'), то есть той же функцией rollD4 (анимация, звук, журнал, сетевая отправка).
+   Не срабатывает: у ИИ и чужих сетевых героев, пока крутится кубик, пока открыто окно (modal), обучение/урок, меню партии,
+   лист героя, и если ход уже не в фазе броска (пропуск из-за оглушения/масла происходит до фазы броска).
+   Один запуск на ход: ключ turnNo; повторные проверки — только пока мешает окно. */
+let autoRollKey=null,autoRollT=null;
+function autoRollArm(p){if(typeof autoD4==='undefined'||!autoD4)return;clearTimeout(autoRollT);autoRollT=setTimeout(autoRollTick,650);}
+function autoRollBlocked(){
+  const vis=id=>{const e=document.getElementById(id);return !!(e&&!e.hidden);};
+  return vis('modal')||vis('tutor')||vis('charsheet')||(typeof inMenu!=='undefined'&&inMenu)||(typeof introOn!=='undefined'&&introOn)||(typeof MODAL!=='undefined'&&!!MODAL);
+}
+function autoRollTick(){
+  clearTimeout(autoRollT);
+  if(typeof autoD4==='undefined'||!autoD4||!S||S.over||S.phase!=='roll'||rolling)return;
+  const p=P();if(!p||p.cpu||!isLocal(p)||lockedTurn())return;
+  const key=S.turnNo+'|'+S.cur;if(autoRollKey===key)return;   // в этот ход уже бросали сами
+  if(autoRollBlocked()){autoRollT=setTimeout(autoRollTick,400);return;}   // окно/обучение — подождём, пока закроется
+  autoRollKey=key;act('roll');
+}
+window.autoRollTick=autoRollTick;

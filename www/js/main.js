@@ -47,12 +47,14 @@ $('bMenu').onclick=async()=>{
   items.push({label:`Звук: музыка ${musicVol?musicVol+'%':'выкл'} · звуки ${sfxVol?sfxVol+'%':'выкл'}`,value:'vol'});
   if(chatMode()==='game')items.push({label:'Чат'+(CHAT.unread?` · новых: ${CHAT.unread}`:''),value:'chat'});
   items.push({label:tipsOn?'Подсказки: включены':'Подсказки: выключены',value:'tips'});
+  items.push({label:autoD4?'Автобросок кубика d4: включён':'Автобросок кубика d4: выключен',value:'autod4'});   // t217
   items.push({label:'Выйти из партии',cls:'danger',value:'quit'});
   const v=await modal({local:true,icon:'☰',tone:'gold',title:'Меню',sub:S.online&&NET.room?`Логово дракона · комната ${NET.room.code}`:'Логово дракона',text:COOP()&&S.scn?scnInfoText():'',buttons:items});
   if(v==='claim'){act('claim');return;}
   if(v==='chat'){setTimeout(chatOpen,0);return;}
   if(v==='vol'){await volumeDlg();setTimeout(()=>$('bMenu').click(),0);return;}
   if(v==='tips'){tipsOn=!tipsOn;if(tipsOn)tipsSeen=new Set();else coachHide();saveTips();toast(tipsOn?'Подсказки включены — они снова появятся в нужный момент.':'Подсказки выключены.',2600);setTimeout(()=>$('bMenu').click(),0);return;}
+  if(v==='autod4'){setAutoD4(!autoD4);toast(autoD4?'Автобросок кубика d4 включён — в начале твоего хода кубик бросается сам.':'Автобросок кубика d4 выключен.',2600);setTimeout(()=>$('bMenu').click(),0);if(autoD4)setTimeout(()=>{try{autoRollTick();}catch(e){}},50);return;}
   if(v==='restart'){const ok=await modal({local:true,icon:'↻',tone:'fire',title:'Начать заново?',text:'Партия начнётся сначала с теми же настройками: те же герои, режим и размер карты. Текущий прогресс будет потерян.',buttons:[{label:'Отмена',value:false},{label:'Начать заново',cls:'danger',value:true}]});if(ok)restartGame();}
   if(v==='quit'){
     if(S.online){const ok=await modal({local:true,icon:'!',tone:'fire',title:'Выйти из партии?',text:'Твоим героем дальше будет играть компьютер.',buttons:[{label:'Остаться',value:false},{label:'Выйти',cls:'danger',value:true}]});if(ok){netLeave();leaveToMenu();}}

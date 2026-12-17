@@ -52,7 +52,8 @@ function descTraps(p){
     if(x.ev==='trap'&&x.visited&&x.trap!=null&&trapDis(x.trap))out.push({r,c});}   // замеченная, ещё не сработавшая, из 4 обезвреживаемых
   const rm=roomAt(p.r,p.c);if(rm&&rm.trap!=null&&rm.trapSeen&&!rm.trapDone&&!rm.disarmed)out.push({room:1});
   return out;}
-const JAM={p:.25,dc:12};   // t171 (ПРЕДЛОЖЕНИЕ): доля заклинивших дверей и сложность Силы; воин +1
+const JAM={p:.25,dc:12};
+const doorStrong=p=>!!p&&(p.cls==='orc'||p.cls==='warrior');   // t217: Берсерк (орк) и Воин (гном, «дворф») выбивают заклинившую дверь без проверки   // t171 (ПРЕДЛОЖЕНИЕ): доля заклинивших дверей и сложность Силы; воин +1
 const jamAt=(p,dd)=>!!(dd&&cell(p.r,p.c).jam===dd.d);
 function descDoor(p){
   const x=cell(p.r,p.c);if(!x.rev)return null;
@@ -120,6 +121,10 @@ async function descAction(k,d={}){
   try{
     if(k==='door'&&jamAt(p,descDoor(p))){const dd=descDoor(p),gx=cell(p.r,p.c);p.ap.act--;did=true;   // t171: заклинившая дверь — только силой
       const rb=roleB(p,'warrior'),b=(p.luck>0?3:0)+curseB(p)+rb;let okd=false;sfx('door');
+      if(doorStrong(p)){okd=true;sfx('success');const who=p.cls==='orc'?'Берсерк':'Воин';   // t217: без проверки и без броска
+        addLog(`${p.name} (${who}) выбивает заклинившую дверь без проверки: дверь с треском распахнулась!`);
+        await modal({icon:'⛓',tone:'good',img:'img/secret_door.jpg',title:'Заклинившая дверь',sub:`Действие · ${p.name}`,text:`${who} налегает плечом — и дверь с треском распахивается. Без проверки.`});}
+      else
       await modal({icon:'⛓',tone:'fire',img:'img/secret_door.jpg',title:'Заклинившая дверь',sub:`Действие · ${p.name}`,
         text:`Дверь перекосило в петлях — открыть её можно только силой. Сила d20 против ${JAM.dc}.\n\nПровал — действие потрачено; попробовать снова можно в следующий ход (или другим героем).`,
         roll:{st:'str',pl:p,dc:JAM.dc,bonus:b,bonusText:[p.luck>0?'амулет':'',curseB(p)?penLabel(p):'',rb?'воин +1':''].filter(Boolean).join(', '),forced:p.jinxTurn?1:0,outcome:(r,win)=>{
@@ -225,7 +230,7 @@ function paintActIcons(p,ok){
   const L=$('actLayer');if(!L)return;
   const list=[];
   if(ok&&p){const dd=descDoor(p);
-    if(dd){const jm=jamAt(p,dd);list.push({k:jm?'jam':'door',key:(jm?'jam':'door')+dd.r+','+dd.c,a:[p.r,p.c],b:[dd.r,dd.c],h:.95,d:{k:'door'},t:jm?`Выбить заклинившую дверь (Сила ${JAM.dc}, действие)`:'Открыть дверь (действие)'});}
+    if(dd){const jm=jamAt(p,dd);list.push({k:jm?'jam':'door',key:(jm?'jam':'door')+dd.r+','+dd.c,a:[p.r,p.c],b:[dd.r,dd.c],h:.95,d:{k:'door'},t:jm?(doorStrong(p)?'Выбить заклинившую дверь (без проверки, действие)':`Выбить заклинившую дверь (Сила ${JAM.dc}, действие)`):'Открыть дверь (действие)'});}
     descDown(p).forEach(q=>{const i=S.players.indexOf(q);list.push({k:'revive',key:'revive'+i,a:[q.r,q.c],h:1.55,d:{k:'revive',q:i},t:`Поднять: ${q.name} (действие)`});});
     if(p.cls==='orc'&&!p.carry&&prisNear(p)){const w=whyCarry(p),at=S.scn.at;list.push({k:'carry',key:'carry'+(w?'x':''),a:at,h:1.45,d:{k:'carry'},dis:w,t:w?`Нельзя: ${w}`:'Взять пленника на плечи (−1 ♥)'});}   // t203
     descHelp(p).forEach(q=>{const i=S.players.indexOf(q),H=heldBy(q);list.push({k:'help',key:'help'+i,a:[q.r,q.c],h:1.55,d:{k:'help',q:i},t:`Помочь: ${q.name} — ${H.q} (${H.stn} ${H.dc}, действие)`});});}

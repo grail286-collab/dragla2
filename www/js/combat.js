@@ -351,11 +351,14 @@ async function resolve(ev,p){
 async function secretDoor(p){
   const hasKey=(p.key||0)>0;
   const v=await modal({icon:'⌂',tone:'gold',img:'img/secret_door.jpg',title:'Потайная дверь',sub:'Тайник',
-    text:`За плющом в стене — низкая окованная дверь с тяжёлым замком. Что за ней, неизвестно.\n\n${hasKey?'Твой медный ключ подходит к замку!':'Ключа у тебя нет. Вскрыть такой замок трудно: нужно 19 или больше на d20.'}`,
-    buttons:[hasKey?{label:'Открыть медным ключом',cls:'primary',value:'key'}:{label:'Вскрыть замок · нужно 19 на d20',cls:'primary',value:'pick'},{label:'Пройти мимо',value:'no'}],
+    text:`За плющом в стене — низкая окованная дверь с тяжёлым замком. Что за ней, неизвестно.\n\n${hasKey?'Твой медный ключ подходит к замку!':(doorStrong(p)?'Ключа у тебя нет, но тебе замок не помеха: ты вскроешь его без проверки.':'Ключа у тебя нет. Вскрыть такой замок трудно: нужно 19 или больше на d20.')}`,
+    buttons:[hasKey?{label:'Открыть медным ключом',cls:'primary',value:'key'}:{label:doorStrong(p)?'Вскрыть замок · без проверки':'Вскрыть замок · нужно 19 на d20',cls:'primary',value:'pick'},{label:'Пройти мимо',value:'no'}],
     cpuPick:()=>hasKey?'key':'pick'});
   let open=false;
   if(v==='key'){p.key--;open=true;sfx('door');addLog(`${p.name} открыл потайную дверь медным ключом.`);}
+  else if(v==='pick'&&doorStrong(p)){open=true;sfx('door');   // t217: орк и гном вскрывают замок потайной двери без проверки
+    const who=p.cls==='orc'?'Берсерк':'Воин';addLog(`Потайная дверь (${p.name}, ${who}): замок вскрыт без проверки.`);
+    await modal({icon:'⌂',tone:'good',img:'img/secret_door.jpg',title:'Потайная дверь',sub:p.name,text:`${who} наваливается на дверь — замок с хрустом поддаётся. Без проверки.`});}
   else if(v==='pick'){
     const lb=p.luck>0?3:0,cb=curseB(p);
     await modal({icon:'⌂',tone:'gold',img:'img/secret_door.jpg',title:'Вскрыть замок',sub:'Потайная дверь',text:'Ржавый механизм упрямится. Нужны ловкие пальцы и немного везения.',
