@@ -567,7 +567,7 @@ body.cpu-turn .rollcard{cursor:default}
 #mainmenu .mmtitle{text-shadow:0 0 2px #000,0 2px 0 #000,0 0 10px rgba(0,0,0,.9),0 0 14px rgba(70,150,255,.85),0 0 30px rgba(40,110,255,.55)}
 #mainmenu .mmslogan{color:#e4f1ff;text-shadow:0 1px 0 #000,0 0 6px #000,0 0 12px #000,0 0 18px rgba(0,0,0,.8)}
 #mainmenu .mmfire{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block;background:#000;image-rendering:auto}
-#mainmenu .mmin{z-index:1}
+#mainmenu .mmin{z-index:2}
 /* fx2: фон меню (арка+огонь+название) не скачет между подменю — у .mmin фиксированная высота = арка,
    кнопки живут в проёме арки, а если не влезают — прокручивается только список .mmmid */
 #mainmenu .mmin{height:calc(var(--ah) + var(--tt));min-height:0}
@@ -1376,6 +1376,7 @@ button:focus-visible,.pick:focus-visible{outline:none}
 
 /* ===== t215: новогоднее оформление (класс xmas на <html> ставит js/menufire.js при XMAS_THEME=true) ===== */
 #mainmenu .xmassnow{position:fixed;pointer-events:none;z-index:1}
+#mainmenu .xmasflakes{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;display:block}
 #mainmenu .xmassnow img{position:absolute;inset:0;width:100%;height:100%;display:block}
 #mainmenu .xmasgarl{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #mainmenu .xmaswire{fill:none;stroke:rgba(40,30,20,.55);stroke-width:2}
