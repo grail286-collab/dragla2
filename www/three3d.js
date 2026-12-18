@@ -566,7 +566,7 @@ const DV={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]};
 // неподвижные группы: матрицы считаем один раз, а не каждый кадр
 function freeze(g){g.updateMatrixWorld(true);g.traverse(o=>{o.matrixAutoUpdate=false;});}
 // --- арки над проходами: целые и полуразрушенные, местами (узор постоянный для клетки)
-const archMat=new THREE.MeshStandardMaterial({map:stoneTex(555,'#9a8f82','rgba(40,30,20,.35)'),roughness:.88});
+const archMat=new THREE.MeshStandardMaterial({map:stoneTex(555,'#4b464a','rgba(22,20,26,.45)'),roughness:.9});
 const archGeo=(()=>{const ex={depth:.16,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:1,curveSegments:14};
   const R0=.29,cy=.5;
   const whole=new THREE.Shape();whole.moveTo(-.47,0);whole.lineTo(-.47,.84);whole.lineTo(.47,.84);whole.lineTo(.47,0);whole.lineTo(R0,0);whole.lineTo(R0,cy);
@@ -1048,7 +1048,7 @@ const FIG={
            orc_veteran:{url:'models/hero_orc_veteran',torch:[-0.343,0.305,0.135],mesh:null,wait:[]},
            dragon:{url:'models/sleepy_dragon',mesh:null,wait:[]},
            wake:{url:'models/wakeup_dragon',mesh:null,wait:[]},
-           arch_whole:{key:'arch_whole',url:'models/arch_whole',mesh:null,wait:[]},arch_half:{key:'arch_half',url:'models/arch_half',mesh:null,wait:[]},arch_low:{key:'arch_low',url:'models/arch_low',mesh:null,wait:[]},
+           arch_whole:{key:'arch_whole',url:'models/arch_whole',v:'t225',mesh:null,wait:[]},arch_half:{key:'arch_half',url:'models/arch_half',v:'t225',mesh:null,wait:[]},arch_low:{key:'arch_low',url:'models/arch_low',v:'t225',mesh:null,wait:[]},
            dead:{url:'models/dead_hero',mesh:null,wait:[()=>{if(B)B.deco.forEach(d=>{if(d)d.sig='';});}]},
            merchP:{url:'models/merch_mushroom',mesh:null,wait:[decoReset]},   // Мухомор-зельевар (грибной торговец зельями)
            kobold:{url:'models/kobold',mesh:null,wait:[()=>{if(B)B.deco.forEach(d=>{if(d)d.sig='';});}]},
@@ -1074,7 +1074,7 @@ function loadFig(key){const f=FIG[key];if(!f)return Promise.resolve();if(f.p)ret
   g.computeBoundingBox();f.minY=g.boundingBox.min.y;
   const done=()=>{const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:t,roughness:.85,metalness:0}));m.castShadow=m.receiveShadow=true;
     f.mesh=new THREE.Group();f.mesh.add(m);f.wait.splice(0).forEach(cb=>cb());res();};
-  const t=TL.load(f.url+'.jpg',done,undefined,done);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;t.flipY=false;   // готова, когда пришла и текстура
+  const t=TL.load(f.url+'.jpg'+(f.v?'?v='+f.v:''),done,undefined,done);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;t.flipY=false;   // готова, когда пришла и текстура
   })).catch(e=>{console.warn('3D-фигурка не загрузилась',f.url,e);});
   return f.p;}
 const HERO_FIG=['guardian','archer','sorcerer','snow_vedmak','alchemist','pathfinder','gnome_warrior','orc_veteran'];   // фигурки по портрету = по классу: Страж, Лучница, Чародейка, Ведунья, Алхимик, Следопыт, Воин, Берсерк
