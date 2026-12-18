@@ -390,7 +390,7 @@ function stampRim(rims,rimN,rimEdges){
 let xmasRimPend=false;
 // t215: новогоднее оформление поля (XMAS_THEME в js/core.js): снег по верху каменной рамки и припорошённые верхушки стен и колонн.
 // Пол и клетки не трогаем. Статичные InstancedMesh без новых источников света и шейдеров.
-const XMAS=()=>typeof XMAS_THEME!=='undefined'&&XMAS_THEME;
+const XMAS=()=>false;   // t226: снег убран из подземелья, оставлен только в меню
 const xmasMat=new THREE.MeshLambertMaterial({color:0xeaf2ff});
 let xmasRimM=null;
 function xmasRim(){if(!XMAS()||!B&&false)return;
@@ -1668,6 +1668,4 @@ window.__3d={R,cam,cv,loader,B:()=>B,FIG:()=>FIG,tokens:()=>tokens,edgeOpen,info
   }).then(()=>loader.hide());
 })();
 })();
-// t215: снежный слой поверх каменной рамки поля
-(function(){if(typeof XMAS_THEME==='undefined'||!XMAS_THEME)return;const add=()=>{const bs=document.querySelector('.boardslot');if(bs&&!bs.querySelector('.xmasframe')){const i=document.createElement('i');i.className='xmasframe';i.setAttribute('aria-hidden','true');bs.appendChild(i);}};
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+// t226: снежная рамка поля (.xmasframe) убрана — снег только в меню
