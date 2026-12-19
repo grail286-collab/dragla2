@@ -72,7 +72,7 @@ function stampFloor(r,c,i,x,z,isDead,burn){
   if(S.rules==='descent'){const lift=hsh(r,c,31)*.045;dm.position.set(x,TILE_Y+.001+lift,z);dm.rotation.set((hsh(r,c,32)-.5)*.05,rot*Math.PI/2,(hsh(r,c,33)-.5)*.05);}
   else{dm.position.set(x,TILE_Y+.001,z);dm.rotation.set(0,rot*Math.PI/2,0);}
   dm.scale.set(1,1,1);dm.updateMatrix();
-  poolSet(B.floors[plate],i,dm.matrix,plateColor(r,c,isDead,burn));
+  const fc=plateColor(r,c,isDead,burn);if(S.rules==='descent'&&typeof isCursedRoom==='function'&&isCursedRoom(r,c))fc.multiply(new THREE.Color(.72,.22,.22));poolSet(B.floors[plate],i,dm.matrix,fc);
 }
 function restampFloors(){
   if(!B||!S)return;
@@ -370,7 +370,7 @@ function stampWall(wi,r,c,salt,px,pz,w,dd,f){
   dm.position.set(px-ce.x,TILE_Y+WALL_H*f/2,pz-ce.z);dm.rotation.set(0,0,0);dm.scale.set(w,f,dd);dm.updateMatrix();
   const tile=pickWallTile(r,c,salt);
   ms.forEach((m,j)=>{if(j!==tile)poolDel(m,wi);});
-  poolSet(ms[tile],wi,dm.matrix);
+  const wc=(S.rules==='descent'&&typeof isCursedRoom==='function'&&isCursedRoom(r,c))?new THREE.Color(.65,.18,.18):new THREE.Color(1,1,1);poolSet(ms[tile],wi,dm.matrix,wc);
 }
 function stampRim(rims,rimN,rimEdges){
   rims.forEach(m=>{if(!m.userData.slot)poolInit(m);});
@@ -433,6 +433,7 @@ function build(){
     const geo=wallGeo.clone();geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.4,0),Math.hypot(x1-x0+1,z1-z0+1)/2+.6);   // своя сфера охвата куска
     for(let t=0;t<WALL_TILE_MAX;t++){
       const wmesh=new THREE.InstancedMesh(geo,[wallSideMats[t],wallTopMat],(r1-r0+1)*(c1-c0+1)*16);
+      wmesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array((r1-r0+1)*(c1-c0+1)*16*3),3);
       wmesh.position.set(arr.center.x,0,arr.center.z);wmesh.castShadow=wmesh.receiveShadow=true;g.add(wmesh);arr.push(wmesh);walls.push(wmesh);
     }
     wallsCh.push(arr);
@@ -536,7 +537,8 @@ function syncCell(r,c,now){
   if(inRoom(r,c)||inChasm(r,c))return;
   const burn=burning(r,c),isDead=k.rev&&dead(r,c);
   const cage=k.block&&k.cage&&S.rules==='descent';   // t186
-  const sig=k.block&&!cage?'B':k.rev?('o'+exitsOf(r,c,k).join('')+(isDead?'d':'')+(burn?'b':'')):'';
+  const cur=S.rules==='descent'&&typeof isCursedRoom==='function'&&isCursedRoom(r,c);
+  const sig=k.block&&!cage?'B':k.rev?('o'+exitsOf(r,c,k).join('')+(isDead?'d':'')+(burn?'b':'')+(cur?'C':'')):'';
   if(sig===B.cache[i])return;
   const was=B.cache[i];B.cache[i]=sig;shadowDirty=true;
   const [x,z]=cellXZ(r,c);
@@ -735,7 +737,7 @@ function addMerchant(g,r,c){const f=FIG.merchP;if(!f.mesh){loadFig('merchP');ret
 function decoSig(k){const st=k.stash;return (k.rev?'':'h')+(k.stairs?'S':'')+(S.rules==='trophy'||S.rules==='descent'?'T':'')+(k.ev?(k.visited?'v':'u')+k.ev+(k.mon??'')+(k.hp!=null?'h'+k.hp+'/'+k.hpMax:'')+(k.mimicOpen?'M':''):'')+'|'+(st?st.kind+(st.zombie?'z':'')+(st.left!=null?st.left:''):'')+'|'+(k.scar||'')+scnSig3(k)+(k.cage?'|C':'')+(k.wd?'|W'+k.wd.k+k.wd.s:'');}
 // --- t169: объекты сценариев «Спуска» — из готовых моделей и простых форм, с подписью-значком
 function scnSig3(k){const o=k.so;return (o?'|S'+o.k+(o.on?1:0)+(o.big?'B':'')+(o.free?'f':'')+(o.fade?'F':'')+(o.blk?'b':'')+(o.open?'o':'')+(o.hint?'h':'')+(o.art?'a':'')+(o.safe?'s':'')+(o.car?'C':'')+(o.hp!=null?o.hp+'/'+o.hpMax:''):'')
-  +(k.stairsHid?'|H':'')+(k.frz>0?'|F'+k.frz:'')+(k.brn>0?'|B'+k.brn:'')+(k.acN>0&&k.acT>0?'|A'+k.acN:'')+(k.oilSk?'|O':'')+(k.iceFall?'|IF':'')+(k.swall?'|SW'+k.swall.hp:'')+(k.jam?'|J'+k.jam:'')   // t171, t235
+  +(k.stairsHid?'|H':'')+(k.frz>0?'|F'+k.frz:'')+(k.brn>0?'|B'+k.brn:'')+(k.acN>0&&k.acT>0?'|A'+k.acN:'')+(k.oilSk?'|O':'')+(k.iceFall?'|IF':'')+(k.swall?'|SW'+k.swall.hp:'')+(k.jam?'|J'+k.jam:'')+(k.locked?'|LK'+k.locked:'')   // t171, t235, t237
   +(k.tag?'|t'+k.tag:'')+(k.elit?'E':'')+(k.trk!=null&&S.scn&&S.scn.t-k.trk<4?'|k'+k.trk:'')+(k.stairs&&S.rules==='descent'&&typeof scnOpen==='function'&&!scnOpen()?'|L':'');}
 const brnMat=new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.9,toneMapped:false}),brnMat2=new THREE.MeshBasicMaterial({color:0xffd04a,transparent:true,opacity:.9,toneMapped:false});   // t174: язычки пламени
 const frzMat=new THREE.MeshBasicMaterial({color:0x9fdcff,transparent:true,opacity:.75,toneMapped:false});   // t171
@@ -937,6 +939,11 @@ function syncDeco(r,c){
   if(k.iceFall&&!(k.frz>0)&&k.rev&&(k.ev==='monster'||k.ev==='boss')){const sp=glyphSprite('❄','#9ae8ff');sp.position.set(.22,.85,0);sp.scale.setScalar(.42);g.add(sp);}   // t235: упал на льду
   if(k.frz>0&&k.rev&&(k.ev==='monster'||k.ev==='boss')){const sp=glyphSprite('❄','#d8f2ff');sp.position.set(.22,k.ev==='boss'?1.6:1.15,0);sp.scale.setScalar(.42);g.add(sp);   // t171: «Ледяные оковы»
     const ice=new THREE.Mesh(scnGeo('frzRing',()=>new THREE.TorusGeometry(.36,.035,6,28)),frzMat);ice.rotation.x=Math.PI/2;ice.position.y=.1;g.add(ice);}
+  if(k.locked&&k.rev&&S.rules==='descent'){const dd={U:[-1,0],D:[1,0],L:[0,-1],R:[0,1]}[k.locked];if(dd){   // t237: запертая дверь — окованная железом дверь с золотым замком 🔒
+    const lg=new THREE.Group();lg.position.set(dd[1]*.47,0,dd[0]*.47);lg.rotation.y=dd[0]?0:Math.PI/2;
+    const panel=new THREE.Mesh(scnGeo('lkDoor',()=>new THREE.BoxGeometry(.64,.82,.08)),scnDarkStone);panel.position.y=.41;panel.castShadow=true;lg.add(panel);
+    const lock=new THREE.Mesh(scnGeo('lkPlate',()=>new THREE.BoxGeometry(.18,.22,.11)),new THREE.MeshStandardMaterial({color:0xf2c94c,metalness:.7,roughness:.3}));lock.position.set(0,.42,0);lg.add(lock);
+    const sp=glyphSprite('🔒','#ffe070');sp.position.set(0,.98,0);sp.scale.setScalar(.36);lg.add(sp);g.add(lg);}}
   if(k.jam&&k.rev&&S.rules==='descent'){const dd={U:[-1,0],D:[1,0],L:[0,-1],R:[0,1]}[k.jam];if(dd){   // t171: заклинившая дверь — доски крест-накрест и цепь
     const jg=new THREE.Group();jg.position.set(dd[1]*.47,0,dd[0]*.47);jg.rotation.y=dd[0]?0:Math.PI/2;
     for(const a of [.62,-.62]){const b=new THREE.Mesh(scnGeo('jamPlank',()=>new THREE.BoxGeometry(.62,.07,.035)),jamWood);b.position.y=.36;b.rotation.z=a;b.castShadow=true;jg.add(b);}
@@ -1304,7 +1311,7 @@ function heroToken(p){
 // t186: герои на одной клетке — по углам: 1 — центр, 2 — по диагонали, 3–4 — углы. Смещение CROWD_O от центра клетки (клетка = 1).
 const CROWD_O=.25,CROWD_SLOTS={2:[[-1,-1],[1,1]],3:[[-1,-1],[1,-1],[-1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]]};
 function crowdOffsets(){const m=new Map(),by=new Map();
-  S.players.forEach((p,i)=>{const down=(p.mode==='dead'||p.iceFall)&&S.rules==='descent'&&p.r!=null;if(p.mode==='room'||p.mode==='home'||(p.mode==='dead'&&!down)||p.r==null)return;
+  S.players.forEach((p,i)=>{const down=((p.mode==='dead'&&!p.permaDead)||p.iceFall)&&S.rules==='descent'&&p.r!=null;if(p.mode==='room'||p.mode==='home'||(p.mode==='dead'&&!down)||p.r==null)return;
     const k=p.r+','+p.c;if(!by.has(k))by.set(k,[]);by.get(k).push(i);});
   by.forEach(ids=>{if(ids.length<2)return;const sl=CROWD_SLOTS[Math.min(4,ids.length)];ids.forEach((i,j)=>{const q=sl[j%sl.length];m.set(i,[q[0]*CROWD_O,q[1]*CROWD_O]);});});
   return m;}
@@ -1567,7 +1574,7 @@ function frame(){
   const crowd=crowdOffsets();   // t186: несколько героев на одной клетке — по углам клетки
   S.players.forEach((p,i)=>{
     let T=tokens.get(i);if(!T||T.G!==S){if(T){SC.remove(T.g);freeObj(T.g,T.id0);}T=heroToken(p);T.G=S;tokens.set(i,T);}
-    const down=(p.mode==='dead'||p.iceFall)&&S.rules==='descent'&&p.r!=null;   // «Спуск»: герой без сил или упавший на льду лежит на поле
+    const down=((p.mode==='dead'&&!p.permaDead)||p.iceFall)&&S.rules==='descent'&&p.r!=null;   // «Спуск»: герой без сил или упавший на льду лежит на поле
     const vis=(p.mode!=='dead'||down)&&p.mode!=='home';T.g.visible=vis;if(!vis)return;
     let x,z;if(p.mode==='room'){[x,z]=roomSpot(i);}else{[x,z]=cellXZ(p.r,p.c);}
     const bx=x,bz=z,co=crowd.get(i);if(co){x+=co[0];z+=co[1];}
