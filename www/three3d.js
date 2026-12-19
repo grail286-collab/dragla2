@@ -737,33 +737,79 @@ function addMerchant(g,r,c){const f=FIG.merchP;if(!f.mesh){loadFig('merchP');ret
 function decoSig(k){const st=k.stash;return (k.rev?'':'h')+(k.stairs?'S':'')+(S.rules==='trophy'||S.rules==='descent'?'T':'')+(k.ev?(k.visited?'v':'u')+k.ev+(k.mon??'')+(k.hp!=null?'h'+k.hp+'/'+k.hpMax:'')+(k.mimicOpen?'M':''):'')+'|'+(st?st.kind+(st.zombie?'z':'')+(st.left!=null?st.left:''):'')+'|'+(k.scar||'')+scnSig3(k)+(k.cage?'|C':'')+(k.wd?'|W'+k.wd.k+k.wd.s:'');}
 // --- t169: объекты сценариев «Спуска» — из готовых моделей и простых форм, с подписью-значком
 function scnSig3(k){const o=k.so;return (o?'|S'+o.k+(o.on?1:0)+(o.big?'B':'')+(o.free?'f':'')+(o.fade?'F':'')+(o.blk?'b':'')+(o.open?'o':'')+(o.hint?'h':'')+(o.art?'a':'')+(o.safe?'s':'')+(o.car?'C':'')+(o.hp!=null?o.hp+'/'+o.hpMax:''):'')
-  +(k.stairsHid?'|H':'')+(k.frz>0?'|F'+k.frz:'')+(k.brn>0?'|B'+k.brn:'')+(k.acN>0&&k.acT>0?'|A'+k.acN:'')+(k.oilSk?'|O':'')+(k.iceFall?'|IF':'')+(k.swall?'|SW'+k.swall.hp:'')+(k.jam?'|J'+k.jam:'')+(k.locked?'|LK'+k.locked:'')   // t171, t235, t237
+  +(k.stairsHid?'|H':'')+(k.frz>0?'|F'+k.frz:'')+(k.brn>0?'|B'+k.brn:'')+(k.acN>0&&k.acT>0?'|A'+k.acN:'')+(k.oilSk?'|O':'')+(k.iceFall?'|IF':'')+(k.swall?'|SW'+k.swall.hp+(k.swall.dir||''):'')+(k.jam?'|J'+k.jam:'')+(k.locked?'|LK'+k.locked:'')   // t171, t235, t237
   +(k.tag?'|t'+k.tag:'')+(k.elit?'E':'')+(k.trk!=null&&S.scn&&S.scn.t-k.trk<4?'|k'+k.trk:'')+(k.stairs&&S.rules==='descent'&&typeof scnOpen==='function'&&!scnOpen()?'|L':'');}
 const brnMat=new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.9,toneMapped:false}),brnMat2=new THREE.MeshBasicMaterial({color:0xffd04a,transparent:true,opacity:.9,toneMapped:false});   // t174: язычки пламени
 const frzMat=new THREE.MeshBasicMaterial({color:0x9fdcff,transparent:true,opacity:.75,toneMapped:false});   // t171
 const jamWood=new THREE.MeshStandardMaterial({color:0x6b4628,roughness:.9,flatShading:true});
-// t235: каменная стена Стража (1×1, 3 ♥, трещины при повреждениях, полоска ♥)
-const swStoneA=new THREE.MeshStandardMaterial({color:0x8a7d68,roughness:.92,metalness:.06,flatShading:true});
-const swStoneB=new THREE.MeshStandardMaterial({color:0x6d6251,roughness:.95,metalness:.05,flatShading:true});
-const swCrackM=new THREE.MeshBasicMaterial({color:0x1a1512});
+// t244: переносной деревянный щит-баррикада (мантелет) Стража на колёсиках с подпоркой (1×1, 3 ♥, ориентация по проходу)
+const swWoodA=new THREE.MeshStandardMaterial({color:0x5c4c3a,roughness:.88,metalness:.06,flatShading:true});
+const swWoodB=new THREE.MeshStandardMaterial({color:0x4a3b2c,roughness:.92,metalness:.05,flatShading:true});
+const swWoodDmg=new THREE.MeshStandardMaterial({color:0x33271c,roughness:.95,metalness:.05,flatShading:true});
+const swBeamM=new THREE.MeshStandardMaterial({color:0x4f3822,roughness:.84,metalness:.06,flatShading:true});
+const swIronM=new THREE.MeshStandardMaterial({color:0x3b4148,roughness:.42,metalness:.72,flatShading:true});
+const swSteelM=new THREE.MeshStandardMaterial({color:0x8c95a0,roughness:.34,metalness:.82,flatShading:true});
+const swCrackM=new THREE.MeshBasicMaterial({color:0x1c140e});
+const SW_YAW={D:0,U:Math.PI,R:Math.PI/2,L:-Math.PI/2};
 function addStoneWall(g,sw){
-  const wg=new THREE.Group();
-  const base=new THREE.Mesh(scnGeo('swBase',()=>new THREE.BoxGeometry(.88,.14,.88)),swStoneB);base.position.y=.07;base.castShadow=true;base.receiveShadow=true;wg.add(base);
-  const body=new THREE.Mesh(scnGeo('swBody',()=>new THREE.BoxGeometry(.82,.56,.78)),swStoneA);body.position.y=.42;body.castShadow=true;body.receiveShadow=true;wg.add(body);
-  // зубцы-мерлоны сверху
-  for(const sx of [-.28,0,.28])for(const sz of [-.22,.22]){
-    const m=new THREE.Mesh(scnGeo('swMerl',()=>new THREE.BoxGeometry(.2,.16,.2)),(sx===0)?swStoneB:swStoneA);
-    m.position.set(sx,.78,sz);m.castShadow=true;wg.add(m);}
-  // трещины при уроне (hp < maxHp)
-  const dmg=(sw.maxHp||3)-(sw.hp||0);
+  const wg=new THREE.Group(),dmg=(sw.maxHp||3)-(sw.hp||0);
+  // 1. Вертикальный щит из 5 досок с небольшим наклоном назад к подпорке
+  const sh=new THREE.Group();sh.position.set(0,.04,.16);sh.rotation.x=-.15;
+  for(let i=-2;i<=2;i++){
+    const mat=dmg>=2?swWoodDmg:(dmg>=1&&i%2===0)?swWoodDmg:(i%2===0?swWoodA:swWoodB);
+    const pl=new THREE.Mesh(scnGeo('swPlank',()=>new THREE.BoxGeometry(.126,.74,.052)),mat);
+    pl.position.set(i*.132,.37,0);pl.castShadow=true;pl.receiveShadow=true;sh.add(pl);}
+  // две горизонтальные поперечины сзади с металлическими заклёпками
+  for(const py of [.58,.36]){
+    const cb=new THREE.Mesh(scnGeo('swBar',()=>new THREE.BoxGeometry(.69,.056,.038)),swBeamM);
+    cb.position.set(0,py,-.042);cb.castShadow=true;sh.add(cb);
+    for(const rx of [-.25,-.125,0,.125,.25]){
+      const rv=new THREE.Mesh(scnGeo('swRiv',()=>new THREE.BoxGeometry(.022,.022,.014)),swSteelM);
+      rv.position.set(rx,py,-.064);sh.add(rv);}}
+  // две металлические пластины-ручки со скобами на тыльной стороне
+  for(const hx of [-.135,.135]){
+    const hp=new THREE.Mesh(scnGeo('swPlate',()=>new THREE.BoxGeometry(.088,.165,.014)),swSteelM);
+    hp.position.set(hx,.47,-.032);sh.add(hp);
+    const hb=new THREE.Mesh(scnGeo('swGrip',()=>new THREE.BoxGeometry(.016,.09,.016)),swIronM);
+    hb.position.set(hx,.47,-.058);sh.add(hb);
+    for(const gy of [.43,.51]){
+      const gp=new THREE.Mesh(scnGeo('swPeg',()=>new THREE.BoxGeometry(.016,.016,.024)),swIronM);
+      gp.position.set(hx,gy,-.046);sh.add(gp);}}
+  // две стальные полосы с заклёпками на лицевой стороне (к проходу/монстрам)
+  for(const fy of [.56,.22]){
+    const fs=new THREE.Mesh(scnGeo('swFStrap',()=>new THREE.BoxGeometry(.68,.044,.012)),swIronM);
+    fs.position.set(0,fy,.031);sh.add(fs);
+    for(const rx of [-.24,0,.24]){
+      const rv=new THREE.Mesh(scnGeo('swFRiv',()=>new THREE.BoxGeometry(.022,.022,.012)),swSteelM);
+      rv.position.set(rx,fy,.039);sh.add(rv);}}
+  // трещины при повреждениях
   if(dmg>=1){
     for(const side of [-1,1]){
-      const cr=new THREE.Mesh(scnGeo('swCr1',()=>new THREE.BoxGeometry(.035,.34,.02)),swCrackM);
-      cr.position.set(.12,.45,side*.395);cr.rotation.z=.32;wg.add(cr);
-      if(dmg>=2){const cr2=new THREE.Mesh(scnGeo('swCr2',()=>new THREE.BoxGeometry(.045,.44,.02)),swCrackM);
-        cr2.position.set(-.15,.4,side*.395);cr2.rotation.z=-.42;wg.add(cr2);}}}
+      const cr=new THREE.Mesh(scnGeo('swCr1',()=>new THREE.BoxGeometry(.028,.32,.014)),swCrackM);
+      cr.position.set(.1,.44,side*.036);cr.rotation.z=.32;sh.add(cr);
+      if(dmg>=2){const cr2=new THREE.Mesh(scnGeo('swCr2',()=>new THREE.BoxGeometry(.034,.4,.014)),swCrackM);
+        cr2.position.set(-.13,.38,side*.036);cr2.rotation.z=-.4;sh.add(cr2);}}}
+  wg.add(sh);
+  // 2. Два деревянных колёсика с металлическим ободом и осью
+  const axle=new THREE.Mesh(scnGeo('swAxle',()=>new THREE.CylinderGeometry(.016,.016,.4,8)),swIronM);
+  axle.rotation.z=Math.PI/2;axle.position.set(0,.09,.06);wg.add(axle);
+  for(const wx of [-.165,.165]){
+    const wh=new THREE.Mesh(scnGeo('swWh',()=>new THREE.CylinderGeometry(.085,.085,.038,14)),swBeamM);
+    wh.rotation.z=Math.PI/2;wh.position.set(wx,.09,.06);wh.castShadow=true;wg.add(wh);
+    const rim=new THREE.Mesh(scnGeo('swRim',()=>new THREE.CylinderGeometry(.093,.093,.028,14)),swIronM);
+    rim.rotation.z=Math.PI/2;rim.position.set(wx,.09,.06);wg.add(rim);}
+  // 3. Нижняя балка-упор с поперечной рукоятью и наклонная деревянная подпорка
+  const beam=new THREE.Mesh(scnGeo('swBeam',()=>new THREE.BoxGeometry(.054,.05,.46)),swBeamM);
+  beam.position.set(0,.072,-.16);beam.castShadow=true;beam.receiveShadow=true;wg.add(beam);
+  const hdl=new THREE.Mesh(scnGeo('swHdl',()=>new THREE.CylinderGeometry(.019,.019,.18,8)),swBeamM);
+  hdl.rotation.z=Math.PI/2;hdl.position.set(0,.072,-.36);hdl.castShadow=true;wg.add(hdl);
+  const strut=new THREE.Mesh(scnGeo('swStrut',()=>new THREE.BoxGeometry(.046,.046,.39)),swBeamM);
+  strut.position.set(0,.205,-.07);strut.rotation.x=.78;strut.castShadow=true;wg.add(strut);
+  // ориентация поперёк прохода (лицом к sw.dir, подпоркой внутрь комнаты)
+  wg.rotation.y=SW_YAW[sw.dir]??0;
+  if(dmg>=2)wg.rotation.z=.055;
   g.add(wg);
-  const bar=hpBar(sw.hp,sw.maxHp||3);bar.position.y=1.18;g.add(bar);
+  const bar=hpBar(sw.hp,sw.maxHp||3);bar.position.y=1.04;g.add(bar);
 }
 
 const scnStone=new THREE.MeshStandardMaterial({color:0x7d776f,roughness:.95,flatShading:true});
@@ -1450,6 +1496,7 @@ function tap(x,y){
   if(S.phase==='roll'){if(typeof hintRollDie==='function')hintRollDie();return;}
   if(S.phase==='exit'){if(EXITS.some(([a,b2])=>a===r&&b2===c))act('exit',{r,c});return;}
   if(S.phase!=='move')return;
+  if(typeof canDismantle==='function'&&canDismantle(P(),r,c)){act('dismantle',{r,c});return;}   // t244: клик по своему щиту-баррикаде демонтирует его (0 ОД)
   const o=options(P()).find(o=>(o.r===r&&o.c===c)||(o.jump&&inRoom(r,c)));
   if(o)act('move',{r:o.r,c:o.c,j:o.jump?1:0});
 }
