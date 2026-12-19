@@ -1362,6 +1362,8 @@ button:focus-visible,.pick:focus-visible{outline:none}
 :root .potmenu button.potb .poti-heal{background-image:url(../img/ic-alch-heal.webp?v=t218)}
 :root .potmenu button.potb .poti-oil{background-image:url(../img/ic-alch-oil.webp?v=t218)}
 :root .potmenu button.potb .poti-acid{background-image:url(../img/ic-alch-acid.webp?v=t218)}
+:root .potmenu button.potb .poti-shield{background-image:url(../img/ic-shield.webp?v=t235)}
+:root .potmenu button.potb .poti-wall{background-image:url(../img/ic-wall.webp?v=t235)}
 :root .potmenu button.potb:active .poti{transform:scale(.93)}
 :root .potmenu button.potb i{font-style:normal;font-size:26px;line-height:30px}
 :root .potmenu button.potb b{font-size:13px;color:#ffe6a8;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.9)}
