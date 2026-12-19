@@ -18,7 +18,8 @@ const MSPD={0:2,4:2,8:2,9:2};
 const passOpen=(r,c,d)=>{const a=cell(r,c),r2=r+D[d][0],c2=c+D[d][1];if(!inB(r2,c2))return false;const b=cell(r2,c2);return a.rev&&b.rev&&a.arrows.includes(d)&&b.arrows.includes(OPP[d]);};
 // clear — путь в обход занятых клеток (вещь, ловушка, торговец, другой монстр, лестница, павший герой):
 // раньше путь шёл «сквозь» вещь, а шаг на неё запрещён — монстр вставал перед вещью и замирал навсегда
-function monFree(r,c){const t=cell(r,c);return !t.ev&&!t.stairs&&!t.stairsHid&&!t.block&&!scnSolid(t)&&!S.players.some(q=>q.mode==='dead'&&q.r===r&&q.c===c);}
+function monFree(r,c){const t=cell(r,c);return !t.ev&&!t.stairs&&!t.stairsHid&&!t.block&&!t.swall&&!scnSolid(t)&&!S.players.some(q=>q.mode==='dead'&&q.r===r&&q.c===c);}
+async function hitStoneWall(r,c,wr,wc,who){const t=cell(wr,wc);if(!t||!t.swall)return;faceMon(r,c,wr,wc);lookCell(wr,wc,2500);await wait(MON_LOOK);const dmg=Math.max(1,who.dmg||1);t.swall.hp=Math.max(0,t.swall.hp-dmg);sfx('wall');if(t.swall.hp<=0){t.swall=null;addLog(`${who.n} разбивает каменную стену вдребезги!`);toast(`🧱 ${who.n} сломал стену!`,2000);}else{addLog(`${who.n} бьёт по каменной стене: −${dmg} ♥ (осталось ${t.swall.hp}/${t.swall.maxHp}).`);toast(`🧱 Стена: ${t.swall.hp}/${t.swall.maxHp} ♥`,1800);}boardDirty=true;boardFull=true;render();await wait(MON_STEP);}
 function heroPath(r,c,limit,clear,only){   // шаг к ближайшему живому герою по открытым проходам (t169: и к «приманке» сценария; only — только к ней)
   const heroes=new Map();if(!only)S.players.forEach(q=>{if(alive(q))heroes.set(q.r*N+q.c,q);});if(COOP())scnBait().forEach(t=>heroes.set(t.r*N+t.c,t));
   const prev=new Map([[r*N+c,null]]),q=[[r,c,0]];
@@ -39,7 +40,7 @@ function bossHitFx(b,h,hp0,br,bc){if(b.stunHit&&alive(h)&&h.hp<hp0){h.stun=Math.
       if(!passOpen(h.r,h.c,d1))continue;
       if(d2&&(!passOpen(h.r,h.c,d2)||!passOpen(h.r+D[d1][0],h.c+D[d1][1],d2)||!passOpen(h.r+D[d2][0],h.c+D[d2][1],d1)))continue;
       const r=h.r+D[d1][0]+(d2?D[d2][0]:0),c=h.c+D[d1][1]+(d2?D[d2][1]:0),t=cell(r,c);
-      if(cheb(r,c,br,bc)<=d0||t.ev||t.stairs||t.block||S.players.some(q=>q!==h&&q.r===r&&q.c===c))continue;
+      if(cheb(r,c,br,bc)<=d0||t.ev||t.stairs||t.block||t.swall||S.players.some(q=>q!==h&&q.r===r&&q.c===c))continue;
       h.r=r;h.c=c;newLeg(h);boardDirty=true;addLog(`${b.n} отшвыривает героя ${h.name} назад.`);break;}}}
 // t177 (ПРЕДЛОЖЕНИЕ): босс «Спуска» ходит, как монстры: до BOSS_SPD клеток за фазу к ближайшему герою (может покинуть логово),
 // по открытым проходам, не сквозь стены; герой рядом — бьёт (удар тратит оставшийся шаг, как у быстрых монстров). Скованный льдом стоит.
@@ -50,12 +51,13 @@ async function bossesAct(){
     const b=bossOf(x),rm=roomAt(r,c);
     if(!x.awake){if(!S.players.some(q=>alive(q)&&roomAt(q.r,q.c)===rm)&&!(coopOn()&&heroPath(r,c,scnDark()?3:BOSS_SENSE)))continue;x.awake=true;x.bt=0;addLog(`${b.n} поднимается навстречу отряду!`);toast(`${b.n} пробудился!`,2200);continue;}
     if(x.frz>0){addLog(`${b.n} скован льдом.`);continue;}   // t171: «Ледяные оковы»
+    if(x.iceFall){addLog(`${b.n} лежит на льду и не может встать.`);continue;}   // t235: упал на ледяной луже
     if(x.oilSk>0){x.oilSk=null;addLog(`${b.n} выбирается из масла — пропускает ход.`);boardDirty=true;continue;}   // t211
     x.bt=(x.bt||0)+1;
     if(b.regen&&x.hp<x.hpMax&&x.bt%2===0){x.hp++;   // t169 (ПРЕДЛОЖЕНИЕ): +1 ♥ раз в 2 раунда — раньше на 10-м этаже отряд не мог пробить реген
       addLog(`${b.n} собирает себя: ${x.hp} из ${x.hpMax} ♥.`);}
     if(b.summon&&x.bt%2===0){const sp=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const r2=r+dr,c2=c+dc;if(!(dr||dc)||!inB(r2,c2))continue;const t=cell(r2,c2);
-        if(t.rev&&!t.block&&!t.ev&&!t.so&&!t.stairs&&roomAt(r2,c2)===rm&&!S.players.some(q=>alive(q)&&q.r===r2&&q.c===c2))sp.push(t);}
+        if(t.rev&&!t.block&&!t.swall&&!t.ev&&!t.so&&!t.stairs&&roomAt(r2,c2)===rm&&!S.players.some(q=>alive(q)&&q.r===r2&&q.c===c2))sp.push(t);}
       if(sp.length){const t=sp[Math.floor(RNG()*sp.length)];Object.assign(t,{ev:'monster',mon:0,visited:false,awake:true,hp:monHp(0),hpMax:monHp(0)});addLog(`${b.n} зовёт крысу из щели!`);}}
     for(let st=0;st<(coopOn()?BOSS_SPD:1);st++){
     const pth=heroPath(r,c,1);
@@ -63,11 +65,12 @@ async function bossesAct(){
     if(!(pth&&pth.dist===1)){if(!coopOn())break;   // t177: шаг к герою
       const go=heroPath(r,c,40,true)||heroPath(r,c,40,false);if(!go||go.dist<=1)break;
       const [nr,nc]=go.step,t=cell(nr,nc);
+      if(t.swall){await hitStoneWall(r,c,nr,nc,b);break;}
       if(t.ev||t.stairs||t.stairsHid||t.block||scnSolid(t)||S.players.some(q=>q.r===nr&&q.c===nc&&(alive(q)||q.mode==='dead')))break;
       if(st===0){lookCell(r,c,2500);await wait(MON_LOOK);addLog(`${b.n} идёт на отряд.`);}
       Object.assign(t,{ev:'boss',boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,bt:x.bt,from:[r,c],frz:null,brn:x.brn||null,brnBy:x.brnBy??null,trap:null});
       Object.assign(x,{ev:null,boss:null,hp:null,hpMax:null,awake:false,bt:null,frz:null,brn:null,brnBy:null});
-      r=nr;c=nc;x=t;boardDirty=true;render();lookCell(r,c,2500);await wait(MON_STEP);continue;}
+      monFxMove(x,t);r=nr;c=nc;x=t;boardDirty=true;render();lookCell(r,c,2500);await wait(MON_STEP);if(pudStepMon(r,c))break;continue;}
     {const h=pth.hero,hp0=h.hp;addLog(`${b.n} бьёт героя ${h.name}!`);toast(`${b.n} атакует ${h.name}!`,2200);
       S.monObj=b;S.monCell=[r,c];S.modalOwner=h;try{await resolve('monster',h);}finally{S.monObj=null;S.monCell=null;S.modalOwner=null;}bossHitFx(b,h,hp0,r,c);}
     break;}
@@ -118,7 +121,7 @@ function faceMon(r,c,r2,c2){}
 function lookCell(r,c,ms){}        // 3D (three3d.js) переопределяет: камера к клетке на ms
 async function monstersAct(){
   await bossesAct();
-  const list=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.rev&&x.ev==='monster'&&!x.visited&&x.mon!==7&&x.tag!=='elite'&&!(x.frz>0)){if(x.oilSk>0){x.oilSk=null;addLog(`${MONSTERS[x.mon].n} выбирается из масла — пропускает ход.`);boardDirty=true;continue;}list.push([r,c]);}}   // t203: масло — пропуск хода   // t171: скованный льдом стоит
+  const list=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.rev&&x.ev==='monster'&&!x.visited&&x.mon!==7&&x.tag!=='elite'&&!(x.frz>0)){if(x.iceFall){addLog(`${MONSTERS[x.mon].n} лежит на льду и не может встать.`);continue;}if(x.oilSk>0){x.oilSk=null;addLog(`${MONSTERS[x.mon].n} выбирается из масла — пропускает ход.`);boardDirty=true;continue;}list.push([r,c]);}}   // t203: масло; t235: лёд
   for(let [r,c] of list){
     let x=cell(r,c);if(x.ev!=='monster'||x.visited)continue;
     const mi=x.mon,m=MONSTERS[mi],rm=roomAt(r,c);
@@ -144,6 +147,7 @@ async function monstersAct(){
         try{await resolve('monster',h);}finally{S.monFix=null;S.monCell=null;S.modalOwner=null;}
         break;}
       const [nr,nc]=pth.step,t=cell(nr,nc);
+      if(t.swall){await hitStoneWall(r,c,nr,nc,m);break;}
       if(t.ev==='monster'||t.ev==='boss'||t.stairs||t.block||scnSolid(t)||S.players.some(q=>q.r===nr&&q.c===nc&&(alive(q)||q.mode==='dead')))break;   // дорогу загораживает другой монстр (обойти негде)
       const under=t.ev?{ev:t.ev,visited:t.visited,trap:t.trap}:null;   // обхода нет, на пути вещь/ловушка/торговец — монстр отпихивает её на свою клетку
       if(st===0){lookCell(r,c,2500);await wait(MON_LOOK);}   // камера к монстру, потом он идёт шаг за шагом (ожидание — только показ, на ход партии не влияет)

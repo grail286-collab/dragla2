@@ -201,7 +201,7 @@ function coopStart(){
   S.rooms={};S.pud=[];S.hall=null;S.stairs=null;S.exitOpen=false;S.bossUp=false;S.taskSeen=null;S.levF=null;   // t177; t180: колонна этажа «Рычаги»
   const m=Math.floor(RNn()/2),b0=m*RS,c0=m*RS,spots=[[b0+2,c0+1],[b0+2,c0+2],[b0+1,c0+1],[b0+1,c0+2]];
   S.players.forEach((q,i)=>{if(q.mode==='dead'){q.mode='out';q.hp=1;}if(q.mode!=='out')return;
-    q.home=spots[i%4];q.r=q.home[0];q.c=q.home[1];q.trail=[[q.r,q.c]];q.stun=0;newLeg(q);ammoOf(q);   /* t195: боеприпасы — один раз при старте партии (между этажами сохраняются) */});
+    q.home=spots[i%4];q.r=q.home[0];q.c=q.home[1];q.trail=[[q.r,q.c]];q.stun=0;q.iceFall=false;newLeg(q);ammoOf(q);   /* t195: боеприпасы — один раз при старте партии (между этажами сохраняются) */});
   genRoom(m,m,null,true);
   for(let i=0;i<RS;i++)for(let j=0;j<RS;j++)cell(b0+i,c0+j).visited=true;
   scnStart();   // t169: сценарий этажа и модификатор d6

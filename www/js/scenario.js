@@ -35,15 +35,15 @@ const isFoe=t=>!!t&&t.rev&&((t.ev==='monster'&&!t.visited&&(t.mon!==7||t.mimicOp
 const wpnOf=p=>p.silver&&(p.wpn==='silver'||!p.sword)?'silver':'sword';
 // чем платить за шаг на клетку o: 'mv' — очко скорости, 'atk' — атака; null — нельзя (не хватает очков или зал за дверью ещё не открыт)
 function descCost(p,o){
-  const t=cell(o.r,o.c);if(!t||!t.rev)return null;          // за закрытой дверью — неоткрытый зал: сначала «Исследовать дальше?» (действие)
+  const t=cell(o.r,o.c);if(!t||!t.rev||t.swall)return null;          // за закрытой дверью — неоткрытый зал; t235: каменная стена непроходима
   if(isFoe(t))return p.ap.atk>0?'atk':null;
   return p.moves>0?'mv':null;
 }
 // телепорт в «Спуске»: только на открытые клетки уже исследованных залов (не в стену, не на монстра, не на лестницу)
 function descTpOk(r,c){const x=cell(r,c);if(x&&x.so&&x.so.k==='column')return false;const L=levF();if(L&&L.up&&isLevF(Math.floor(r/RS),Math.floor(c/RS)))return false;   // t180
-  return !!(roomAt(r,c)&&x.rev&&!x.block&&!isFoe(x)&&!x.stairs&&!(x.ev==='monster'));}
+  return !!(roomAt(r,c)&&x.rev&&!x.block&&!x.swall&&!isFoe(x)&&!x.stairs&&!(x.ev==='monster'));}
 const cheb=(r1,c1,r2,c2)=>Math.max(Math.abs(r1-r2),Math.abs(c1-c2));
-const nearP=(p,r,c)=>cheb(p.r,p.c,r,c)<=1&&roomAt(r,c)===roomAt(p.r,p.c)&&!cell(r,c).block;   // та же клетка или соседняя в том же зале
+const nearP=(p,r,c)=>cheb(p.r,p.c,r,c)<=1&&roomAt(r,c)===roomAt(p.r,p.c)&&!cell(r,c).block&&!cell(r,c).swall;   // та же клетка или соседняя в том же зале
 function isGate(r,c){const R=Math.floor(r/RS),Cc=Math.floor(c/RS),rm=S.rooms[rkey(R,Cc)];if(!rm)return false;
   for(const d of rm.exits){const [gr,gc]=roomGate(R,Cc,d);if(gr===r&&gc===c)return true;}return false;}
 function descTraps(p){
@@ -60,7 +60,7 @@ function descDoor(p){
   for(const d of x.arrows){const r=p.r+D[d][0],c=p.c+D[d][1];if(!inB(r,c))continue;
     const R=Math.floor(r/RS),Cc=Math.floor(c/RS);if(S.rooms[rkey(R,Cc)])continue;return {d,r,c};}
   return null;}
-const descDown=p=>S.players.filter(q=>q!==p&&q.mode==='dead'&&q.r!=null&&nearP(p,q.r,q.c));
+const descDown=p=>S.players.filter(q=>q!==p&&(q.mode==='dead'||(alive(q)&&q.iceFall))&&q.r!=null&&nearP(p,q.r,q.c));
 const descAllies=p=>S.players.filter(q=>q!==p&&alive(q)&&nearP(p,q.r,q.c));
 function descMerch(p){
   for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const r=p.r+dr,c=p.c+dc;if(!inB(r,c)||!nearP(p,r,c))continue;const x=cell(r,c);
@@ -95,7 +95,7 @@ function descAfter(p){
   try{scnCheck();}catch(e){}   // t169: убили элиту/самозванца выстрелом и т. п.
   if(S.over||P()!==p)return;
   // t137: когда ходы кончились, человек завершает ход сам (галочка); сам переходит только компьютер, павший или оглушённый
-  if(!alive(p)||p.stun>0||(p.cpu&&!descLeft(p))){nextTurn();return;}
+  if(!alive(p)||p.stun>0||p.iceFall||(p.cpu&&!descLeft(p))){nextTurn();return;}
   S.msg=hereMsg(p);render();follow();
 }
 function descEndTurn(){
@@ -135,7 +135,10 @@ async function descAction(k,d={}){
       revealRoomAt(dd.r,dd.c,OPP[dd.d]);boardFull=true;
       addLog(`${p.name} открывает дверь в соседний зал (действие). Войти можно за обычные шаги.`);render();follow();await wait(350);}
     else if(k==='revive'){const q=S.players[d.q]||descDown(p)[0];
-      if(q&&q.mode==='dead'&&descDown(p).includes(q)){p.ap.act--;did=true;q.mode='out';q.hp=1;q.stun=0;newLeg(q);q.trail=[[q.r,q.c]];sfx('potion');
+      if(q&&alive(q)&&q.iceFall&&descDown(p).includes(q)){p.ap.act--;did=true;q.iceFall=false;sfx('potion');
+        addLog(`${p.name} поднимает ${q.name} со льда (действие).`);boardDirty=true;boardFull=true;render();
+        await modal({icon:'❄',tone:'good',title:`Поднят со льда: ${q.name}`,sub:`Действие · ${p.name}`,text:`${p.name} помогает ${q.name} подняться со скользкого льда. Союзника со льда можно поднимать сколько угодно раз без расхода аптечки.`});}
+      else if(q&&q.mode==='dead'&&descDown(p).includes(q)){p.ap.act--;did=true;q.mode='out';q.hp=1;q.stun=0;q.iceFall=false;newLeg(q);q.trail=[[q.r,q.c]];sfx('potion');
         addLog(`${p.name} поднимает ${q.name} на ноги: 1 ♥ (действие).`);render();
         await modal({icon:'✚',tone:'good',iconImg:q.portrait!=null?PORTRAITS[q.portrait]:null,title:`${q.name} снова в строю`,sub:`Помог ${p.name}`,text:`${p.name} поднимает соратника на ноги. ${q.name} встаёт с 1 ♥ и ходит в свою очередь.`});}}
     else if(k==='disarm'){const list=descTraps(p);
@@ -480,7 +483,7 @@ function scnBfs(r,c,isGoal,pass){const prev=new Map([[r*N+c,-1]]),q=[[r,c,0]];
     for(const dd of ['U','R','D','L']){if(!passOpen(a,b,dd))continue;const a2=a+D[dd][0],b2=b+D[dd][1],k2=a2*N+b2;if(prev.has(k2))continue;
       if(!isGoal(a2,b2)&&!pass(a2,b2))continue;prev.set(k2,a*N+b);q.push([a2,b2,d+1]);}}
   return null;}
-const scnFreeCell=(a,b)=>{const t=cell(a,b);return t.rev&&!t.ev&&!t.block&&!t.so&&!t.stairs&&!S.players.some(q=>(alive(q)||q.mode==='dead')&&q.r===a&&q.c===b);};
+const scnFreeCell=(a,b)=>{const t=cell(a,b);return t.rev&&!t.ev&&!t.block&&!t.swall&&!t.so&&!t.stairs&&!S.players.some(q=>(alive(q)||q.mode==='dead')&&q.r===a&&q.c===b);};
 // паломник / освобождённый пленник идёт за ближайшим героем
 // t191: освобождённый пленник сам идёт к точке сопровождения (клетка sc.home в стартовом зале): 1 шаг в раунд, затем PRIS_REST раунда отдыха.
 // Раньше он шёл за ближайшим героем по клеткам без событий и вещей — и вставал намертво, если на пути лежал сундук/след/вещь, которые герой спокойно проходит.

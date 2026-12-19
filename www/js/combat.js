@@ -313,7 +313,7 @@ async function resolve(ev,p){
           if(win){sfx('kill');S.kills=(S.kills||0)+1;const g=between(m.loot);p.gold+=g;t=`${coop?(m.boss?'Босс повержен! В его логове раскрывается лестница вниз. ':'Монстр повержен! '):'Победа! '}Трофей: +${g} золотых.`+trophy(p,m.dc-8);
             if(m.brew){p.potions++;t+=' В котле ведьмы нашлось зелье здоровья ✚.';}
             if(m.win)t+=' '+m.win;}
-          else if(coop&&mx.frz>0)t=`${m.n} скован льдом и не может ответить — сердца целы.`;   // t171
+          else if(coop&&(mx.frz>0||mx.iceFall))t=mx.iceFall?`${m.n} лежит на льду и не может ответить — сердца целы.`:`${m.n} скован льдом и не может ответить — сердца целы.`;   // t171, t235
           else t=shieldSave(p)?`${m.n} бьёт изо всех сил — щит принял удар и раскололся. Ты цел!`:`${m.n} ${m.how||'ранил героя'}: ${harm(p,m)}.`;
           addLog(`${m.n}: ${t}`);return t;}}});
       if(p.voidTp){const rad=p.voidTp;p.voidTp=0;if(!coop&&p.hp>0&&alive(p))await voidTeleport(p,m,rad);}
@@ -453,7 +453,7 @@ function ammoTarget(p,id){const c=p&&clsOf(p);if(c&&c.id===id&&alive(p)){ammoOf(
 function ammoGive(p,id,n){const q=ammoTarget(p,id);if(!q)return null;ammoOf(q);q.ammo+=n;return q;}
 const rangedOf=p=>{if(!coopOn())return null;const c=clsOf(p);return c&&RANGED[c.id]||null;};
 // стоит ли на клетке то, что останавливает стрелу (кроме самого стрелка)
-function shotBlock(p,r,c){const x=cell(r,c);if(!x||!x.rev||x.block)return true;
+function shotBlock(p,r,c){const x=cell(r,c);if(!x||!x.rev||x.block||x.swall)return true;
   if((x.ev==='monster'&&x.mon!=null&&!(x.mon===7&&!x.mimicOpen))||x.ev==='boss'||x.ev==='merchP'||x.ev==='merchW')return true;   // нераскрытый мимик выглядит как сундук — стрелу не держит
   return S.players.some(q=>q!==p&&alive(q)&&q.r===r&&q.c===c);}
 // прямая видимость: обход клеток вдоль отрезка (supercover), шаг через стену или угол стены — нельзя
@@ -508,13 +508,15 @@ async function rangedShot(p,t,R0){
       let s;
       if(!win){s=`Промах. ${m.n} заметил ${fire?'чародейку':'стрелка'}.`;addLog(`${p.name}: ${fire?'огненный шар':'выстрел'} мимо — ${m.n}.`);return s;}
       hit=true;const T=tot!=null?tot:r+b,dmg=r===20?x.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/3)-(m.armor||0))+(R.aim?1:0);x.hp=Math.max(0,x.hp-dmg);   // t180: прицельный — на 1 ♥ больше (минимум 2)
-      const brn=x.hp>0&&fire&&R.burn&&!(x.frz>0)&&!(typeof fireImmune==='function'&&fireImmune(x));   // t211: огненные монстры не горят
-      if(brn){x.brn=R.burn;x.brnBy=S.players.indexOf(p);}   // t174: поджог (скованного льдом не поджечь)
-      if(x.hp>0){sfx('success');s=`${fire?'Пламя охватило цель':'Попадание'}: −${dmg} ♥. ${m.n} ещё держится — ${x.hp} из ${x.hpMax}.${brn?` ${m.n} горит: −1 ♥ в фазе монстров ${R.burn} раунда.`:fire&&x.frz>0?' Лёд не даёт пламени разгореться.':''}`;addLog(`${p.name} ${fire?'обжёг огнём':'подстрелил'}: ${m.n} (${x.hp}/${x.hpMax}).`);return s;}
+      const wasFrz=!!(x.frz>0);
+      if(fire&&wasFrz)x.frz=null;   // t235: огненный шар по замороженному — наносит урон, снимает заморозку, НЕ поджигает
+      const brn=x.hp>0&&fire&&R.burn&&!wasFrz&&!(typeof fireImmune==='function'&&fireImmune(x));   // t211: огненные монстры не горят; t235: оттаивающий не загорается
+      if(brn){x.brn=R.burn;x.brnBy=S.players.indexOf(p);}
+      if(x.hp>0){sfx('success');s=`${fire?(wasFrz?'Огненный шар растопил лёд':'Пламя охватило цель'):'Попадание'}: −${dmg} ♥. ${m.n} ещё держится — ${x.hp} из ${x.hpMax}.${brn?` ${m.n} горит: −1 ♥ в фазе монстров ${R.burn} раунда.`:fire&&wasFrz?' Монстр оттаял и не загорелся.':''}`;addLog(`${p.name} ${fire?(wasFrz?'растопил огненным шаром':'обжёг огнём'):'подстрелил'}: ${m.n} (${x.hp}/${x.hpMax})${fire&&wasFrz?' — заморозка снята, поджога нет':''}.`);return s;}
       sfx('kill');S.kills=(S.kills||0)+1;const g=between(m.loot);p.gold+=g;
       s=`${boss?'Босс повержен! В его логове раскрывается лестница вниз. ':'Монстр повержен! '}Трофей: +${g} золотых.`;
       if(m.brew){p.potions++;s+=' В котле ведьмы нашлось зелье здоровья ✚.';}if(m.win)s+=' '+m.win;
       addLog(`${m.n}: ${s}`);return s;}}});
   if(window.shotFx)try{shotFx(p.r,p.c,t.r,t.c,hit,fire?'fire':null);}catch(e){}
-  if(x.hp<=0)Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,mimicOpen:false,tag:null,elit:null,frz:null,brn:null,brnBy:null});
+  if(x.hp<=0){Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,mimicOpen:false,tag:null,elit:null,frz:null,brn:null,brnBy:null});if(typeof monFxClear==='function')monFxClear(x);}
   boardDirty=true;boardFull=true;render();}

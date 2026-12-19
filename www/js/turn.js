@@ -15,6 +15,7 @@ async function nextTurn(){
     const p=P();
     if(!alive(p))continue;
     if(p.ritual&&typeof ritualCheck==='function')ritualCheck(p);   // t203: ритуал снятия проклятия — ранен → прерван
+    if(p.iceFall){if(S.players.some(q=>q!==p&&alive(q)&&!q.iceFall)){addLog(`${p.name} лежит на льду — ждёт помощи союзника.`);notes.push(`${p.name} лежит на льду — союзник может поднять его.`);continue;}else{p.iceFall=false;addLog(`${p.name} с трудом поднимается со льда сам.`);}}
     if(p.stun>0&&S.players.filter(alive).length>1){
       if(S.awake&&heroRing(p)<=S.fire){p.burnSkip=true;found=S.cur;break;}   // в огне пламя достанет и оцепеневшего
       p.stun--;if(!p.stun)p.hold=null;addLog(`${p.name} пропускает ход${p.ritual?' (ритуал снятия проклятия)':p.hold?` (${HOLD[p.hold].n})`:''}.`);if(!p.stun&&p.ritual&&typeof ritualDone==='function')ritualDone(p);notes.push(`${p.name} пропускает ход — ещё не пришёл в себя.`);continue;}
@@ -346,7 +347,9 @@ async function move(o){
   else if(!x.visited&&alive(p)){x.visited=true;if(x.ev){await wait(180);await resolve(x.ev,p);}}
   if(coopOn()&&alive(p))descSpot(p);
   if(COOP()&&alive(p))scnStep(p);   // t169: артефакт с пола, проклятый зал, проверка цели
-  if(COOP()&&alive(p)&&S.pud&&S.pud.length&&typeof pudStepHero==='function')await pudStepHero(p);   // t203: масло (пропуск хода — descAfter завершит ход) / кислота
+  let rescuedIce=false;
+  if(COOP()&&alive(p)){for(const q of S.players){if(q!==p&&alive(q)&&q.iceFall&&q.r===p.r&&q.c===p.c){q.iceFall=false;rescuedIce=true;sfx('potion');addLog(`${p.name} поднимает ${q.name} со льда!`);toast(`${p.name} поднял ${q.name} со льда!`,2200);boardDirty=true;boardFull=true;render();}}}
+  if(!rescuedIce&&COOP()&&alive(p)&&S.pud&&S.pud.length&&typeof pudStepHero==='function')await pudStepHero(p);   // t203: масло / кислота; t235: лёд
   if(COOP()&&alive(p)&&cell(p.r,p.c).so&&cell(p.r,p.c).so.k==='hole'&&scnOpen()){await scnHole(p);busy=false;nextTurn();return;}
   if(COOP()&&alive(p)&&cell(p.r,p.c).stairs&&cell(p.r,p.c).ev!=='boss'&&!scnOpen()&&isLocal(p)&&!p.cpu)toast('Лестница запечатана: сначала цель уровня.',2600);
   if(COOP()&&alive(p)&&cell(p.r,p.c).stairs&&cell(p.r,p.c).ev!=='boss'&&scnOpen()){await descend(p);busy=false;nextTurn();return;}

@@ -4,14 +4,16 @@ const isCpuTurn=()=>!!(S&&!S.over&&S.players[S.cur]&&S.players[S.cur].cpu);
 // t171: ИИ и заклинания. Огонь — по самому раненому; заморозка — по монстру/боссу, который рядом с героями (до 2 клеток), сильнейшему.
 // t174: кому сейчас грозит удар (монстр рядом или стрелок достаёт)
 function heroThreat(q){if(!alive(q)||q.r==null)return 0;let t=0;
-  for(let r=q.r-5;r<=q.r+5;r++)for(let c=q.c-5;c<=q.c+5;c++){if(!inB(r,c))continue;const x=cell(r,c);if(!isFoe(x)||x.frz>0)continue;const d=cheb(q.r,q.c,r,c);
+  for(let r=q.r-5;r<=q.r+5;r++)for(let c=q.c-5;c<=q.c+5;c++){if(!inB(r,c))continue;const x=cell(r,c);if(!isFoe(x)||x.frz>0||x.iceFall)continue;const d=cheb(q.r,q.c,r,c);
     if(d<=1&&(x.awake||x.ev==='boss'))t+=x.ev==='boss'?3:2;
     else{const m=x.ev==='monster'&&MONSTERS[x.mon];if(m&&m.ranged&&d>=m.ranged.min&&d<=m.ranged.range&&shotLine(null,r,c,q.r,q.c))t+=1;}}
   return t;}
 function cpuSpell(p){const R=spellOf(p);if(!R||!canSpell(p))return null;const ts=spellTargets(p);if(!ts.length)return null;
   if(R.k==='morale'){const zq=S.players.filter(q=>alive(q)&&(typeof moraleZone!=='function'||moraleZone(p,q))),foes=zq.some(q=>heroThreat(q)>0),done=zq.some(q=>q.mor>0||q.morTurn);   /* t234: только зал воина */return foes&&!done?{r:p.r,c:p.c,k:'morale'}:null;}
   if(R.k==='shield'){const c=ts.filter(t=>!shielded(S.players[t.hi])).map(t=>({t,q:S.players[t.hi],th:heroThreat(S.players[t.hi])})).filter(o=>o.th>0);
-    if(!c.length)return null;c.sort((a,b)=>(a.q.hp-b.q.hp)||(b.th-a.th));return {r:c[0].t.r,c:c[0].t.c,k:'shield'};}
+    if(c.length){c.sort((a,b)=>(a.q.hp-b.q.hp)||(b.th-a.th));return {r:c[0].t.r,c:c[0].t.c,k:'shield',pot:'shield'};}
+    const wt=spellTargets(p,'wall');if(wt.length){const foes=[];for(let r=p.r-4;r<=p.r+4;r++)for(let c=p.c-4;c<=p.c+4;c++)if(inB(r,c)&&isFoe(cell(r,c))&&cell(r,c).awake&&!cell(r,c).frz&&!cell(r,c).iceFall)foes.push([r,c]);
+      if(foes.length){const w=wt.find(t=>foes.some(([fr,fc])=>cheb(t.r,t.c,fr,fc)===1));if(w)return {r:w.r,c:w.c,k:'shield',pot:'wall'};}}return null;}
   // t180: ИИ — прицельный по самому раненому; чутьё — если рядом есть скрытые ловушки; склянка — раненому/отравленному/горящему; натиск — по самому слабому
   if(R.k==='aim'){ts.sort((a,b)=>((cell(a.r,a.c).hp??99)-(cell(b.r,b.c).hp??99))||a.d-b.d);return {r:ts[0].r,c:ts[0].c,k:'aim'};}
   if(R.k==='sneak')return cpuSneak(p,ts);   // t203
@@ -24,7 +26,7 @@ function cpuSpell(p){const R=spellOf(p);if(!R||!canSpell(p))return null;const ts
     return cpuThrow(p);}
   if(R.k==='charge'){if(p.hp<=1&&!ts.some(t=>(cell(t.r,t.c).hp??9)<=1))return null;ts.sort((a,b)=>((cell(a.r,a.c).hp??99)-(cell(b.r,b.c).hp??99))||a.d-b.d);return {r:ts[0].r,c:ts[0].c,k:'charge'};}
   if(R.k==='fire'){const pen=t=>{const x=cell(t.r,t.c);if(t.pud)return 999;return (x.brn?50:0)+(x.frz>0?30:0)-(pudOilAt(t.r,t.c)?40:0);};ts.sort((a,b)=>pen(a)-pen(b)||(cell(a.r,a.c).hp??99)-(cell(b.r,b.c).hp??99)||a.d-b.d);   /* t174: горящего и скованного — в последнюю очередь */return {r:ts[0].r,c:ts[0].c,k:'fire'};}
-  const near=t=>S.players.some(q=>alive(q)&&q.r!=null&&cheb(q.r,q.c,t.r,t.c)<=2),thr=ts.filter(t=>near(t)&&(t.boss||cell(t.r,t.c).awake));
+  const near=t=>S.players.some(q=>alive(q)&&q.r!=null&&cheb(q.r,q.c,t.r,t.c)<=2),thr=ts.filter(t=>!t.pud&&near(t)&&(t.boss||cell(t.r,t.c).awake));
   if(!thr.length)return null;thr.sort((a,b)=>(b.boss-a.boss)||((cell(b.r,b.c).hp??0)-(cell(a.r,a.c).hp??0)));return {r:thr[0].r,c:thr[0].c,k:'freeze'};}
 // t203 (ПРЕДЛОЖЕНИЕ): ИИ-Следопыт — «Скрытое перемещение», если на 1 ♥ рядом монстр (уйти подальше) или шагов ≤1 и перенос сокращает путь к цели уровня на ≥3 клетки
 function cpuSneak(p,ts){const foes=[];for(let r=p.r-5;r<=p.r+5;r++)for(let c=p.c-5;c<=p.c+5;c++)if(inB(r,c)&&isFoe(cell(r,c))&&cell(r,c).rev)foes.push([r,c]);
