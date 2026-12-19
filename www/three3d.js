@@ -717,7 +717,7 @@ function addEvent(g,k,r,c){
     if(item){w.position.y=.08;g.userData.spin=w;w.rotation.y=hsh(r,c,63)*6;}
     else{const i=r*N+c;let y=B.monYaw.get(i);
       if(y==null){const q=P&&P();if(q&&q.r!=null){const [hx,hz]=cellXZ(q.r,q.c),[mx,mz]=cellXZ(r,c);y=Math.atan2(hx-mx,hz-mz);}else y=hsh(r,c,64)*Math.PI*2;B.monYaw.set(i,y);}
-      w.rotation.y=y;g.userData.monW=w;}   // смотрит на героя, открывшего плитку, и больше не крутится
+      w.rotation.y=y;if(mon&&k.iceFall){w.rotation.x=Math.PI/2.15;w.position.y=.14;}g.userData.monW=w;}   // смотрит на героя, открывшего плитку, и больше не крутится; t235: упал на льду
     host.add(w);
     if(mon&&k.hpMax){const bar=hpBar(k.hp,k.hpMax);bar.position.y=lift-(f.minY??-.5)*h*2+.2;host.add(bar);}
     return;}
@@ -735,11 +735,35 @@ function addMerchant(g,r,c){const f=FIG.merchP;if(!f.mesh){loadFig('merchP');ret
 function decoSig(k){const st=k.stash;return (k.rev?'':'h')+(k.stairs?'S':'')+(S.rules==='trophy'||S.rules==='descent'?'T':'')+(k.ev?(k.visited?'v':'u')+k.ev+(k.mon??'')+(k.hp!=null?'h'+k.hp+'/'+k.hpMax:'')+(k.mimicOpen?'M':''):'')+'|'+(st?st.kind+(st.zombie?'z':'')+(st.left!=null?st.left:''):'')+'|'+(k.scar||'')+scnSig3(k)+(k.cage?'|C':'')+(k.wd?'|W'+k.wd.k+k.wd.s:'');}
 // --- t169: объекты сценариев «Спуска» — из готовых моделей и простых форм, с подписью-значком
 function scnSig3(k){const o=k.so;return (o?'|S'+o.k+(o.on?1:0)+(o.big?'B':'')+(o.free?'f':'')+(o.fade?'F':'')+(o.blk?'b':'')+(o.open?'o':'')+(o.hint?'h':'')+(o.art?'a':'')+(o.safe?'s':'')+(o.car?'C':'')+(o.hp!=null?o.hp+'/'+o.hpMax:''):'')
-  +(k.stairsHid?'|H':'')+(k.frz>0?'|F'+k.frz:'')+(k.brn>0?'|B'+k.brn:'')+(k.acN>0&&k.acT>0?'|A'+k.acN:'')+(k.oilSk?'|O':'')+(k.jam?'|J'+k.jam:'')   // t171: заморозка, заклинившая дверь
+  +(k.stairsHid?'|H':'')+(k.frz>0?'|F'+k.frz:'')+(k.brn>0?'|B'+k.brn:'')+(k.acN>0&&k.acT>0?'|A'+k.acN:'')+(k.oilSk?'|O':'')+(k.iceFall?'|IF':'')+(k.swall?'|SW'+k.swall.hp:'')+(k.jam?'|J'+k.jam:'')   // t171, t235
   +(k.tag?'|t'+k.tag:'')+(k.elit?'E':'')+(k.trk!=null&&S.scn&&S.scn.t-k.trk<4?'|k'+k.trk:'')+(k.stairs&&S.rules==='descent'&&typeof scnOpen==='function'&&!scnOpen()?'|L':'');}
 const brnMat=new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.9,toneMapped:false}),brnMat2=new THREE.MeshBasicMaterial({color:0xffd04a,transparent:true,opacity:.9,toneMapped:false});   // t174: язычки пламени
 const frzMat=new THREE.MeshBasicMaterial({color:0x9fdcff,transparent:true,opacity:.75,toneMapped:false});   // t171
 const jamWood=new THREE.MeshStandardMaterial({color:0x6b4628,roughness:.9,flatShading:true});
+// t235: каменная стена Стража (1×1, 3 ♥, трещины при повреждениях, полоска ♥)
+const swStoneA=new THREE.MeshStandardMaterial({color:0x8a7d68,roughness:.92,metalness:.06,flatShading:true});
+const swStoneB=new THREE.MeshStandardMaterial({color:0x6d6251,roughness:.95,metalness:.05,flatShading:true});
+const swCrackM=new THREE.MeshBasicMaterial({color:0x1a1512});
+function addStoneWall(g,sw){
+  const wg=new THREE.Group();
+  const base=new THREE.Mesh(scnGeo('swBase',()=>new THREE.BoxGeometry(.88,.14,.88)),swStoneB);base.position.y=.07;base.castShadow=true;base.receiveShadow=true;wg.add(base);
+  const body=new THREE.Mesh(scnGeo('swBody',()=>new THREE.BoxGeometry(.82,.56,.78)),swStoneA);body.position.y=.42;body.castShadow=true;body.receiveShadow=true;wg.add(body);
+  // зубцы-мерлоны сверху
+  for(const sx of [-.28,0,.28])for(const sz of [-.22,.22]){
+    const m=new THREE.Mesh(scnGeo('swMerl',()=>new THREE.BoxGeometry(.2,.16,.2)),(sx===0)?swStoneB:swStoneA);
+    m.position.set(sx,.78,sz);m.castShadow=true;wg.add(m);}
+  // трещины при уроне (hp < maxHp)
+  const dmg=(sw.maxHp||3)-(sw.hp||0);
+  if(dmg>=1){
+    for(const side of [-1,1]){
+      const cr=new THREE.Mesh(scnGeo('swCr1',()=>new THREE.BoxGeometry(.035,.34,.02)),swCrackM);
+      cr.position.set(.12,.45,side*.395);cr.rotation.z=.32;wg.add(cr);
+      if(dmg>=2){const cr2=new THREE.Mesh(scnGeo('swCr2',()=>new THREE.BoxGeometry(.045,.44,.02)),swCrackM);
+        cr2.position.set(-.15,.4,side*.395);cr2.rotation.z=-.42;wg.add(cr2);}}}
+  g.add(wg);
+  const bar=hpBar(sw.hp,sw.maxHp||3);bar.position.y=1.18;g.add(bar);
+}
+
 const scnStone=new THREE.MeshStandardMaterial({color:0x7d776f,roughness:.95,flatShading:true});
 const scnDarkStone=new THREE.MeshStandardMaterial({color:0x3a2a34,roughness:.8,emissive:0x2a0010,flatShading:true});
 const scnGoldM=new THREE.MeshBasicMaterial({color:0xecc66a,toneMapped:false});
@@ -901,6 +925,7 @@ function syncDeco(r,c){
   if(k.stairsHid&&k.rev&&S.rules==='descent'){const t=new THREE.Mesh(scnGeo('lairRing',()=>new THREE.TorusGeometry(.34,.03,6,4)),scnDarkStone);t.rotation.set(Math.PI/2,0,Math.PI/4);t.position.y=.02;g.add(t);   // t177: логово босса — здесь откроется лестница
     if(k.ev!=='boss'){const sp=glyphSprite('⇣','#9a8a70');sp.position.y=.3;sp.scale.setScalar(.26);sp.material.opacity=.7;sp.material.transparent=true;g.add(sp);}}
   if(k.so&&k.rev)addScn(g,k,r,c);   // t169: объекты сценария
+  if(k.swall&&k.rev)addStoneWall(g,k.swall);   // t235: каменная стена Стража
   if(k.trk!=null&&k.rev&&S.scn&&S.scn.t-k.trk<4)addTracks(g,r,c);
   if(k.ev==='monster'&&(k.elit||k.tag==='elite')&&k.rev&&!k.visited){const sp=glyphSprite('★','#ffcf4a');sp.position.set(0,1.25,0);sp.scale.setScalar(.3);g.add(sp);}
   if(k.rev&&k.ev==='monster'&&!k.visited&&(k.mon===16||k.mon===17)){const sp=glyphSprite(k.mon===16?'🔥':'➶',k.mon===16?'#ffb060':'#d8e4ff');sp.position.set(-.24,1.05,0);sp.scale.setScalar(.34);g.add(sp);}   // t174: стрелки «Спуска» — значок над головой
@@ -909,6 +934,7 @@ function syncDeco(r,c){
     const ring=new THREE.Mesh(scnGeo('brnRing',()=>new THREE.TorusGeometry(.36,.035,6,28)),brnMat);ring.rotation.x=Math.PI/2;ring.position.y=.1;g.add(ring);}
   if(k.rev&&k.ev==='monster'&&k.acN>0&&k.acT>0){const sp=glyphSprite('☣','#9dff5a');sp.position.set(-.24,1.32,0);sp.scale.setScalar(.36);g.add(sp);}   // t203: кислота — штраф к атаке
   if(k.rev&&k.ev==='monster'&&k.oilSk){const sp=glyphSprite('🛢','#e0b060');sp.position.set(.24,1.32,0);sp.scale.setScalar(.36);g.add(sp);}   // t203: поскользнулся в масле
+  if(k.iceFall&&!(k.frz>0)&&k.rev&&(k.ev==='monster'||k.ev==='boss')){const sp=glyphSprite('❄','#9ae8ff');sp.position.set(.22,.85,0);sp.scale.setScalar(.42);g.add(sp);}   // t235: упал на льду
   if(k.frz>0&&k.rev&&(k.ev==='monster'||k.ev==='boss')){const sp=glyphSprite('❄','#d8f2ff');sp.position.set(.22,k.ev==='boss'?1.6:1.15,0);sp.scale.setScalar(.42);g.add(sp);   // t171: «Ледяные оковы»
     const ice=new THREE.Mesh(scnGeo('frzRing',()=>new THREE.TorusGeometry(.36,.035,6,28)),frzMat);ice.rotation.x=Math.PI/2;ice.position.y=.1;g.add(ice);}
   if(k.jam&&k.rev&&S.rules==='descent'){const dd={U:[-1,0],D:[1,0],L:[0,-1],R:[0,1]}[k.jam];if(dd){   // t171: заклинившая дверь — доски крест-накрест и цепь
@@ -998,6 +1024,7 @@ const TL_POOL=[];for(let i=0;i<8;i++){const l=new THREE.PointLight(0xff8a2c,0,2.
 let pudSig=null,pudG=null;const pudFl=[];
 const ritMat=new THREE.MeshBasicMaterial({color:0xc890ff,transparent:true,opacity:.85,toneMapped:false});   // t203: круг ритуала снятия проклятия
 const pudMat={oil:new THREE.MeshBasicMaterial({color:0x3a2608,transparent:true,opacity:.66,depthWrite:false}),acid:new THREE.MeshBasicMaterial({color:0x86ff3c,transparent:true,opacity:.42,depthWrite:false,toneMapped:false}),
+  ice:new THREE.MeshBasicMaterial({color:0x7fdfff,transparent:true,opacity:.62,depthWrite:false,toneMapped:false}),iceSheen:new THREE.MeshBasicMaterial({color:0xe8fbff,transparent:true,opacity:.36,depthWrite:false,toneMapped:false}),
   fire:new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:.6,depthWrite:false,toneMapped:false}),sheen:new THREE.MeshBasicMaterial({color:0xd8b070,transparent:true,opacity:.18,depthWrite:false})};
 function syncPud(t,now){const L=(S&&S.rules==='descent'&&S.pud)||[];const sig=JSON.stringify(L.map(u=>[u.k,u.fire>0?1:0,u.cells]));
   if(sig!==pudSig){pudSig=sig;if(pudG){SC.remove(pudG);pudG.traverse(o=>{if(o.geometry&&o.userData.own)o.geometry.dispose();});}pudG=new THREE.Group();pudFl.length=0;
@@ -1005,12 +1032,13 @@ function syncPud(t,now){const L=(S&&S.rules==='descent'&&S.pud)||[];const sig=JS
     L.forEach((u,ui)=>u.cells.forEach(([r,c],j)=>{const [x,z]=cellXZ(r,c),h=hsh(r,c,301+ui);
       const m=new THREE.Mesh(disc,u.fire>0?pudMat.fire:pudMat[u.k]);m.rotation.x=-Math.PI/2;m.position.set(x+(h-.5)*.08,.078+ui*.001,z+(hsh(r,c,302)-.5)*.08);m.scale.set(1.02+h*.12,.96+hsh(r,c,303)*.14,1);m.renderOrder=2;pudG.add(m);
       if(u.k==='oil'&&!(u.fire>0)){const s2=new THREE.Mesh(disc,pudMat.sheen);s2.rotation.x=-Math.PI/2;s2.position.set(x+.12,.082,z-.1);s2.scale.setScalar(.35);pudG.add(s2);}
+      if(u.k==='ice'){const s2=new THREE.Mesh(disc,pudMat.iceSheen);s2.rotation.x=-Math.PI/2;s2.position.set(x+.1,.083,z-.08);s2.scale.setScalar(.42);pudG.add(s2);}
       if(u.fire>0)for(let q=0;q<3;q++){const f=new THREE.Mesh(cone,q%2?brnMat2:brnMat);const a=q/3*Math.PI*2+h*6;f.position.set(x+Math.cos(a)*.22,.2,z+Math.sin(a)*.22);f.userData.ph=h*9+q;pudG.add(f);pudFl.push(f);}}));
     SC.add(pudG);}
   if(pudFl.length){pudFl.forEach(f=>{f.scale.y=.65+.45*Math.abs(Math.sin(t*9+f.userData.ph));});activeUntil=Math.max(activeUntil,now+120);}}
 // t203: клетки, куда можно бросить бутыль / перейти «Скрытым перемещением» — подсветка на время прицеливания
 const aimCellGeo=new THREE.PlaneGeometry(.88,.88);aimCellGeo.rotateX(-Math.PI/2);const aimCellMats={oil:new THREE.MeshBasicMaterial({color:0xe0b060,transparent:true,opacity:.22,depthWrite:false,toneMapped:false}),
-  acid:new THREE.MeshBasicMaterial({color:0x9dff5a,transparent:true,opacity:.2,depthWrite:false,toneMapped:false}),sneak:new THREE.MeshBasicMaterial({color:0x7fc8ff,transparent:true,opacity:.38,depthWrite:false,toneMapped:false})};
+  acid:new THREE.MeshBasicMaterial({color:0x9dff5a,transparent:true,opacity:.2,depthWrite:false,toneMapped:false}),sneak:new THREE.MeshBasicMaterial({color:0x7fc8ff,transparent:true,opacity:.38,depthWrite:false,toneMapped:false}),wall:new THREE.MeshBasicMaterial({color:0xd8b478,transparent:true,opacity:.42,depthWrite:false,toneMapped:false})};
 const aimCells=[];let aimCellsFor=null;
 function syncAimCells(){const A=typeof AIM!=='undefined'?AIM:null;const on=!!(A&&A.cells&&S&&S.rules==='descent');
   if(!on){if(aimCellsFor){aimCellsFor=null;aimCells.forEach(m=>m.visible=false);}return;}
@@ -1022,7 +1050,7 @@ const pudPrevMat={oil:new THREE.MeshBasicMaterial({color:0xffd070,transparent:tr
 const pudPrev=[];let pudHov=null;
 for(let i=0;i<4;i++){const m=new THREE.Mesh(aimCellGeo,pudPrevMat.oil);m.visible=false;m.renderOrder=4;m.position.y=.078;SC.add(m);pudPrev.push(m);}
 function pudPrevSync(){const A=typeof AIM!=='undefined'?AIM:null;let L=[];
-  if(A&&A.cells&&A.pot&&A.pot!=='heal'&&pudHov&&S&&S.rules==='descent'){try{const p=P();if(spellTargets(p,A.pot).some(t=>t.r===pudHov[0]&&t.c===pudHov[1]))L=pudCells(pudHov[0],pudHov[1],[p.r,p.c]);}catch(e){}}
+  if(A&&A.cells&&(A.pot==='oil'||A.pot==='acid')&&pudHov&&S&&S.rules==='descent'){try{const p=P();if(spellTargets(p,A.pot).some(t=>t.r===pudHov[0]&&t.c===pudHov[1]))L=pudCells(pudHov[0],pudHov[1],[p.r,p.c]);}catch(e){}}
   pudPrev.forEach((m,i)=>{const q=L[i];m.visible=!!q;if(q){const [x,z]=cellXZ(q[0],q[1]);m.material=pudPrevMat[A.pot]||pudPrevMat.oil;m.position.set(x,.078,z);}});}
 cv.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const A=typeof AIM!=='undefined'?AIM:null;if(!A||!A.cells||!A.pot){if(pudHov){pudHov=null;pudPrevSync();}return;}
   const b=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},cam);
@@ -1276,7 +1304,7 @@ function heroToken(p){
 // t186: герои на одной клетке — по углам: 1 — центр, 2 — по диагонали, 3–4 — углы. Смещение CROWD_O от центра клетки (клетка = 1).
 const CROWD_O=.25,CROWD_SLOTS={2:[[-1,-1],[1,1]],3:[[-1,-1],[1,-1],[-1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]]};
 function crowdOffsets(){const m=new Map(),by=new Map();
-  S.players.forEach((p,i)=>{const down=p.mode==='dead'&&S.rules==='descent'&&p.r!=null;if(p.mode==='room'||p.mode==='home'||(p.mode==='dead'&&!down)||p.r==null)return;
+  S.players.forEach((p,i)=>{const down=(p.mode==='dead'||p.iceFall)&&S.rules==='descent'&&p.r!=null;if(p.mode==='room'||p.mode==='home'||(p.mode==='dead'&&!down)||p.r==null)return;
     const k=p.r+','+p.c;if(!by.has(k))by.set(k,[]);by.get(k).push(i);});
   by.forEach(ids=>{if(ids.length<2)return;const sl=CROWD_SLOTS[Math.min(4,ids.length)];ids.forEach((i,j)=>{const q=sl[j%sl.length];m.set(i,[q[0]*CROWD_O,q[1]*CROWD_O]);});});
   return m;}
@@ -1539,7 +1567,7 @@ function frame(){
   const crowd=crowdOffsets();   // t186: несколько героев на одной клетке — по углам клетки
   S.players.forEach((p,i)=>{
     let T=tokens.get(i);if(!T||T.G!==S){if(T){SC.remove(T.g);freeObj(T.g,T.id0);}T=heroToken(p);T.G=S;tokens.set(i,T);}
-    const down=p.mode==='dead'&&S.rules==='descent'&&p.r!=null;   // «Спуск»: герой без сил лежит на поле, пока его не поднимут
+    const down=(p.mode==='dead'||p.iceFall)&&S.rules==='descent'&&p.r!=null;   // «Спуск»: герой без сил или упавший на льду лежит на поле
     const vis=(p.mode!=='dead'||down)&&p.mode!=='home';T.g.visible=vis;if(!vis)return;
     let x,z;if(p.mode==='room'){[x,z]=roomSpot(i);}else{[x,z]=cellXZ(p.r,p.c);}
     const bx=x,bz=z,co=crowd.get(i);if(co){x+=co[0];z+=co[1];}
