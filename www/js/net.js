@@ -16,7 +16,7 @@ function act(a,d={}){
 }
 const PHASE_OK={roll:()=>S.phase==='roll',skip:()=>S.phase==='roll',hide:()=>S.phase==='roll',cloak:()=>S.phase==='roll',ghost:()=>S.phase==='roll',move:()=>S.phase==='move',exit:()=>S.phase==='exit',
   potion:()=>['roll','move','exit'].includes(S.phase),adpot:()=>['roll','move','exit'].includes(S.phase)&&adPotDet(P()),haste:()=>S.phase==='roll',bag:()=>['roll','move'].includes(S.phase),claim:()=>true,
-  dact:()=>S.phase==='move'&&coopOn(),dend:()=>S.phase==='move'&&coopOn(),shoot:()=>S.phase==='move'&&coopOn(),abil:()=>abilOk(P())&&!abilPhase(P())};
+  dact:()=>S.phase==='move'&&coopOn(),dend:()=>S.phase==='move'&&coopOn(),shoot:()=>S.phase==='move'&&coopOn(),dismantle:()=>S.phase==='move'&&coopOn(),abil:()=>abilOk(P())&&!abilPhase(P())};
 function doAct(a,d){
   switch(a){
     case'roll':return rollD4();
@@ -34,6 +34,7 @@ function doAct(a,d){
     case'dact':return descAction(d.k,d);
     case'dend':return descEndTurn();
     case'shoot':return d&&d.k?spellAct(d):shootAct(d);   // t171: d.k = 'fire' | 'freeze'
+    case'dismantle':return dismantleWall(d.r,d.c);   // t244: демонтаж щита-баррикады Стража (0 ОД)
     case'abil':return useAbility();
     case'tp':if(S.phase==='tp'&&S.tp&&S.tp.spots.some(([r,c])=>r===d.r&&c===d.c))S.tp.res([d.r,d.c]);return;
   }

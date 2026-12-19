@@ -8,7 +8,7 @@
 const SPELL={mage:{k:'fire',n:'Огненный шар',w:'огненный шар',icon:'🔥',range:5,min:2,st:'int',b:0,cd:4,burn:2,cost:'atk',verb:'сплетает в ладонях пламя'},
   seer:{k:'freeze',n:'Ледяные оковы',w:'ледяные оковы',icon:'❄',range:3,min:1,cd:4,cost:'act',turns:2,bossTurns:1},
   // t174 (ПРЕДЛОЖЕНИЕ): Страж — щит на героя (и себя) до начала своего следующего хода; Воин-гном — боевой дух отряда
-  guard:{k:'shield',n:'Страж',w:'щит / стена',icon:'⛨',range:3,min:0,cd:3,cost:'act',heroes:true,menu:1,wallRange:2,wallHp:3,wallCd:5},   /* t235: выбор Щит (КД 3) / Каменная стена (3 ♥, КД 5); t242: все КД +1 */
+  guard:{k:'shield',n:'Страж',w:'щит / баррикада',icon:'⛨',range:3,min:0,cd:3,cost:'act',heroes:true,menu:1,wallRange:2,wallHp:3,wallCd:5},   /* t244: Щит стража (КД 3) / Щит-баррикада (3 ♥, КД 5, демонтаж 0 ОД) */
   warrior:{k:'morale',n:'Боевой дух',w:'боевой дух',icon:'⚑',self:true,cd:5,cost:'act',turns:2,b:2},
   // t180 (ПРЕДЛОЖЕНИЕ): Лучница, Следопыт, Алхимик, Берсерк
   archer:{k:'aim',n:'Прицельный выстрел',w:'прицельный выстрел',icon:'◎',range:5,min:2,b:4,cd:4,cost:'atk'},
@@ -164,7 +164,7 @@ async function freezeCast(p,t,R){faceHero(p,t.r,t.c);
 let AIM=null,aimRaf=0;
 function aimOn(mode){const p=P(),SP=mode==='skill'?spellOf(p):mode==='shoot'?null:!rangedOf(p)&&spellOf(p);   // t180: mode — 'shoot' (дальний бой) / 'skill' (умение)
   if(mode==='skill'&&!SP){toast('У этого героя нет умения.',2000);return;}
-  if(SP){const w=whySpell(p);if(w){toast(`${SP.n}: ${w}.`,2600);return;}   // t171: заклинание Чародейки / Ведуньи — тот же прицел
+  if(SP){const w=whySpell(p);if(w){if(SP.k==='shield'&&canDismantle(p)){potMenu(p);return;}toast(`${SP.n}: ${w}.`,2600);return;}   // t244: Страж может открыть меню для демонтажа щита даже на КД
     if(SP.self){act('shoot',{r:p.r,c:p.c,k:SP.k});return;}   // t174: боевой дух — сразу, без прицела
     if(SP.menu){potMenu(p);return;}   // t203: Алхимик — выбор из трёх зелий
     if(SP.cells){AIM={turn:S.turnNo,list:[],k:SP.k,cells:true};aimFrame(true);aimPaint();toast(`${SP.n}: нажми на свободную открытую клетку в пределах ${SP.range} клеток (подсвечены).`,2800);render();return;}   // t203: Следопыт — клетка
@@ -185,7 +185,7 @@ function aimPaint(){const L=$('aimLayer');if(!L)return;
   L.querySelectorAll('.aimt').forEach(b=>b.onclick=e=>{e.stopPropagation();aimShoot(AIM&&AIM.list[+b.dataset.i]);});
   if(!aimRaf)aimRaf=requestAnimationFrame(aimPlace);}
 function aimShoot(t){if(!t)return;const k=AIM&&AIM.k,pot=AIM&&AIM.pot;aimOff();act('shoot',k?(pot?{r:t.r,c:t.c,k,pot}:{r:t.r,c:t.c,k}):{r:t.r,c:t.c});}   // t171: k — заклинание (тот же a:'shoot')
-window.aimTap=(r,c)=>{if(!AIM)return false;if(AIM.cells){const t=spellTargets(P(),AIM.pot).find(x=>x.r===r&&x.c===c);if(t)aimShoot(t);else{toast(AIM.pot==='wall'?'Стена ставится на свободную клетку в радиусе 1–2 клеток в том же зале.':`Слишком далеко или закрытая клетка: бросок — до ${PUD_R} клеток.`,2200);}render();return true;}   // t203: бутыль — на любую клетку
+window.aimTap=(r,c)=>{if(!AIM)return false;if(AIM.cells){const t=spellTargets(P(),AIM.pot).find(x=>x.r===r&&x.c===c);if(t)aimShoot(t);else{toast(AIM.pot==='wall'?'Щит-баррикада ставится на свободную клетку в проходе или зале (1–2 кл.).':`Слишком далеко или закрытая клетка: бросок — до ${PUD_R} клеток.`,2200);}render();return true;}   // t203: бутыль — на любую клетку
   const t=AIM.list.find(x=>x.r===r&&x.c===c);if(t)aimShoot(t);else aimOff();render();return true;};
 function cellScreenPos(r,c,h){if(window.cellScreen&&document.body.classList.contains('three'))return cellScreen(r,c,h);
   const b=$('board');if(!b)return null;const q=b.getBoundingClientRect();return{x:q.left+(c+.5)*q.width/N,y:q.top+(r+.5)*q.height/N};}
@@ -333,37 +333,64 @@ function monHexContact(p,mx,mi){if(!COOP()||!p||!alive(p)||!mx||mx.ev!=='monster
   else{p.poison=POISON_T;addLog(`${m.n} отравляет ${p.name}: ${POISON_T} хода d4 всегда 1 и ${POISON_B} ко всем проверкам (как газ).`);toast(`${p.name}: отравление ведьмы`,2600);}
   sfx('poison');boardDirty=true;}
 // меню зелий Алхимика (только на этом телефоне; выбор уходит в act('shoot',{k:'flask',pot,…}))
-// t235: Страж — подменю выбора умения (Щит стража / Каменная стена), как у Алхимика
+// t244: Страж — Щит стража / переносной Щит-баррикада (3 ♥, КД 5, ставится в проходах, демонтируется в любой момент за 0 ОД)
 const GUARD_ACT={
   shield:{n:'Щит стража',ic:'⛨',d:'герой до 3 кл. не теряет ♥ до хода Стража (КД 3)'},
-  wall:{n:'Каменная стена',ic:'🧱',d:'стена 1×1 (3 ♥) в 1–2 кл. в том же зале (КД 5)'}};
+  wall:{n:'Щит-баррикада',ic:'🛡',d:'преграда 1×1 (3 ♥) в проходе/зале, убрать 0 ОД (КД 5)'}};
 function wallTargets(p){const R=SPELL.guard,rng=R.wallRange||2,rm=roomAt(p.r,p.c),out=[];
   for(let r=p.r-rng;r<=p.r+rng;r++)for(let c=p.c-rng;c<=p.c+rng;c++){if(!inB(r,c))continue;
     const d=cheb(p.r,p.c,r,c);if(d<1||d>rng)continue;
     const x=cell(r,c);if(!x||!x.rev||x.block||x.col||x.swall||x.so||scnSolid(x)||isFoe(x)||x.ev||x.stairs||x.stairsHid||x.jam)continue;
-    if(typeof isGate==='function'&&isGate(r,c))continue;
     if(rm&&roomAt(r,c)!==rm)continue;
     if(S.players.some(q=>q.r===r&&q.c===c&&(alive(q)||q.mode==='dead')))continue;
     if(!shotLine(p,p.r,p.c,r,c,true))continue;
     out.push({r,c,d,cellT:true,m:{n:'клетка'}});}
   return out;}
-async function wallCast(p,t,R){const x=cell(t.r,t.c),hp=R.wallHp||3;faceHero(p,t.r,t.c);
-  x.swall={hp,maxHp:hp,by:S.players.indexOf(p)};sfx('wall');try{buzz(70);}catch(e){}
+// t244: ориентация щита-баррикады поперёк прохода (лицом к переходу/наружу, подпоркой внутрь)
+function wallDir(p,r,c){
+  const R=Math.floor(r/RS),Cc=Math.floor(c/RS),rm=S.rooms&&S.rooms[rkey(R,Cc)];
+  if(rm&&rm.exits&&typeof roomGate==='function'){
+    for(const d of rm.exits){const [gr,gc]=roomGate(R,Cc,d);if(gr===r&&gc===c)return d;}}
+  if(typeof passOpen==='function'){
+    for(const d of ['U','D','L','R']){if(!passOpen(r,c,d))continue;const nr=r+D[d][0],nc=c+D[d][1];if(roomAt(nr,nc)!==roomAt(r,c))return d;}
+    const blk=d=>!passOpen(r,c,d)||cell(r+D[d][0],c+D[d][1]).block||cell(r+D[d][0],c+D[d][1]).col;
+    if(blk('L')&&blk('R')&&(!blk('U')||!blk('D'))){if(r<p.r)return 'U';if(r>p.r)return 'D';return !blk('U')?'U':'D';}
+    if(blk('U')&&blk('D')&&(!blk('L')||!blk('R'))){if(c<p.c)return 'L';if(c>p.c)return 'R';return !blk('L')?'L':'R';}}
+  const dr=r-p.r,dc=c-p.c;return Math.abs(dr)>=Math.abs(dc)?(dr<0?'U':'D'):(dc<0?'L':'R');}
+function guardWallsOf(p){const out=[];if(!S||!p)return out;const idx=S.players.indexOf(p);if(idx<0)return out;
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x&&x.swall&&x.swall.by===idx)out.push({r,c,x});}return out;}
+const guardWallOf=p=>guardWallsOf(p)[0]||null;
+function canDismantle(p,r,c){if(!S||S.over||!coopOn()||S.phase!=='move'||(S.dph||'hero')!=='hero'||busy)return false;
+  if(!p||p!==P()||!alive(p)||spellOf(p)?.k!=='shield')return false;
+  if(r!=null&&c!=null){const x=inB(r,c)&&cell(r,c);return !!(x&&x.swall&&x.swall.by===S.players.indexOf(p));}
+  return !!guardWallOf(p);}
+function dismantleWall(r,c){const p=P();if(!canDismantle(p,r,c))return false;
+  const targets=(r!=null&&c!=null)?[{r,c,x:cell(r,c)}]:guardWallsOf(p);if(!targets.length)return false;
+  for(const t of targets)t.x.swall=null;
+  sfx('wall');try{buzz(40);}catch(e){}
+  addLog(`${p.name} демонтирует щит-баррикаду — проход открыт.`);
+  toast('🛡 Щит-баррикада убран — проход открыт!',2000);
+  boardDirty=true;boardFull=true;render();return true;}
+async function wallCast(p,t,R){const x=cell(t.r,t.c),hp=R.wallHp||3,dir=wallDir(p,t.r,t.c);faceHero(p,t.r,t.c);
+  x.swall={hp,maxHp:hp,by:S.players.indexOf(p),dir};sfx('wall');try{buzz(70);}catch(e){}
   boardDirty=true;boardFull=true;render();
-  addLog(`${p.name}: «Каменная стена» (${hp}/${hp} ♥) — перекрывает клетку.`);
-  await modal({icon:'🧱',tone:'good',title:'Каменная стена',sub:`Страж · ${p.name}`,
-    text:`${p.name} воздвигает каменную преграду 1×1 (${hp} ♥). Враги не могут пройти сквозь стену: они либо обходят её, либо ломают ударами.\n\nПерезарядка: ${R.wallCd||5} ${plural(R.wallCd||5,'ход','хода','ходов')}.`});}
+  addLog(`${p.name}: «Щит-баррикада» (${hp}/${hp} ♥) — перекрывает проход.`);
+  await modal({icon:'🛡',tone:'good',title:'Щит-баррикада',sub:`Страж · ${p.name}`,
+    text:`${p.name} выставляет переносной осадный щит 1×1 (${hp} ♥). Враги не пройдут сквозь него: обойдут или будут ломать. Страж может демонтировать щит в любой момент (0 ОД) — кликом по щиту или через кнопку умения.\n\nПерезарядка: ${R.wallCd||5} ${plural(R.wallCd||5,'ход','хода','ходов')}.`});}
 function potMenu(p){let el=$('potMenu');if(!el){el=document.createElement('div');el.id='potMenu';el.className='potmenu';el.hidden=true;document.body.appendChild(el);}
   if(!el.hidden){el.hidden=true;return;}   // t218: повторное нажатие на кнопку алхимика закрывает выбор
   const SP=spellOf(p);
-  if(SP&&SP.k==='shield'){   // t235: Страж — выбор Щит / Каменная стена
-    const G={shield:{n:'Щит стража',d:'до 3 кл.:<br>защита ♥, КД 3'},wall:{n:'Каменная стена',d:'1×1 (3 ♥):<br>преграда, КД 5'}};
-    el.innerHTML=Object.entries(GUARD_ACT).map(([k,o])=>`<button type="button" class="potb" data-pot="${k}" title="${esc(o.n)}: ${esc(o.d)}"><i class="poti poti-${k}" aria-hidden="true"></i><b>${esc(G[k].n)}</b><small>${G[k].d}</small></button>`).join('');
+  if(SP&&SP.k==='shield'){   // t244: Страж — Щит / Щит-баррикада (+ Убрать щит, если уже стоит)
+    const w=whySpell(p),hasW=!!guardWallOf(p);
+    const G={shield:{n:'Щит стража',d:'до 3 кл.:<br>защита ♥, КД 3'},wall:{n:'Щит-баррикада',d:'проход 1×1 (3 ♥):<br>КД 5, убрать 0 ОД'}};
+    const btns=Object.entries(GUARD_ACT).map(([k,o])=>`<button type="button" class="potb${w?' potb-dim':''}" data-pot="${k}" title="${esc(o.n)}: ${esc(o.d)}"><i class="poti poti-${k}" aria-hidden="true"></i><b>${esc(G[k].n)}</b><small>${G[k].d}</small></button>`);
+    if(hasW)btns.push(`<button type="button" class="potb potb-dis" data-pot="dismantle" title="Убрать щит-баррикаду (бесплатно, 0 ОД)"><i class="poti poti-dis" aria-hidden="true">✕</i><b>Убрать щит</b><small>0 ОД, сразу:<br>открыть проход</small></button>`);
+    el.innerHTML=btns.join('');
   }else{
     const POTS={heal:{n:'Лечение',d:'+1 ♥ и снимает<br>все недуги'},oil:{n:'Масло',d:'лужа 2×2:<br>пропуск хода'},acid:{n:'Кислота',d:'лужа 2×2: −1 ♥<br>и −2 к проверкам'}};   // t218: краткие подписи
     el.innerHTML=Object.entries(POT).map(([k,o])=>`<button type="button" class="potb" data-pot="${k}" title="${esc(o.n)}: ${esc(o.d)}"><i class="poti poti-${k}" aria-hidden="true"></i><b>${esc(POTS[k].n)}</b><small>${POTS[k].d}</small></button>`).join('');   /* t218: без крестика */
   }
-  el.querySelectorAll('.potb').forEach(b=>b.onclick=e=>{e.stopPropagation();el.hidden=true;aimPot(b.dataset.pot);});
+  el.querySelectorAll('.potb').forEach(b=>b.onclick=e=>{e.stopPropagation();el.hidden=true;if(b.dataset.pot==='dismantle')act('dismantle',{});else aimPot(b.dataset.pot);});
   el.__turn=S?S.turnNo:null;el.__cur=S?S.cur:null;
   const kb=$('rpSkill');if(kb){const q=kb.getBoundingClientRect();let bot=Math.round(innerHeight-q.top+8);const ch=$('apchip');if(ch&&!ch.hidden){const c=ch.getBoundingClientRect();bot=Math.max(bot,Math.round(innerHeight-c.top+10));}el.style.bottom=bot+'px';}   /* t218: выше плашки «ОД» */
   el.hidden=false;potMenuWatch();}
@@ -381,9 +408,9 @@ document.addEventListener('pointerdown',e=>{const el=$('potMenu');if(!el||el.hid
 function aimPot(pot){potMenuClose();const p=P(),SP=spellOf(p);if(!SP||!SP.menu)return;const w=whySpell(p);if(w){toast(`${SP.n}: ${w}.`,2600);return;}
   const all=spellTargets(p,pot);
   if(SP.k==='shield'){   // t235: Страж
-    if(pot==='wall'){if(!all.length){toast('Каменная стена: нет свободной клетки в радиусе 1–2 клеток в этом зале.',2600);return;}
+    if(pot==='wall'){if(!all.length){toast('Щит-баррикада: нет свободной клетки в проходе или зале (1–2 кл.).',2600);return;}
       AIM={turn:S.turnNo,list:[],k:'shield',pot:'wall',cells:true};aimFrame(true);aimPaint();
-      toast('Каменная стена: нажми на подсвеченную свободную клетку (1–2 кл., 3 ♥, КД 5).',2800);render();return;}
+      toast('Щит-баррикада: нажми на подсвеченную клетку в проходе или зале (1–2 кл., 3 ♥, КД 5).',2800);render();return;}
     if(!all.length){toast(`Щит стража: нет героя в пределах ${SP.range} клеток.`,2600);return;}
     AIM={turn:S.turnNo,list:all,k:'shield',pot:'shield'};aimFrame(true);aimPaint();
     toast(`Щит стража: нажми на прицел над героем (до ${SP.range} клеток, можно на себя).`,2600);render();return;}
