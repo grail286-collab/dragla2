@@ -191,7 +191,7 @@ function startHeart(risk){
   beat();heartTimer=setInterval(beat,period);
 }
 function stopHeart(){if(heartTimer){clearInterval(heartTimer);heartTimer=null;}}
-function harm(p,h){
+function harm(p,h){if(typeof interruptCursedRitual==='function'&&h&&h.dmg)interruptCursedRitual(p);
   if(h.dmg)buzz(120*h.dmg);
   const parts=[];
   if(h.dmg&&shielded(p))parts.push('щит Стража принял удар — сердца целы');   // t174
@@ -234,6 +234,7 @@ async function resolve(ev,p){
     case'gold':{const g=between([15,40]);p.gold+=g;await good('$','Кошель',`В луже лежит потёртый кошель: +${g} золотых.`);break;}
     case'chest':{const g=between([50,90]);p.gold+=g;await good('◆','Сундук',`Замок поддался. Внутри ${g} золотых!`);break;}
     case'potion':p.potions++;await good('✚','Зелье здоровья','Зелёный флакон восстановит 1 сердце. Пить можно в любой свой ход. Но кто знает, что за лавка его продала…');break;
+    case'medkit':p.medkit=(p.medkit||0)+1;await good('🩹','Набор первой помощи','Бинты, шины и травяная мазь. Позволяет поднять упавшего при 0 ♥ союзника, наступив на его клетку.');break;
     case'haste':p.hasteP=(p.hasteP||0)+1;await good('»','Зелье скорости','Флакон убран в сумку. Выпей его в инвентаре перед броском d4 — 3 хода подряд +1 шаг к броску.');break;
     case'key':p.key=(p.key||0)+1;await good('⚷','Медный ключ','Позеленевший медный ключ с тяжёлой бородкой. Он открывает потайную дверь — без всякой проверки. Потайные двери редки, береги ключ.');break;
     case'door':await secretDoor(p);break;
@@ -303,6 +304,7 @@ async function resolve(ev,p){
       const sB=coop?scnAtkB(p):0,wb=weaponB(p,m),chB=coop&&p.chargeB?p.chargeB:0,b=wb.b+luckB()+cuB+sB+chB;   // t180: «Натиск» +3
       const bt=[wb.t,luckB()?'амулет':'',cuB?penLabel(p):'',sB?'проклятый зал −1':'',chB?'натиск +'+chB:''].filter(Boolean).join(', ');
       const pen=[m.dmg?`−${m.dmg} ♥`:'',m.steal?`потеря ${m.steal*100}% золота`:'',m.skip?'пропуск хода':'',m.rot?`трупный яд — ${m.rot} хода на 1 шаг меньше`:'',m.hex?'ведьма утащит предмет из сумки':'',m.burn?`ожог на ${m.burn} хода (−3 к d20 в бою, +1 к d4)`:'',m.voidTp?`телепорт на случайную клетку в радиусе ${m.voidTp}`:''].filter(Boolean).join(', ');
+      if(typeof interruptCursedRitual==='function'&&S.monCell&&S.dph==='mon')interruptCursedRitual(p);
       await modal({icon:'☠',tone:'fire',img:m.img,title:m.n,sub:'Монстр · бой',
         text:`${m.d}${m.noSword&&p.sword&&!wb.b?' Меч здесь бесполезен.':''}${m.undead&&p.silver?' Серебро жжёт нежить!':''}\n\nПри поражении: ${pen}.${p.shield?' Щит примет удар.':''}${hpLine}`,
         roll:{st:monStat(m),pl:p,guard:!!m.dmg,combat:1,dc,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{

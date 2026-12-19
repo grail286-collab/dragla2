@@ -348,7 +348,25 @@ async function move(o){
   if(coopOn()&&alive(p))descSpot(p);
   if(COOP()&&alive(p))scnStep(p);   // t169: артефакт с пола, проклятый зал, проверка цели
   let rescuedIce=false;
-  if(COOP()&&alive(p)){for(const q of S.players){if(q!==p&&alive(q)&&q.iceFall&&q.r===p.r&&q.c===p.c){q.iceFall=false;rescuedIce=true;sfx('potion');addLog(`${p.name} поднимает ${q.name} со льда!`);toast(`${p.name} поднял ${q.name} со льда!`,2200);boardDirty=true;boardFull=true;render();}}}
+  if(COOP()&&alive(p)){
+    for(const q of S.players){
+      if(q===p||q.r!==p.r||q.c!==p.c)continue;
+      if(alive(q)&&q.iceFall){   // t235/t237: лёд — подъём бесплатный и неограниченный, аптечка не нужна
+        q.iceFall=false;rescuedIce=true;sfx('potion');
+        addLog(`${p.name} поднимает ${q.name} со льда!`);toast(`${p.name} поднял ${q.name} со льда!`,2200);boardDirty=true;boardFull=true;render();
+      }else if(q.mode==='dead'&&!q.permaDead){   // t237: 0 ♥ — подъём ТОЛЬКО наступанием на клетку с Набором первой помощи
+        if((p.medkit||0)>0){
+          p.medkit--;q.mode='out';q.hp=1;q.stun=0;q.bleed=0;q.iceFall=false;newLeg(q);q.trail=[[q.r,q.c]];sfx('potion');
+          addLog(`${p.name} поднимает ${q.name} с помощью Набора первой помощи (осталось аптечек: ${p.medkit}).`);
+          toast(`🩹 ${p.name} поднял ${q.name} (1 ♥)!`,2400);boardDirty=true;boardFull=true;render();
+        }else{
+          addLog(`${p.name}: нужен Набор первой помощи, чтобы поднять ${q.name}!`);
+          toast(`Нужен Набор первой помощи 🩹, чтобы поднять ${q.name}!`,2600);
+        }
+      }
+    }
+  }
+  if(COOP()&&alive(p)&&typeof lootProp==='function')lootProp(p);   // t237: обыск ящиков, шкафов и бочек
   if(!rescuedIce&&COOP()&&alive(p)&&S.pud&&S.pud.length&&typeof pudStepHero==='function')await pudStepHero(p);   // t203: масло / кислота; t235: лёд
   if(COOP()&&alive(p)&&cell(p.r,p.c).so&&cell(p.r,p.c).so.k==='hole'&&scnOpen()){await scnHole(p);busy=false;nextTurn();return;}
   if(COOP()&&alive(p)&&cell(p.r,p.c).stairs&&cell(p.r,p.c).ev!=='boss'&&!scnOpen()&&isLocal(p)&&!p.cpu)toast('Лестница запечатана: сначала цель уровня.',2600);

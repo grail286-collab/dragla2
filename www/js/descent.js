@@ -16,13 +16,13 @@ const roomIn=(R,Cc)=>R>=0&&Cc>=0&&R<RNn()&&Cc<RNn();
 // t180: этаж «Рычаги» — финальный зал (логово босса) за колонной у второго выхода из стартового зала; других путей в него нет
 const levF=()=>coopOn()&&S.levF||null;
 const isLevF=(R,Cc)=>{const L=levF();return !!(L&&L.k===rkey(R,Cc));};
-function frontier(){let n=0;for(const k in S.rooms){const [R,Cc]=k.split(',').map(Number);for(const d of S.rooms[k].exits){const R2=R+RDIR[d][0],C2=Cc+RDIR[d][1];if(isLevF(R2,C2))continue;if(roomIn(R2,C2)&&!S.rooms[rkey(R2,C2)])n++;}}return n;}
+function frontier(){let n=0;for(const k in S.rooms){const [R,Cc]=k.split(',').map(Number);for(const d of S.rooms[k].exits){const R2=R+RDIR[d][0],C2=Cc+RDIR[d][1];if(isLevF(R2,C2))continue;const [gr,gc]=roomGate(R,Cc,d);if(cell(gr,gc).locked===d)continue;if(roomIn(R2,C2)&&!S.rooms[rkey(R2,C2)])n++;}}return n;}
 function genRoom(R,Cc,from,start){
   const rm={exits:new Set(),trap:null,trapDone:false,n:Object.keys(S.rooms).length+1};
-  const fin=isLevF(R,Cc);   // t180: финальный зал этажа «Рычаги» — один выход (к колонне) и лестница
+  const fin=isLevF(R,Cc),treas=!!(S.treasureRooms&&S.treasureRooms[rkey(R,Cc)]);   // t180; t237: боковая комната-сокровищница за запертой дверью
   if(fin){rm.exits.add(OPP[S.levF.d]);rm.stairs=true;from=OPP[S.levF.d];}
   if(from)rm.exits.add(from);
-  for(const d of ['U','R','D','L']){if(fin)break;if(d===from)continue;const R2=R+RDIR[d][0],C2=Cc+RDIR[d][1];if(!roomIn(R2,C2))continue;if(isLevF(R2,C2))continue;
+  for(const d of ['U','R','D','L']){if(fin||treas)break;if(d===from)continue;const R2=R+RDIR[d][0],C2=Cc+RDIR[d][1];if(!roomIn(R2,C2))continue;if(isLevF(R2,C2))continue;
     const nb=S.rooms[rkey(R2,C2)];if(nb){if(nb.exits.has(OPP[d]))rm.exits.add(d);continue;}
     if(RNG()<(start?.75:.5))rm.exits.add(d);}
   S.rooms[rkey(R,Cc)]=rm;
@@ -36,17 +36,19 @@ function genRoom(R,Cc,from,start){
     if(!rm.exits.size){const f=free();if(f.length)rm.exits.add(f[Math.floor(RNG()*f.length)]);}}
   if(start&&rm.exits.size<2){const f=free();while(rm.exits.size<2&&f.length)rm.exits.add(f.splice(Math.floor(RNG()*f.length),1)[0]);}
   // лестница: после 6 залов — с шансом, после 11 — наверняка; и если дальше идти некуда
-  if(!S.stairs&&!start&&!levF()&&((rm.n>=6&&RNG()<.22)||rm.n>=11))rm.stairs=true;
+  if(!S.stairs&&!start&&!treas&&!levF()&&((rm.n>=6&&RNG()<.22)||rm.n>=11))rm.stairs=true;
   if(!S.stairs&&!rm.stairs&&frontier()===0){const f=free();if(f.length)rm.exits.add(f[Math.floor(RNG()*f.length)]);else if(!levF())rm.stairs=true;}
   // клетки зала: внутри всё открыто, наружу — только выходы
   const b0=R*RS,c0=Cc*RS;
   for(let i=0;i<RS;i++)for(let j=0;j<RS;j++){const x=cell(b0+i,c0+j);Object.assign(x,{rev:true,visited:false,ev:null,mon:null,arrows:[],block:false});
     if(i>0)x.arrows.push('U');if(j<RS-1)x.arrows.push('R');if(i<RS-1)x.arrows.push('D');if(j>0)x.arrows.push('L');}
   for(const d of rm.exits){const [gr,gc]=roomGate(R,Cc,d);cell(gr,gc).arrows.push(d);}
-  // t171: заклинившие двери — около 25% проходов в ещё не открытые залы (в стартовом зале — нет); открыть только силой
+  // t171: заклинившие двери; t237: запертые двери в боковые сокровищницы (никогда не перекрывают основной маршрут)
   for(const d of rm.exits){const R2=R+RDIR[d][0],C2=Cc+RDIR[d][1],[gr,gc]=roomGate(R,Cc,d);
-    if(S.rooms[rkey(R2,C2)]){const [hr,hc]=roomGate(R2,C2,OPP[d]);cell(hr,hc).jam=null;continue;}   // зал открыли с этой стороны — дверь соседа больше не нужна
-    if(!start&&roomIn(R2,C2)&&RNG()<JAM.p)cell(gr,gc).jam=d;}
+    if(S.rooms[rkey(R2,C2)]){const [hr,hc]=roomGate(R2,C2,OPP[d]);cell(hr,hc).jam=null;cell(hr,hc).locked=null;continue;}
+    if(!start&&!treas&&!rm.stairs&&roomIn(R2,C2)&&!isLevF(R2,C2)&&(S.lockedN||0)<2&&frontier()>=2&&RNG()<.18){
+      cell(gr,gc).locked=d;S.lockedN=(S.lockedN||0)+1;S.treasureRooms=S.treasureRooms||{};S.treasureRooms[rkey(R2,C2)]=true;continue;}
+    if(!start&&!treas&&roomIn(R2,C2)&&RNG()<JAM.p)cell(gr,gc).jam=d;}
   if(!start){const want=RNG()<.3?0:RNG()<.6?1:2,gates=new Set([...rm.exits].map(d=>roomGate(R,Cc,d).join(',')));
     const cand=[];for(let i=0;i<RS;i++)for(let j=0;j<RS;j++){const r=b0+i,c=c0+j;if(gates.has(r+','+c)||(rm.stairs&&i===1&&j===2))continue;cand.push([r,c]);}
     const blocked=new Set();
@@ -67,6 +69,7 @@ function genRoom(R,Cc,from,start){
   const entry=from?roomGate(R,Cc,from):null,spots=[];
   for(let i=0;i<RS;i++)for(let j=0;j<RS;j++){const r=b0+i,c=c0+j;if(entry&&entry[0]===r&&entry[1]===c)continue;if(cell(r,c).stairs||cell(r,c).stairsHid||cell(r,c).block)continue;spots.push([r,c]);}
   const take=()=>spots.splice(Math.floor(RNG()*spots.length),1)[0];
+  if(treas){rm.treasure=true;for(const ev of ['chest','potion','medkit','gold']){if(spots.length){const [tr,tc]=take();cell(tr,tc).ev=ev;}}addLog('Отряд открыл сокровищницу за запертой дверью!');return rm;}
   scnRoom(R,Cc,rm,spots);   // t169: объекты сценария (рычаг, алтарь, пленник, тайник, гнездо…)
   if(rm.stairs&&scnOpen()){const [sr,sc]=S.stairs,x=cell(sr,sc),bi=(S.depth-1)%BOSSES.length,bo=bossOf({boss:bi});
     Object.assign(x,{ev:'boss',boss:bi,hp:bo.hp,hpMax:bo.hp,awake:false,visited:false});S.bossUp=true;addLog(`Лестницу охраняет ${bo.n}!`);}
@@ -86,6 +89,41 @@ function genRoom(R,Cc,from,start){
    • У стен: шкаф (только середина стены, задней стенкой к стене), бочки (в углу), ящики, разбитая бочка, хлам — x.wd={k,s}.
      Только вид: проходимы, к стене прижаты, на клетки прохода (двери) и лестницы не ставятся.
    • Без RNG(): хеш клетки + этаж + номер зала — у всех игроков сети одинаково, ход генерации (монстры, вещи) не меняется. */
+// t237: обыск реквизита (ящики, шкафы, бочки) при шаге на клетку (1 раз на объект)
+function lootPropRoll(k,p,v,v2){
+  if(k==='crates'){
+    if(v<.10){p.medkit=(p.medkit||0)+1;return{found:1,item:'medkit',txt:'Набор первой помощи 🩹'};}
+    if(v<.15){p.lockpick=(p.lockpick||0)+1;return{found:1,item:'lockpick',txt:'Воровские отмычки 🗝'};}
+    return{found:0};
+  }
+  if(k==='cab'){
+    if(v<.10){p.medkit=(p.medkit||0)+1;return{found:1,item:'medkit',txt:'Набор первой помощи 🩹'};}
+    if(v<.25){p.potions=(p.potions||0)+1;return{found:1,item:'potion',txt:'Зелье здоровья ✚'};}
+    if(v<.28){p.lockKey=(p.lockKey||0)+1;return{found:1,item:'lockKey',txt:'Ключ от двери 🔑'};}
+    return{found:0};
+  }
+  if(k==='barrel'||k==='barrel2'){
+    if(v<.05){
+      const hasRanged=!!(typeof ammoCl==='function'&&ammoCl(p))||(typeof ammoParty==='function'&&ammoParty());
+      if(hasRanged&&(v2??RNG())<.5){
+        const tid=ammoCl(p)?p.cls:(S.players.find(q=>ammoCl(q))||{}).cls;
+        if(tid&&typeof ammoGive==='function'){ammoGive(p,tid,3);return{found:1,item:'ammo',txt:`${AMMO[tid].n} ×3 ${AMMO[tid].ic}`};}
+      }
+      const g=15+Math.floor((v2??RNG())*16);p.gold=(p.gold||0)+g;return{found:1,item:'gold',txt:`${g} золотых 💰`};
+    }
+    return{found:0};
+  }
+  return null;
+}
+function lootProp(p){const x=cell(p.r,p.c);if(!x||!x.wd||x.wd.searched)return null;
+  const k=x.wd.k;if(!['crates','cab','barrel','barrel2'].includes(k))return null;
+  x.wd.searched=true;
+  const nm={crates:'ящики',cab:'шкаф',barrel:'бочку',barrel2:'бочки'}[k];
+  const res=lootPropRoll(k,p,RNG(),RNG());
+  if(res&&res.found){sfx(res.item==='gold'?'coins':'potion');addLog(`${p.name} обыскивает ${nm}: найдено — ${res.txt}!`);toast(`Обыск: ${res.txt}!`,2400);boardDirty=true;render();}
+  else{addLog(`${p.name} обыскивает ${nm}: пусто.`);}
+  return res;
+}
 const DECO_CAGE_P=.45,DECO_WALL=[1,3],DECO_START=1;
 function decoRoom(R,Cc,rm,start){
   const b0=R*RS,c0=Cc*RS,h=(r,c,k)=>hsh(r,c,k+S.depth*131+rm.n*17);
@@ -198,10 +236,10 @@ function roomTrapWho(rm){const inRoom=S.players.filter(q=>alive(q)&&roomAt(q.r,q
   return all;}
 // начало уровня: отряд в центральном зале
 function coopStart(){
-  S.rooms={};S.pud=[];S.hall=null;S.stairs=null;S.exitOpen=false;S.bossUp=false;S.taskSeen=null;S.levF=null;   // t177; t180: колонна этажа «Рычаги»
+  S.rooms={};S.pud=[];S.hall=null;S.stairs=null;S.exitOpen=false;S.bossUp=false;S.taskSeen=null;S.levF=null;S.lockedN=0;S.treasureRooms={};   // t177, t180, t237
   const m=Math.floor(RNn()/2),b0=m*RS,c0=m*RS,spots=[[b0+2,c0+1],[b0+2,c0+2],[b0+1,c0+1],[b0+1,c0+2]];
-  S.players.forEach((q,i)=>{if(q.mode==='dead'){q.mode='out';q.hp=1;}if(q.mode!=='out')return;
-    q.home=spots[i%4];q.r=q.home[0];q.c=q.home[1];q.trail=[[q.r,q.c]];q.stun=0;q.iceFall=false;newLeg(q);ammoOf(q);   /* t195: боеприпасы — один раз при старте партии (между этажами сохраняются) */});
+  S.players.forEach((q,i)=>{if(S.depth===1&&!q._t237Init){q.medkit=1;q.lockKey=q.lockKey||0;q.lockpick=q.lockpick||0;q.bleed=0;q.permaDead=false;q._t237Init=1;}if(q.mode==='dead'&&!q.permaDead){q.mode='out';q.hp=1;q.bleed=0;}if(q.mode!=='out')return;
+    q.home=spots[i%4];q.r=q.home[0];q.c=q.home[1];q.trail=[[q.r,q.c]];q.stun=0;q.iceFall=false;q.cursedRitual=null;newLeg(q);ammoOf(q);});
   genRoom(m,m,null,true);
   for(let i=0;i<RS;i++)for(let j=0;j<RS;j++)cell(b0+i,c0+j).visited=true;
   scnStart();   // t169: сценарий этажа и модификатор d6

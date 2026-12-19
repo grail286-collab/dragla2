@@ -102,7 +102,7 @@ function monFirePos(r0,c0,m){const R=m.ranged,RR=scnDark()?Math.min(2,R.range):R
   if(!best)return null;
   const path=[];let k=best.a*N+best.b;while(k!==r0*N+c0){path.unshift([Math.floor(k/N),k%N]);k=prev.get(k);}
   return {path,tg:best.t};}
-async function monShoot(r,c,m,q){faceMon(r,c,q.r,q.c);faceHero(q,r,c);const R=m.ranged,b=(q.luck>0?3:0)+curseB(q)+roleB(q,'scout');let hit=false;
+async function monShoot(r,c,m,q){faceMon(r,c,q.r,q.c);faceHero(q,r,c);if(typeof interruptCursedRitual==='function')interruptCursedRitual(q);const R=m.ranged,b=(q.luck>0?3:0)+curseB(q)+roleB(q,'scout');let hit=false;
   lookCell(r,c,2500);await wait(MON_LOOK);addLog(`${m.n} ${R.verb} в ${q.name}!`);toast(`${m.n}: ${R.w} в ${q.name}!`,2200);sfx('shot');
   S.modalOwner=q;
   try{await modal({icon:R.fx==='fire'?'🔥':'➶',tone:'fire',img:m.img,title:`${m.n}: ${R.w}`,sub:`Дальняя атака · ${q.name} уворачивается`,

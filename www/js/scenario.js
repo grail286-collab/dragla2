@@ -55,23 +55,25 @@ function descTraps(p){
 const JAM={p:.25,dc:12};
 const doorStrong=p=>!!p&&(p.cls==='orc'||p.cls==='warrior');   // t217: Берсерк (орк) и Воин (гном, «дворф») выбивают заклинившую дверь без проверки   // t171 (ПРЕДЛОЖЕНИЕ): доля заклинивших дверей и сложность Силы; воин +1
 const jamAt=(p,dd)=>!!(dd&&cell(p.r,p.c).jam===dd.d);
+const lockedAt=(p,dd)=>!!(dd&&cell(p.r,p.c).locked===dd.d);
+const lockpickChance=p=>p&&p.cls==='ranger'?80:45;   // t237: Следопыт — 80%, остальные — 45%
 function descDoor(p){
   const x=cell(p.r,p.c);if(!x.rev)return null;
   for(const d of x.arrows){const r=p.r+D[d][0],c=p.c+D[d][1];if(!inB(r,c))continue;
     const R=Math.floor(r/RS),Cc=Math.floor(c/RS);if(S.rooms[rkey(R,Cc)])continue;return {d,r,c};}
   return null;}
-const descDown=p=>S.players.filter(q=>q!==p&&(q.mode==='dead'||(alive(q)&&q.iceFall))&&q.r!=null&&nearP(p,q.r,q.c));
+const descDown=p=>S.players.filter(q=>q!==p&&alive(q)&&q.iceFall&&q.r!=null&&nearP(p,q.r,q.c));   // t237: 0 ♥ поднимается ТОЛЬКО наступанием на клетку с аптечкой; здесь — только iceFall
 const descAllies=p=>S.players.filter(q=>q!==p&&alive(q)&&nearP(p,q.r,q.c));
 function descMerch(p){
   for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const r=p.r+dr,c=p.c+dc;if(!inB(r,c)||!nearP(p,r,c))continue;const x=cell(r,c);
     if(x.ev==='merchP'||x.ev==='merchW')return {r,c,kind:x.ev==='merchP'?'P':'W'};}
   return null;}
 // передача вещей: что есть у героя и может ли соратник это взять
-const GIVE_N={potion:'зелье здоровья',sword:'меч',silver:'серебряный клинок',shield:'щит',luck:'амулет удачи',haste:'зелье скорости',scroll:'свиток'};
-function hasItem(p,k,id){return k==='potion'?p.potions>0:k==='haste'?p.hasteP>0:k==='luck'?p.luck>0:k==='scroll'?(p.scrolls||[]).includes(id):!!p[k];}
+const GIVE_N={potion:'зелье здоровья',medkit:'Набор первой помощи',lockKey:'ключ от двери',lockpick:'воровские отмычки',sword:'меч',silver:'серебряный клинок',shield:'щит',luck:'амулет удачи',haste:'зелье скорости',scroll:'свиток'};
+function hasItem(p,k,id){return k==='potion'?p.potions>0:k==='medkit'?(p.medkit||0)>0:k==='lockKey'?(p.lockKey||0)>0:k==='lockpick'?(p.lockpick||0)>0:k==='haste'?p.hasteP>0:k==='luck'?p.luck>0:k==='scroll'?(p.scrolls||[]).includes(id):!!p[k];}
 function canTake(q,k){return k==='sword'?!q.sword:k==='silver'?!q.silver:k==='shield'?!q.shield:k==='luck'?!(q.luck>0):true;}
 const giveTo=(p,k,id)=>descAllies(p).filter(q=>hasItem(p,k,id)&&canTake(q,k));
-const anyGive=p=>descAllies(p).length>0&&['potion','sword','silver','shield','luck','haste'].some(k=>giveTo(p,k).length)||(p.scrolls||[]).some(id=>giveTo(p,'scroll',id).length);
+const anyGive=p=>descAllies(p).length>0&&['potion','medkit','lockKey','lockpick','sword','silver','shield','luck','haste'].some(k=>giveTo(p,k).length)||(p.scrolls||[]).some(id=>giveTo(p,'scroll',id).length);
 // действия, которые можно сделать сейчас (для вопросов, ИИ и решения «ход окончен»)
 function descActs(p){
   const has=!!(p&&p.ap&&p.ap.act>0&&alive(p));
@@ -119,7 +121,28 @@ async function descAction(k,d={}){
   const p=P();if(!p.ap||!alive(p)||(k!=='scn'&&k!=='carry'&&p.ap.act<1))return;
   busy=true;let did=false;
   try{
-    if(k==='door'&&jamAt(p,descDoor(p))){const dd=descDoor(p),gx=cell(p.r,p.c);p.ap.act--;did=true;   // t171: заклинившая дверь — только силой
+    if(k==='door'&&lockedAt(p,descDoor(p))){const dd=descDoor(p),gx=cell(p.r,p.c);   // t237: запертая дверь — выбить нельзя, только ключом (100%) или отмычкой
+      const hasK=(p.lockKey||0)>0,hasP=(p.lockpick||0)>0,ch=lockpickChance(p);
+      const btns=[];
+      if(hasK)btns.push({label:`Открыть ключом 🔑 (100%)`,cls:'primary',value:'key'});
+      if(hasP)btns.push({label:`Взломать отмычкой 🗝 (${ch}%)`,cls:hasK?'':'primary',value:'pick'});
+      btns.push({label:'Уйти',value:'cancel'});
+      const v=await modal({icon:'🔒',tone:'gold',img:'img/secret_door.jpg',title:'Запертая дверь',sub:`Действие · ${p.name}`,
+        text:hasK||hasP?`Массивная окованная дверь крепко заперта — выбить её силой нельзя.
+
+Можно открыть Ключом от двери (100%, ключ расходуется) или попробовать взломать Воровскими отмычками (${p.cls==='ranger'?'Следопыт — 80%':'шанс '+ch+'%'}).`:`Массивная окованная дверь крепко заперта — выбить её силой нельзя.
+
+Нужен Ключ от двери 🔑 (100%) или Воровские отмычки 🗝 (ищите в шкафах и ящиках).`,
+        buttons:btns,cpuPick:()=>hasK?'key':hasP?'pick':'cancel'});
+      if(v==='key'&&p.lockKey>0){p.ap.act--;p.lockKey--;did=true;gx.locked=null;sfx('door');
+        revealRoomAt(dd.r,dd.c,OPP[dd.d]);boardFull=true;boardDirty=true;
+        addLog(`${p.name} открывает запертую дверь ключом (100%)!`);toast('🔑 Запертая дверь открыта ключом!',2400);render();follow();await wait(350);}
+      else if(v==='pick'&&p.lockpick>0){p.ap.act--;p.lockpick--;did=true;const ok=RNG()*100<ch;
+        if(ok){gx.locked=null;sfx('door');revealRoomAt(dd.r,dd.c,OPP[dd.d]);boardFull=true;boardDirty=true;
+          addLog(`${p.name} взламывает запертую дверь отмычкой (шанс ${ch}% — успех)!`);toast(`🗝 Замок взломан (${ch}%)!`,2400);render();follow();await wait(350);}
+        else{sfx('wall');addLog(`${p.name} пытается взломать запертую дверь отмычкой (шанс ${ch}% — неудача, отмычка сломалась).`);toast(`🗝 Отмычка сломалась (шанс был ${ch}%)`,2400);render();}}
+      else{busy=false;return;}}
+    else if(k==='door'&&jamAt(p,descDoor(p))){const dd=descDoor(p),gx=cell(p.r,p.c);p.ap.act--;did=true;   // t171: заклинившая дверь — только силой
       const rb=roleB(p,'warrior'),b=(p.luck>0?3:0)+curseB(p)+rb;let okd=false;sfx('door');
       if(doorStrong(p)){okd=true;sfx('success');const who=p.cls==='orc'?'Берсерк':'Воин';   // t217: без проверки и без броска
         addLog(`${p.name} (${who}) выбивает заклинившую дверь без проверки: дверь с треском распахнулась!`);
@@ -171,6 +194,9 @@ async function descAction(k,d={}){
     else if(k==='give'){const q=S.players[d.q],it=d.it,id=d.id;
       if(q&&GIVE_N[it]&&giveTo(p,it,id).includes(q)){p.ap.act--;did=true;
         if(it==='potion'){p.potions--;q.potions=(q.potions||0)+1;}
+        else if(it==='medkit'){p.medkit--;q.medkit=(q.medkit||0)+1;}
+        else if(it==='lockKey'){p.lockKey--;q.lockKey=(q.lockKey||0)+1;}
+        else if(it==='lockpick'){p.lockpick--;q.lockpick=(q.lockpick||0)+1;}
         else if(it==='haste'){p.hasteP--;q.hasteP=(q.hasteP||0)+1;}
         else if(it==='luck'){q.luck=p.luck;p.luck=0;}
         else if(it==='scroll'){const i=p.scrolls.indexOf(id);p.scrolls.splice(i,1);q.scrolls=q.scrolls||[];q.scrolls.push(id);}
@@ -304,6 +330,7 @@ async function descPhases(){
     follow();
     S.dph='env';render();await wait(800);
     await envPhase();
+    if(!S.over&&S.players.some(alive))bleedTick();   // t237: таймер гибели 4 хода для упавших при 0 ♥
     if(!S.over&&S.players.some(alive))await pudTick();   // t203: лужи — огонь, высыхание
     if(!S.over&&S.players.some(alive))await scnTick();   // t169: цель уровня — конец раунда
   }finally{S.dph='hero';busy=was;if(!S.over){follow();render();}}
@@ -361,7 +388,60 @@ const SCN={
   hunt:{n:'Охота на элиту',ic:'♞',goal:'Убить элитного монстра, пока он не ушёл',lose:'элита добралась до выхода',
     feat:'Элита каждый раунд идёт к выходу во входном зале и оставляет следы. Встаньте у неё на пути — тогда она дерётся.'},
   escape:{n:'Побег с артефактом',ic:'⚑',lim:12,goal:'Открыть хранилище рычагом, взять артефакт и вынести ко входу',lose:'артефакт потерян или время вышло',
-    feat:'Рычаг открывает хранилище. Взять артефакт — действие; за ним бросится страж. Больше ловушек. Упавший артефакт пропадает, если его не подобрать до конца следующего раунда.'}};
+    feat:'Рычаг открывает хранилище. Взять артефакт — действие; за ним бросится страж. Больше ловушек. Упавший артефакт пропадает, если его не подобрать до конца следующего раунда.'},
+  cursedHalls:{n:'Залы проклятых',ic:'🩸',goal:'Очистить проклятые залы обрядом (3 хода каждый)',lose:'отряд погиб',
+    feat:'Только с Ведуньей и/или Чародейкой. Проклятые залы 4×4 залиты тёмно-красной мглой. Ведунья или Чародейка начинает в зале Обряд очищения (3 хода); каждый ход с углов зала появляются скелеты, зомби и призраки. Атака по проводящему обряд сбрасывает прогресс до 0.'}};
+// t237: счётчик гибели упавших при 0 ♥ героев (4 хода до окончательной гибели)
+function bleedTick(){if(!COOP()||!S||S.over)return;
+  for(const q of S.players){
+    if(q.mode==='dead'&&!q.permaDead){
+      if(q.bleed==null)q.bleed=4;
+      q.bleed--;
+      if(q.bleed<=0){q.permaDead=true;q.bleed=0;addLog(`💀 ${q.name} погиб окончательно — помощь не успела за 4 хода!`);toast(`💀 ${q.name} погиб окончательно!`,3000);}
+      else{addLog(`☠ ${q.name} истекает кровью: осталось ${q.bleed} ${plural(q.bleed,'ход','хода','ходов')} до гибели!`);}
+    }
+  }
+  boardDirty=true;render();
+}
+// t237: «Залы проклятых» — только если в отряде есть Ведунья и/или Чародейка
+const CURSED_UNDEAD=[3,6,11];   // Скелет-страж, Призрак, Зомби-латник
+function hasCursedCasters(){return !!(S&&S.players&&S.players.some(q=>q.cls==='seer'||q.cls==='mage'));}
+function isCursedRoom(r,c){const rm=typeof roomAt==='function'?roomAt(r,c):null;return !!(rm&&rm.cursed);}
+function cursedCorners(R,Cc){const b0=R*RS,c0=Cc*RS;return [[b0,c0],[b0,c0+RS-1],[b0+RS-1,c0],[b0+RS-1,c0+RS-1]];}
+function makeCursedRoom(R,Cc,rm){
+  const b0=R*RS,c0=Cc*RS;
+  // чистый зал 4×4 без внутренних глыб
+  for(let i=0;i<RS;i++)for(let j=0;j<RS;j++){const x=cell(b0+i,c0+j);if(x.block){x.block=false;x.cage=0;}}
+  for(let i=0;i<RS;i++)for(let j=0;j<RS;j++){const x=cell(b0+i,c0+j);const arr=x.arrows.filter(d=>{const r2=b0+i+D[d][0],c2=c0+j+D[d][1];return r2<b0||c2<c0||r2>=b0+RS||c2>=c0+RS;});
+    if(i>0)arr.push('U');if(j<RS-1)arr.push('R');if(i<RS-1)arr.push('D');if(j>0)arr.push('L');x.arrows=[...new Set(arr)];}
+  rm.cursed=true;rm.cursedProg=0;rm.ritualActive=false;rm.ritualBy=null;
+  addLog('Отряд открыл Проклятый зал 4×4! Тёмно-красная мгла сгущается в углах — нужен обряд Ведуньи или Чародейки (3 хода).');
+  toast('🩸 Найден Проклятый зал 4×4!',2800);
+  boardDirty=true;boardFull=true;
+}
+function interruptCursedRitual(p){if(!COOP()||!S||!p)return false;
+  const pi=S.players.indexOf(p);let hit=false;
+  for(const k of Object.keys(S.rooms||{})){const rm=S.rooms[k];
+    if(rm&&rm.cursed&&rm.ritualActive&&rm.ritualBy===pi){
+      rm.ritualActive=false;rm.cursedProg=0;rm.ritualBy=null;p.cursedRitual=null;hit=true;
+      addLog(`🩸 Обряд очищения прерван атакой по ${p.name}! Прогресс сброшен до 0 — нужно начинать заново.`);
+      toast('🩸 Обряд прерван атакой! Сброс до 0.',3000);
+      boardDirty=true;boardFull=true;}}
+  return hit;
+}
+function spawnCursedUndead(R,Cc){
+  const corners=cursedCorners(R,Cc).filter(([r,c])=>scnFreeCell(r,c));
+  if(!corners.length)return 0;
+  // перемешать углы
+  for(let i=corners.length-1;i>0;i--){const j=Math.floor(RNG()*(i+1));[corners[i],corners[j]]=[corners[j],corners[i]];}
+  const cnt=Math.min(corners.length,1+(RNG()<.45?1:0));let spawned=0;
+  for(let i=0;i<cnt;i++){const [r,c]=corners[i],x=cell(r,c),mi=CURSED_UNDEAD[Math.floor(RNG()*CURSED_UNDEAD.length)];
+    Object.assign(x,{ev:'monster',mon:mi,visited:false,awake:true,from:null,hp:monHp(mi),hpMax:monHp(mi)});
+    addLog(`🩸 Из угла проклятого зала появляется ${MONSTERS[mi].n}!`);spawned++;}
+  if(spawned){boardDirty=true;boardFull=true;}
+  return spawned;
+}
+
 const SCN_MOD=[
   {id:'dark',n:'Тьма',ic:'☾',d:'монстры замечают отряд только в 2 клетках, выстрелы — не дальше 2 клеток'},
   {id:'curse',n:'Проклятая комната',ic:'☍',d:'в одном из первых залов −1 к атаке; снять проклятие могут только Чародейка и Ведунья — ритуал: действие и 2 пропущенных хода'},
@@ -384,7 +464,9 @@ const scnMovesTraps=()=>!!(S.scn&&(S.scn.mod==='traps'||S.depth>=5));
 function scnPlan(){
   const f1=RNG()<.5?'levers':'prisoner',f2=f1==='prisoner'?'defend':(RNG()<.5?'prisoner':'defend');
   const miss=['levers','prisoner','defend'].find(x=>x!==f1&&x!==f2),esc9=RNG()<.5;
-  return [f1,f2,'destroy','hold','artifact','escort','nests','hunt',esc9?'escape':miss,esc9?miss:'escape'];}
+  const plan=[f1,f2,'destroy','hold','artifact','escort','nests','hunt',esc9?'escape':miss,esc9?miss:'escape'];
+  if(hasCursedCasters()){const idx=2+Math.floor(RNG()*6);plan[idx]='cursedHalls';}
+  return plan;}
 function scnName(so){return {lever:'рычаг',prisoner:'пленник',altar:so&&so.good?'алтарь':'тёмный алтарь',circle:'круг ритуала',cache:'тайник',npc:'паломник',nest:'гнездо',pedestal:'хранилище',artifact:'артефакт',hole:'лаз вниз',exit:'выход'}[so&&so.k]||'цель';}
 function scnCells(k){const out=[];for(const key of Object.keys(S.rooms||{})){const [R,Cc]=key.split(',').map(Number);
   for(let i=0;i<RS;i++)for(let j=0;j<RS;j++){const r=R*RS+i,c=Cc*RS+j,x=cell(r,c);if(k==='elite'||k==='fake'?x.tag===k&&x.ev==='monster':x.so&&x.so.k===k)out.push([r,c]);}}
@@ -393,7 +475,7 @@ function scnCells(k){const out=[];for(const key of Object.keys(S.rooms||{})){con
 function scnStart(){
   const d=S.depth,cyc=Math.floor((d-1)/10);
   S.scnPlan=S.scnPlan||{};if(!S.scnPlan[cyc])S.scnPlan[cyc]=scnPlan();
-  const id=S.scnPlan[cyc][(d-1)%10],T=SCN[id],k=scnK(),bonus=!!S.scnBonus;S.scnBonus=0;S.scnFail=null;
+  let id=S.scnPlan[cyc][(d-1)%10];if(id==='cursedHalls'&&!hasCursedCasters())id='levers';const T=SCN[id],k=scnK(),bonus=!!S.scnBonus;S.scnBonus=0;S.scnFail=null;
   const mod=SCN_MOD[rnd(6)].id;
   const sc=S.scn={id,t:0,done:false,lim:T.lim?Math.max(Math.ceil(T.lim/2),T.lim-k)+(bonus?2:0):null,mod,clean:true,bonus,
     put:[],got:0,need:0,fails:0,prog:0,hp:{},ann:false,cn:0};
@@ -412,6 +494,7 @@ function scnStart(){
   else if(id==='nests'){sc.need=3;sc.put=[2,4,6].map(n=>({k:'nest',n,hp:3+k}));}
   else if(id==='hunt')sc.put=[{k:'elite',n:4}];
   else if(id==='escape')sc.put=[{k:'lever',n:3,esc:1},{k:'pedestal',n:5}];
+  else if(id==='cursedHalls'){sc.need=2;sc.cleansed=0;sc.put=[{k:'cursedRoom',n:2},{k:'cursedRoom',n:4}];}
   if(['prisoner','artifact','escape','hunt'].includes(id)){const s=free()||[b0+1,c0+1];sc.home=s;if(!cell(s[0],s[1]).so)cell(s[0],s[1]).so={k:'exit'};}
   if(mod==='merch'){const s=free();if(s)cell(s[0],s[1]).ev='merchP';}
   if(mod==='hole')sc.put.push({k:'hole',n:3});
@@ -450,6 +533,7 @@ function scnRoom(R,Cc,rm,spots){
     else if(it.k==='cache'){x.so={k:'cache',open:0,art:sc.cn===sc.art?1:0};sc.cn++;}
     else if(it.k==='nest')x.so={k:'nest',hp:it.hp,hpMax:it.hp};
     else if(it.k==='pedestal')x.so={k:'pedestal',art:1};
+    else if(it.k==='cursedRoom'){makeCursedRoom(R,Cc,rm);continue;}
     else if(it.k==='hole')x.so={k:'hole'};
     else if(it.k==='elite'){const hp=monHp(13)+3;Object.assign(x,{ev:'monster',mon:13,tag:'elite',hp,hpMax:hp,awake:true,visited:false,from:null,rest:1});
       addLog('Отряд напал на след элиты — Минотавр уходит к выходу!');toast('Элита замечена! Не дайте ей уйти к выходу.',2800);}
@@ -734,6 +818,16 @@ async function scnTick(){const sc=S.scn;if(!COOP()||!sc||S.over)return;
         const held=S.players.some(q=>alive(q)&&cheb(q.r,q.c,r,c)<=1&&roomAt(q.r,q.c)===roomAt(r,c));
         if(held)so.t=solo?5:2;else if(--so.t<=0){so.on=0;so.t=0;addLog('Рычаг со скрипом вернулся на место — рядом никого не было.');toast('Рычаг вернулся на место!',2400);boardDirty=true;boardFull=true;}}
       if(sc.id==='levers'&&S.players.some(q=>q.mode==='dead')&&!scnHealOk())scnFail('герой пал, а лечения у отряда нет');}
+    if(sc.id==='cursedHalls'){
+      for(const k of Object.keys(S.rooms||{})){const rm=S.rooms[k];if(!rm||!rm.cursed||!rm.ritualActive)continue;
+        const [R,Cc]=k.split(',').map(Number),caster=S.players[rm.ritualBy];
+        if(!caster||!alive(caster)||roomAt(caster.r,caster.c)!==rm){rm.ritualActive=false;rm.cursedProg=0;rm.ritualBy=null;if(caster)caster.cursedRitual=null;addLog('🩸 Обряд прерван: заклинатель покинул зал.');continue;}
+        rm.cursedProg=(rm.cursedProg||0)+1;
+        if(rm.cursedProg>=3){rm.cursed=false;rm.ritualActive=false;rm.ritualBy=null;caster.cursedRitual=null;sc.cleansed=(sc.cleansed||0)+1;sfx('success');
+          addLog(`🩸 Обряд завершён (3/3)! Проклятие снято с зала (${sc.cleansed}/${sc.need}).`);toast(`✓ Зал очищен (${sc.cleansed}/${sc.need})!`,2800);boardDirty=true;boardFull=true;render();
+          if(sc.cleansed>=sc.need)scnDone();}
+        else{addLog(`🩸 Обряд очищения: ${rm.cursedProg}/3 — из углов поднимается нежить!`);spawnCursedUndead(R,Cc);render();}}
+    }
     if(sc.id==='defend'&&sc.at){const so=cell(sc.at[0],sc.at[1]).so;
       S.players.forEach(q=>{if(alive(q)&&q.hp<maxHP(q)&&q.r>=sc.at[0]-1&&q.r<=sc.at[0]+(so&&so.big?2:1)&&q.c>=sc.at[1]-1&&q.c<=sc.at[1]+(so&&so.big?2:1)){q.hp++;addLog(`Алтарь лечит ${q.name}: +1 ♥.`);}});
       if(so&&so.hp>0&&sc.t<sc.need){const m=startRoomI(),rm=S.rooms[rkey(m,m)],gates=[];
@@ -795,6 +889,7 @@ function scnActs(p){const sc=S.scn,out=[];if(!COOP()||!sc||!p||!alive(p)||!p.ap|
     if(so.k==='cache'&&!so.open)A('cache','act','Открыть тайник?','Может быть, артефакт здесь · действие');
     if(so.k==='pedestal'&&so.art){const lv=scnCells('lever').some(([a,b])=>cell(a,b).so.on);if(lv)A('take','act','Взять артефакт?','За ним бросится страж · действие');}}
   if(sc.curse&&!sc.uncursed&&!p.ritual&&RITUAL_CLS.includes(p.cls)&&roomAt(p.r,p.c)===S.rooms[sc.curse])out.push({a:'uncurse',cost:'act',q:'Начать ритуал снятия проклятия?',sub:`${p.cls==='mage'?'Чародейка':'Ведунья'} пропустит ${RITUAL_T} хода — и проклятие спадёт · действие`,r:p.r,c:p.c,d:{k:'scn',a:'uncurse',r:p.r,c:p.c}});   // t203
+  {const rm=roomAt(p.r,p.c);if(sc.id==='cursedHalls'&&!sc.done&&rm&&rm.cursed&&!rm.ritualActive&&(p.cls==='seer'||p.cls==='mage'))out.push({a:'cursedRitual',cost:'act',q:'Начать обряд очищения зала?',sub:'3 хода · по углам появляется нежить; атака по вам сбросит обряд до 0 · действие',r:p.r,c:p.c,d:{k:'scn',a:'cursedRitual',r:p.r,c:p.c}});}
   return out.filter(a=>a.cost==='atk'?p.ap.atk>0:p.ap.act>0);}
 async function scnDo(p,a){const sc=S.scn,x=cell(a.r,a.c),so=x.so;
   const roll=(st,dc,role,title,text,res)=>modal({icon:SCN[sc.id].ic,tone:'gold',title,sub:`${a.cost==='atk'?'Атака':'Действие'} · ${p.name}`,text,
@@ -817,6 +912,9 @@ async function scnDo(p,a){const sc=S.scn,x=cell(a.r,a.c),so=x.so;
       addLog(`${p.name} раскалывает тёмный алтарь!`);return 'Алтарь раскололся!';});}
   else if(a.a==='ritual')await roll('int',12+scnK(),'mage','Ритуал у алтаря','Слова очищения, по одному слогу за раз. Нужно 3 успеха.',(r,win)=>{
     if(!win)return 'Слова сбились — ритуал не продвинулся.';sc.prog++;addLog(`${p.name} продвигает ритуал: ${sc.prog} из 3.`);return `Ритуал: ${sc.prog} из 3.`;});
+  else if(a.a==='cursedRitual'){const rm=roomAt(p.r,p.c);if(rm&&rm.cursed&&!rm.ritualActive){rm.ritualActive=true;rm.ritualBy=S.players.indexOf(p);rm.cursedProg=0;p.cursedRitual=rkey(Math.floor(p.r/RS),Math.floor(p.c/RS));sfx('success');boardDirty=true;boardFull=true;render();
+    addLog(`🩸 ${p.name} начинает обряд очищения проклятого зала (0/3)!`);toast(`🩸 ${p.name}: обряд очищения (0/3)`,2600);
+    await modal({icon:'🩸',tone:'fire',title:'Обряд очищения зала',sub:`${p.cls==='mage'?'Чародейка':'Ведунья'} · ${p.name}`,text:`${p.name} начинает 3-ходовый обряд снятия проклятия с зала 4×4.\n\nКаждый ход с углов зала будут появляться скелеты, зомби и призраки. Защищайте заклинателя: если его атакуют, обряд сбросится до 0!`});}}
   else if(a.a==='uncurse'){p.ritual={room:sc.curse,hp:p.hp};p.stun=(p.stun||0)+RITUAL_T;sfx('success');boardDirty=true;render();   // t203: ритуал — 2 пропущенных хода
     addLog(`${p.name} начинает ритуал снятия проклятия: ${RITUAL_T} хода пропуска.`);toast(`${p.name}: ритуал снятия проклятия (${RITUAL_T} хода)`,2600);
     await modal({icon:'☍',tone:'gold',title:'Ритуал снятия проклятия',sub:`${p.cls==='mage'?'Чародейка':'Ведунья'} · ${p.name}`,text:`${p.name} чертит круг и начинает читать очищающие слова. Следующие ${RITUAL_T} хода героиня пропускает — после них проклятие спадёт с зала.\n\nЕсли героиню ранят во время ритуала (она потеряет сердце), ритуал прервётся — его можно начать заново.`});}
@@ -862,6 +960,7 @@ function scnGoals(p){const sc=S.scn,out=[];if(!COOP()||!sc)return null;
     else if(sc.id==='escort'){if(S.stairs){const so=sc.at&&cell(sc.at[0],sc.at[1]).so;return [S.stairs];}}
     else if(sc.id==='nests')out.push(...C('nest'));
     else if(sc.id==='hunt'){const e=C('elite');if(e.length)return e;}
+    else if(sc.id==='cursedHalls'){for(const k of Object.keys(S.rooms||{})){const rm=S.rooms[k];if(rm&&rm.cursed){const [R,Cc]=k.split(',').map(Number);out.push([R*RS+1,Cc*RS+1]);}}}
     if(out.length)return out;}
   else{const b=bossAlive();if(b)return [b];if(S.exitOpen&&S.stairs)return [S.stairs];const h=scnCells('hole');if(h.length)return h;if(S.stairs)return [S.stairs];}   // t177: босс ходит — ИИ идёт к нему; лестница — только после его смерти
   // разведка: проходы в ещё не открытые залы
@@ -898,7 +997,8 @@ function scnProg(){const sc=S.scn;   // t177: строка прогресса �
       artifact:()=>S.players.some(q=>q.art)?'артефакт → вход':`тайники ${scnCells('cache').filter(([r,c])=>cell(r,c).so.open).length}/4`,
       escort:()=>{const so=sc.at&&cell(sc.at[0],sc.at[1]).so;return `паломник ${so?so.hp:0}♥ → лестница`;},
       nests:()=>`гнёзда ${sc.got}/3`,hunt:()=>scnCells('elite').length?'элита уходит!':sc.eliteSeen?'':'найти элиту',
-      escape:()=>S.players.some(q=>q.art)?'артефакт → вход':scnCells('lever').some(([r,c])=>cell(r,c).so.on)?'взять артефакт':'найти рычаг'}[sc.id]();
+      escape:()=>S.players.some(q=>q.art)?'артефакт → вход':scnCells('lever').some(([r,c])=>cell(r,c).so.on)?'взять артефакт':'найти рычаг',
+      cursedHalls:()=>{const act=Object.values(S.rooms||{}).find(rm=>rm&&rm.cursed&&rm.ritualActive);return `залы ${sc.cleansed||0}/${sc.need||2}${act?` · обряд ${act.cursedProg||0}/3`:''}`;}}[sc.id]();
     if(sc.lim)pr+=` · раунд ${Math.min(sc.lim,sc.t+1)}/${sc.lim}`;}
   return pr;}
 function scnHud(){const sc=S.scn,T=SCN[sc.id],mod=scnMod(),pr=scnProg();

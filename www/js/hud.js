@@ -52,7 +52,7 @@ function openCharSheet(i){
 }
 // ---- «новое в рюкзаке»: флаг только на этом клиенте (в сеть и в сохранение не попадает), у каждого игрока за столом свой ----
 const INVNEW={S:null,seen:{},flag:{}};
-function invSig(p){const o={potions:p.potions||0,bombs:p.bombs||0,sword:p.sword?1:0,silver:p.silver?1:0,shield:p.shield?1:0,luck:p.luck||0,hasteP:p.hasteP||0,
+function invSig(p){const o={potions:p.potions||0,medkit:p.medkit||0,lockKey:p.lockKey||0,lockpick:p.lockpick||0,bombs:p.bombs||0,sword:p.sword?1:0,silver:p.silver?1:0,shield:p.shield?1:0,luck:p.luck||0,hasteP:p.hasteP||0,
   rope:p.rope?1:0,pick:p.pick?1:0,key:p.key||0,cloak:p.cloak||0,ghostP:p.ghostP||0,mantle:p.mantle?1:0};
   (p.scrolls||[]).forEach(id=>{o['s_'+id]=(o['s_'+id]||0)+1;});return o;}
 function invWatch(){
@@ -213,8 +213,11 @@ function paintCharSheet(){
   if(p.rope)gear.push(csRow('➰',p.ropeWorn?'f':'y',p.ropeWorn?'Гнилая верёвка':'Верёвка с крюком',p.ropeWorn?'Переход через пропасть без проверки, но рвётся в 70% случаев':'Переход через пропасть без проверки'));
   if(p.pick)gear.push(csRow('⚒','y','Кирка','Один раз пробьёт стену из тупика'));
   if(p.key>0)gear.push(csRow('⚷','y','Медный ключ','Откроет потайную дверь без проверки',p.key));
+  if(p.lockKey>0)gear.push(csRow('🔑','y','Ключ от двери','Открывает запертую дверь со 100% шансом (расходуется)',p.lockKey,gv('lockKey')));
+  if(p.lockpick>0)gear.push(csRow('🗝','y','Воровские отмычки','Взлом запертой двери (Следопыт — 80%, остальные — 45%)',p.lockpick,gv('lockpick')));
   const actOn=inv;  // действия только в инвентаре текущего локального героя; чужой лист — только чтение
   if(p.potions>0)cons.push(csRow('✚','g','Зелье здоровья','Восстанавливает 1 ♥ (редко выдыхается или оказывается отравой)',p.potions,[actOn?{kind:'potion',label:'Выпить',why:whyPotion(p)}:null,gv('potion')]));
+  if(p.medkit>0)cons.push(csRow('🩹','g','Набор первой помощи','Поднимает упавшего союзника (0 ♥), наступив на его клетку (расходуется)',p.medkit,gv('medkit')));
   if(p.bombs>0)cons.push(csRow('✹','s','Сонная бомба','В логове усыпляет дракона на несколько поисков без риска',p.bombs));
   if(p.hasteP>0)cons.push(csRow('»','g','Зелье скорости','Перед броском: 3 хода +1 шаг к броску d4',p.hasteP,[actOn?{kind:'haste',label:'Выпить',why:whyHaste(p)}:null,gv('haste')]));
   if(p.cloak>0)cons.push(csRow('❖','s','Плащ-невидимка','Накинуть перед броском: 3 хода охотники тебя не видят',p.cloak,actOn?{kind:'cloak',label:'Накинуть',why:whyCloak(p)}:null));
@@ -237,6 +240,8 @@ function paintCharSheet(){
   if(p.acid>0||p.acidTurn)pushFx('☣','f','Кислота',(p.acid||0)+(p.acidTurn?1:0),'−2 ко всем проверкам d20; снимает лечение Алхимика');
   if(p.oil&&p.stun>0)pushFx('🛢','f','Скользко — пропуск хода',1,'масло: пропуск следующего хода; снимает лечение Алхимика');   // t211
   if(p.iceFall)pushFx('❄','f','Упал на льду',0,'поскользнулся на льду; союзник может поднять, наступив на эту клетку');   // t235
+  if(p.mode==='dead'&&!p.permaDead&&p.bleed>0)pushFx('☠','f','При смерти',p.bleed,'поднимите, наступив на клетку с Набором первой помощи 🩹, иначе погибнет окончательно');   // t237
+  if(p.permaDead)pushFx('💀','f','Погиб окончательно',0,'поднять уже нельзя');   // t237
   if(p.brn>0)pushFx('🔥','f','Горит',p.brn,'горящее масло: −1 ♥ в конце каждого раунда; снимает лечение Алхимика');   // t211
   if(p.poison>0||p.psnTurn)pushFx('☠','f','Отравление газом',(p.poison||0)+(p.psnTurn?1:0),`d4 всегда 1, ${POISON_B} ко всем проверкам d20`);   // t171
   const wd=fxLeft(p.wound,p.woundTurn);if(wd)pushFx('✖','f','Рана после встречи',wd,'−3 ко всем проверкам d20 (итог не ниже 1)',p.wound>0&&!p.woundTurn);
@@ -295,7 +300,7 @@ function pill(i){
   const st0={out:COOP()?(heldBy(p)?`${heldBy(p).ic} ${p.hold==='net'?'в сети':'в песке'}`:p.poison>0||p.psnTurn?'☠ отравлен':'ищет лестницу'):'к логову',room:'в логове',back:'назад к краю',home:'спасён',dead:COOP()?'без сил':'погиб'},st=st0[p.mode];
   // значки статусов и предметов убраны: они есть в листе персонажа и инвентаре
   const html=`<div class="crest">${p.portrait!=null?`<img alt="" src="${PORTRAITS[p.portrait]}">`:esc((p.name||'?').slice(0,1).toUpperCase())}</div>
-    <div class="pl1"><span class="pname">${esc(p.short)}</span>${p.cpu?'<span class="ai">ИИ</span>':''}${COOP()&&alive(p)?(heldBy(p)?`<span class="pfx" title="${p.hold==='net'?'В сети':'В песке'}">${heldBy(p).ic}</span>`:'')+(p.poison>0||p.psnTurn?'<span class="pfx" title="Отравлен газом">☠</span>':'')+(p.sick>0||p.sickTurn?'<span class="pfx" title="Болезнь: −3 ко всем проверкам">✱</span>':'')+(p.acid>0||p.acidTurn?'<span class="pfx" title="Кислота: −2 ко всем проверкам">☣</span>':'')+(shielded(p)?'<span class="pfx sh" title="Щит стража">⛨</span>':'')+(p.mor>0||p.morTurn?'<span class="pfx mo" title="Боевой дух +2">⚑</span>':'')+(p.iceFall?'<span class="pfx" title="Упал на льду — союзник может поднять">❄</span>':''):''}${S&&S.rules==='trophy'?`<span class="tro" title="Трофеи охотника">⚔<b>${p.tro||0}</b></span>`:''}</div>
+    <div class="pl1"><span class="pname">${esc(p.short)}</span>${p.cpu?'<span class="ai">ИИ</span>':''}${COOP()&&alive(p)?(heldBy(p)?`<span class="pfx" title="${p.hold==='net'?'В сети':'В песке'}">${heldBy(p).ic}</span>`:'')+(p.poison>0||p.psnTurn?'<span class="pfx" title="Отравлен газом">☠</span>':'')+(p.sick>0||p.sickTurn?'<span class="pfx" title="Болезнь: −3 ко всем проверкам">✱</span>':'')+(p.acid>0||p.acidTurn?'<span class="pfx" title="Кислота: −2 ко всем проверкам">☣</span>':'')+(shielded(p)?'<span class="pfx sh" title="Щит стража">⛨</span>':'')+(p.mor>0||p.morTurn?'<span class="pfx mo" title="Боевой дух +2">⚑</span>':'')+(p.iceFall?'<span class="pfx" title="Упал на льду — союзник может поднять">❄</span>':''):(COOP()&&p.mode==='dead'?(p.permaDead?'<span class="pfx" title="Погиб окончательно">💀</span>':p.bleed>0?`<span class="pfx" title="Без сил: погибнет через ${p.bleed} ход(а)">☠${p.bleed}</span>`:''):'')}${S&&S.rules==='trophy'?`<span class="tro" title="Трофеи охотника">⚔<b>${p.tro||0}</b></span>`:''}</div>
     <div class="pl2"><span class="coin"><b>${p.gold}</b></span><span class="st">${st}</span><span class="hp">${hpMarks(p)}</span></div>`;
   if(el.__h!==html){el.__h=html;
     // t135: портрет (первый элемент) не трогаем, если он тот же — меняем только строки с именем, золотом и сердцами

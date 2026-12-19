@@ -195,7 +195,7 @@ const KEY={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R'};
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const $=id=>document.getElementById(id);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const GLYPH={ammo:'➶',cloak:'❖',scroll:'§',rope:'➰',gold:'$',chest:'◆',potion:'✚',haste:'»',amulet:'☘',sword:'†',map:'◎',bomb:'✹',monster:'☠',trap:'⚠',key:'⚷',door:'⌂',rat:'⚄',kobold:'☠',cultist:'☠',whelp:'☠',shield:'⛨',pick:'⚒',silver:'†',demon:'ψ',stone:'◈',merchP:'⚖',merchW:'⚖',cache:'$',ghost:'≋',mantle:'♨'};
+const GLYPH={ammo:'➶',cloak:'❖',scroll:'§',rope:'➰',gold:'$',chest:'◆',potion:'✚',medkit:'🩹',haste:'»',amulet:'☘',sword:'†',map:'◎',bomb:'✹',monster:'☠',trap:'⚠',key:'⚷',door:'⌂',rat:'⚄',kobold:'☠',cultist:'☠',whelp:'☠',shield:'⛨',pick:'⚒',silver:'†',demon:'ψ',stone:'◈',merchP:'⚖',merchW:'⚖',cache:'$',ghost:'≋',mantle:'♨'};
 const BAD={monster:1,trap:1,kobold:1,cultist:1,whelp:1};
 const MONSTERS=[
   {n:'Гигантская крыса',img:'img/mon-rat.jpg',dc:9,dmg:1,loot:[10,20],d:'Облезлая крыса размером с собаку.'},
@@ -258,7 +258,7 @@ const P=()=>S.players[S.cur];
 const alive=p=>p.mode==='out'||p.mode==='room'||p.mode==='back';
 
 function mkP(name,short,color,home){const p={name,short,color,home,r:home[0],c:home[1],gold:0,mode:'out',searches:0,calm:0,
-  hp:MAXHP,haste:0,luck:0,sword:false,shield:false,pick:false,silver:false,stun:0,potions:1,bombs:0,scrolls:[],jinx:0,trail:[],moves:1};newLeg(p);return p;}
+  hp:MAXHP,haste:0,luck:0,sword:false,shield:false,pick:false,silver:false,stun:0,potions:1,medkit:0,lockKey:0,lockpick:0,bleed:0,permaDead:false,bombs:0,scrolls:[],jinx:0,trail:[],moves:1};newLeg(p);return p;}
 const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c;};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // места по кругу (по часовой): Юг → Запад → Север → Восток

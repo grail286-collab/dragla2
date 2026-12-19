@@ -133,6 +133,7 @@ const SHOP={
 function shopItems(p,kind,scr){
   if(kind==='P')return[
     {k:'potion',n:'Зелье здоровья ✚',d:'+1 ♥ в любой ход',price:40,ok:()=>true,buy:()=>{p.potions++;}},
+    ...(coopOn()?[{k:'medkit',n:'Набор первой помощи 🩹',d:'поднимает упавшего союзника (0 ♥), наступив на его клетку',price:50,ok:()=>true,buy:()=>{p.medkit=(p.medkit||0)+1;}}]:[]),
     {k:'haste',n:'Зелье скорости »',d:'3 хода +1 шаг (пить из инвентаря)',price:35,ok:()=>true,buy:()=>{p.hasteP=(p.hasteP||0)+1;}},
     ...scr.map((id,i)=>({k:'s'+i,n:`${/^Свиток/.test(SCROLLS[id].n)?SCROLLS[id].n:'Свиток «'+SCROLLS[id].n+'»'} §`,d:SCROLLS[id].d.split(/\.\s/)[0].replace(/\.$/,''),price:45,ok:()=>!scr.bought||!scr.bought.includes(i),buy:()=>{p.scrolls=p.scrolls||[];p.scrolls.push(id);(scr.bought=scr.bought||[]).push(i);}}))];
   return[
@@ -160,6 +161,7 @@ async function merchant(p,kind){
       text:`${first?hi+'\n\n':''}${av.length?list:'Товар кончился!'}\n\nВ мешке ${p.gold} золотых.${first?'\n\n'+ad:''}`,
       buttons:[...can.map(it=>({label:`${it.n.replace(/ [^ ]+$/,'')} — ${it.price}`,value:it.k})),{label:spent?'Спасибо, хватит':'Уйти',cls:'primary',value:'leave'}],
       cpuPick:()=>{const has=k=>can.some(it=>it.k===k);
+        if(kind==='P'&&has('medkit')&&!(p.medkit>0)&&p.gold>=90)return'medkit';
         if(kind==='P'&&has('potion')&&p.potions<1&&p.gold>=90)return'potion';
         if(kind==='W'&&has('ammo_archer')&&p.gold>=30&&(ammoTarget(p,'archer').ammo||0)<=5)return'ammo_archer';   // t195
         if(kind==='W'&&has('ammo_ranger')&&p.gold>=30&&(ammoTarget(p,'ranger').ammo||0)<=4)return'ammo_ranger';
@@ -328,9 +330,11 @@ async function die(p,text,icon,title,img){
   buzz([200,80,300]);
   const sc=await adSecond(p,text,icon,title,img);   // t127: «Второй шанс» за ролик (только павший живой игрок)
   if(sc==='ok')return;
-  if(coopOn()&&(p.mode==='out'||p.mode==='back')){   // «Спуск»: 0 ♥ — герой без сил; союзник рядом может поднять его (действие)
-    p.hp=0;p.mode='dead';p.stun=0;addLog(`${p.name}: без сил (0 ♥).`);render();
-    if(sc!=='no')await modal({icon:'✚',tone:'fire',img,title:'Без сил',sub:p.name,text:`Сердца кончились — ${p.name} падает без сил. Золото и вещи остаются при нём.\n\nСоюзник на соседней клетке может поднять героя: на вопрос «Помочь соратнику?» — «Да» (1 действие), герой встанет с 1 ♥. Иначе он встанет в строй на следующем уровне.`});
+  if(coopOn()&&(p.mode==='out'||p.mode==='back')){   // t237: 0 ♥ — 4 хода до окончательной гибели; поднять можно только наступив на клетку с Набором первой помощи
+    p.hp=0;p.mode='dead';p.stun=0;p.iceFall=false;p.bleed=4;p.permaDead=false;
+    if(typeof interruptCursedRitual==='function')interruptCursedRitual(p);
+    addLog(`${p.name}: без сил (0 ♥) — осталось 4 хода до гибели! Поднять может союзник, наступив на клетку с Набором первой помощи.`);render();
+    if(sc!=='no')await modal({icon:'🩹',tone:'fire',img,title:'Без сил (4 хода)',sub:p.name,text:`Сердца кончились — ${p.name} падает без сил. У отряда есть 4 хода, чтобы спасти его, иначе он погибнет окончательно.\n\nПоднять героя может союзник, наступив на его клетку (расходуется 1 Набор первой помощи 🩹).`});
     return;}
   // погиб в подземелье — мешок остаётся на клетке (в логове золото забирает дракон, в бездне — бездна)
   if((p.mode==='out'||p.mode==='back')&&p.gold>0&&walkable(p.r,p.c)){
