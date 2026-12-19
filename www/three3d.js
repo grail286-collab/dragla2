@@ -951,6 +951,19 @@ const glowTopTex=(()=>{const k=128,c=document.createElement('canvas');c.width=c.
   g.fillStyle='rgba(90,255,140,.025)';g.fillRect(0,0,k,k);return new THREE.CanvasTexture(c);})();
 const glowTopMat=new THREE.MeshBasicMaterial({map:glowTopTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
 const glowSideMat=new THREE.MeshBasicMaterial({color:0x3dff7a,transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+const glowBossTopTex=(()=>{const k=128,c=document.createElement('canvas');c.width=c.height=k;const g=c.getContext('2d');
+  for(let i=0;i<12;i++){g.strokeStyle=`rgba(255,60,60,${(.52*(1-i/12)**2.2).toFixed(3)})`;g.lineWidth=2;g.strokeRect(1+i*2,1+i*2,k-2-i*4,k-2-i*4);}
+  g.fillStyle='rgba(255,50,50,.05)';g.fillRect(0,0,k,k);return new THREE.CanvasTexture(c);})();
+const glowBossTopMat=new THREE.MeshBasicMaterial({map:glowBossTopTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+const glowBossSideMat=new THREE.MeshBasicMaterial({color:0xff2a2a,transparent:true,opacity:.26,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+function isBossGateCell(r,c){
+  if(!S||S.rules!=='descent')return false;
+  const R=Math.floor(r/RS),Cc=Math.floor(c/RS);
+  if(typeof isLevF==='function'&&isLevF(R,Cc)&&!S.exitOpen)return true;
+  if(S.stairs&&!S.exitOpen&&Math.floor(S.stairs[0]/RS)===R&&Math.floor(S.stairs[1]/RS)===Cc)return true;
+  for(let i=0;i<RS;i++)for(let j=0;j<RS;j++){const rr=R*RS+i,cc=Cc*RS+j;if(inB(rr,cc)&&cell(rr,cc).ev==='boss')return true;}
+  return false;
+}
 const glowTopGeo=new THREE.PlaneGeometry(ROCK_W*1.02,ROCK_W*1.02);glowTopGeo.rotateX(-Math.PI/2);glowTopGeo._shared=true;
 const glowBoxGeo=new THREE.BoxGeometry(ROCK_W*1.06,1,ROCK_W*1.06);glowBoxGeo._shared=true;
 const blockTopY=(r,c)=>ROCK_H*(.7+hsh(r,c,21)*.75)-.04;
@@ -960,15 +973,16 @@ function syncArrows(now){
   const list=[];
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const k=cell(r,c);if(!k.rev||!walkable(r,c)||inRoom(r,c))continue;
     liveArrows(r,c,k).forEach(d=>{const [dr,dc]=ADIR[d]||[0,0],nr=r+dr,nc=c+dc;if(!walkable(nr,nc)||cell(nr,nc).rev||inRoom(nr,nc))return;list.push([r,c,dr,dc]);});}
-  const sig=list.join(';');if(sig===arrSig)return;arrSig=sig;
-  // клетки, куда можно шагнуть с открытых плиток, — светятся зелёным
+  const sig=list.join(';')+'|'+(S&&S.exitOpen?1:0)+'|'+(S&&S.bossUp?1:0);if(sig===arrSig)return;arrSig=sig;
+  // клетки, куда можно шагнуть с открытых плиток, — светятся зелёным (а переход в комнату с боссом — красным, t234)
   if(!B.glow){const n=N*N;B.glow=[new THREE.InstancedMesh(glowTopGeo,glowTopMat,n),new THREE.InstancedMesh(glowBoxGeo,glowSideMat,n)];B.glow.forEach(m=>{m.frustumCulled=false;m.renderOrder=3;B.g.add(m);});}
-  const seen=new Set(),tg=[];list.forEach(([r,c,dr,dc])=>{const k2=(r+dr)*N+(c+dc);if(!seen.has(k2)){seen.add(k2);tg.push([r+dr,c+dc]);}});
-  B.glow[0].count=B.glow[1].count=tg.length;
-  tg.forEach(([r,c],j)=>{const [x,z]=cellXZ(r,c),h=blockTopY(r,c);dm.rotation.set(0,0,0);
-    dm.position.set(x,h+.006,z);dm.scale.set(1,1,1);dm.updateMatrix();B.glow[0].setMatrixAt(j,dm.matrix);
-    dm.position.set(x,(h-.04)/2,z);dm.scale.set(1,h+.06,1);dm.updateMatrix();B.glow[1].setMatrixAt(j,dm.matrix);});
-  B.glow.forEach(m=>m.instanceMatrix.needsUpdate=true);
+  if(!B.glowBoss){const n=N*N;B.glowBoss=[new THREE.InstancedMesh(glowTopGeo,glowBossTopMat,n),new THREE.InstancedMesh(glowBoxGeo,glowBossSideMat,n)];B.glowBoss.forEach(m=>{m.frustumCulled=false;m.renderOrder=3;B.g.add(m);});}
+  const seen=new Set(),tg=[],tb=[];list.forEach(([r,c,dr,dc])=>{const nr=r+dr,nc=c+dc,k2=nr*N+nc;if(!seen.has(k2)){seen.add(k2);(isBossGateCell(nr,nc)?tb:tg).push([nr,nc]);}});
+  const putGlow=(pair,arr)=>{pair[0].count=pair[1].count=arr.length;arr.forEach(([r,c],j)=>{const [x,z]=cellXZ(r,c),h=blockTopY(r,c);dm.rotation.set(0,0,0);
+    dm.position.set(x,h+.006,z);dm.scale.set(1,1,1);dm.updateMatrix();pair[0].setMatrixAt(j,dm.matrix);
+    dm.position.set(x,(h-.04)/2,z);dm.scale.set(1,h+.06,1);dm.updateMatrix();pair[1].setMatrixAt(j,dm.matrix);});
+    pair.forEach(m=>m.instanceMatrix.needsUpdate=true);};
+  putGlow(B.glow,tg);putGlow(B.glowBoss,tb);
   const [sm,am]=B.arr;sm.count=am.count=list.length;
   list.forEach(([r,c,dr,dc],j)=>{const [x,z]=cellXZ(r,c),a=Math.atan2(-dr,dc);
     dm.rotation.set(0,a,0);dm.scale.set(1,1,1);
@@ -1293,6 +1307,13 @@ function hunterToken(h){
 // --- метки возможных ходов
 const markGeo=new THREE.RingGeometry(.22,.32,32);markGeo.rotateX(-Math.PI/2);
 const markMat=new THREE.MeshBasicMaterial({color:0xecc66a,transparent:true,opacity:.85,depthWrite:false,toneMapped:false});
+// t234: шаг в зал с живым боссом (герой ещё не в этом зале) — красная метка вместо обычной
+const markBossMat=new THREE.MeshBasicMaterial({color:0xff2a2a,transparent:true,opacity:.95,depthWrite:false,toneMapped:false});
+function bossStepCell(r,c){if(!S||S.rules!=='descent'||!S.rooms||typeof RS==='undefined')return false;const p=P();if(!p)return false;
+  const R=Math.floor(r/RS),Cc=Math.floor(c/RS);if(Math.floor(p.r/RS)===R&&Math.floor(p.c/RS)===Cc)return false;
+  for(let rr=R*RS;rr<R*RS+RS;rr++)for(let cc=Cc*RS;cc<Cc*RS+RS;cc++){if(!inB(rr,cc))continue;const x=cell(rr,cc);if(x.ev==='boss'&&(x.hp==null||x.hp>0))return true;}
+  return false;}
+window.bossStepCell=bossStepCell;window.__marks=()=>marks.filter(m=>m.visible).map(m=>({boss:!!m.userData.boss,color:'#'+m.material.color.getHexString()}));
 const marks=[];for(let i=0;i<16;i++){const m=new THREE.Mesh(markGeo,markMat);m.visible=false;m.renderOrder=4;SC.add(m);marks.push(m);}
 // урок обучения: клетки из подсказки — расходящееся жёлтое кольцо (как пульс кубика-напоминания)
 const lesGeo=new THREE.RingGeometry(.36,.47,40);lesGeo.rotateX(-Math.PI/2);
@@ -1481,6 +1502,8 @@ function place(){
   R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?55:45;cam.updateProjectionMatrix();
 }
 addEventListener('resize',()=>{rectKey='';});
+window.__replace3d=()=>{rectKey='';lastPlace=0;try{place();}catch(e){}};   // t234: после поворота телефона — пересчитать холст и камеру
+window.__heroStands=()=>[...tokens].map(([i,T])=>({i,v:T.stand.visible}));
 // t203: рамка поля поменяла размер (табличка героев, строка цели) — холст подстраивается в следующем же кадре, а не через 400 мс (иначе поле «прыгает»)
 try{const bx0=document.getElementById('box');if(bx0)new ResizeObserver(()=>{rectKey='';lastPlace=0;}).observe(bx0);}catch(e){}
 
@@ -1545,6 +1568,7 @@ function frame(){
     T.lt.castShadow=p===cur;
     T.halo.material.opacity=p===cur?.55+Math.sin(t*4)*.25:0;
     const face=Math.atan2(cam.position.x-T.g.position.x,cam.position.z-T.g.position.z);T.stand.quaternion.copy(cam.quaternion);   // портрет всегда лицом к игроку, как в 2D
+    T.stand.visible=S.rules!=='descent'||p===cur;   // t234: в «Спуске» портрет — только над тем, чей ход
     if(T.fig){T.fig.rotation.y=T.hd??face;T.fig.rotation.x=down?-1.35:0;}
     if(down){T.lt.intensity*=.25;T.halo.material.opacity=0;}
   });
@@ -1575,8 +1599,8 @@ function frame(){
       if(!u.slide.p0)u.slide.p0=o.position.clone();o.position.copy(u.slide.p0).multiplyScalar(1-e);o.position.y=Math.sin(k*Math.PI)*(u.slide.hop||.12);if(k>=1){o.position.set(0,0,0);u.slide=null;}shadowDirty=true;}
     if(u.spin){if(curLt&&d.g.position.distanceToSquared(curLt)<25)rareShadow=true;u.spin.rotation.y+=dt*.9;u.spin.position.y=.08+Math.sin(t*2+d.g.position.x)*.03;}});
   // метки ходов
-  const tg=targets();marks.forEach((m,i)=>{const q=tg[i];m.visible=!!q;if(q){const [x,z]=cellXZ(q[0],q[1]);m.position.set(x,inRoom(q[0],q[1])?.24:cell(q[0],q[1]).rev?(S.rules==='descent'?.07:.03):blockTopY(q[0],q[1])+.025,z);m.scale.setScalar(1+Math.sin(t*5)*.08);}});
-  markMat.opacity=.6+Math.sin(t*5)*.25;
+  const tg=targets();marks.forEach((m,i)=>{const q=tg[i];m.visible=!!q;if(q){const bz=S.phase==='move'&&bossStepCell(q[0],q[1]);m.material=bz?markBossMat:markMat;m.userData.boss=bz;const [x,z]=cellXZ(q[0],q[1]);m.position.set(x,inRoom(q[0],q[1])?.24:cell(q[0],q[1]).rev?(S.rules==='descent'?.07:.03):blockTopY(q[0],q[1])+.025,z);m.scale.setScalar(1+Math.sin(t*5)*.08);}});
+  markMat.opacity=.6+Math.sin(t*5)*.25;markBossMat.opacity=.75+Math.sin(t*5)*.2;
   {const lc=window.lessonCells?window.lessonCells():[],k=(t/1.25)%1;
     lesMarks.forEach((m,i)=>{const q=lc[i];m.visible=!!q;if(q){const [x,z]=cellXZ(q[0],q[1]);m.position.set(x,(inRoom(q[0],q[1])?.24:cell(q[0],q[1]).rev?(S.rules==='descent'?.07:.03):blockTopY(q[0],q[1])+.025)+.012,z);m.scale.setScalar(1+k*.45);}});
     lesMat.opacity=.95*(1-k);}
