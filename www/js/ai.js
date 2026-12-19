@@ -9,7 +9,7 @@ function heroThreat(q){if(!alive(q)||q.r==null)return 0;let t=0;
     else{const m=x.ev==='monster'&&MONSTERS[x.mon];if(m&&m.ranged&&d>=m.ranged.min&&d<=m.ranged.range&&shotLine(null,r,c,q.r,q.c))t+=1;}}
   return t;}
 function cpuSpell(p){const R=spellOf(p);if(!R||!canSpell(p))return null;const ts=spellTargets(p);if(!ts.length)return null;
-  if(R.k==='morale'){const foes=S.players.some(q=>alive(q)&&heroThreat(q)>0),done=S.players.some(q=>alive(q)&&(q.mor>0||q.morTurn));return foes&&!done?{r:p.r,c:p.c,k:'morale'}:null;}
+  if(R.k==='morale'){const zq=S.players.filter(q=>alive(q)&&(typeof moraleZone!=='function'||moraleZone(p,q))),foes=zq.some(q=>heroThreat(q)>0),done=zq.some(q=>q.mor>0||q.morTurn);   /* t234: только зал воина */return foes&&!done?{r:p.r,c:p.c,k:'morale'}:null;}
   if(R.k==='shield'){const c=ts.filter(t=>!shielded(S.players[t.hi])).map(t=>({t,q:S.players[t.hi],th:heroThreat(S.players[t.hi])})).filter(o=>o.th>0);
     if(!c.length)return null;c.sort((a,b)=>(a.q.hp-b.q.hp)||(b.th-a.th));return {r:c[0].t.r,c:c[0].t.c,k:'shield'};}
   // t180: ИИ — прицельный по самому раненому; чутьё — если рядом есть скрытые ловушки; склянка — раненому/отравленному/горящему; натиск — по самому слабому

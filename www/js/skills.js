@@ -70,11 +70,15 @@ async function shieldCast(p,t,R){const q=S.players[t.hi];if(!q)return;if(q!==p)f
   addLog(`${p.name}: «${R.n}» — ${q===p?'на себя':q.name} до следующего хода Стража.`);
   await modal({icon:'⛨',tone:'good',iconImg:q.portrait!=null?PORTRAITS[q.portrait]:null,title:`${R.n}: ${q.name}`,sub:`Страж · ${p.name}`,
     text:`${p.name} ${q===p?'поднимает щит':'прикрывает соратника щитом'}. До начала следующего хода Стража ${q===p?'он':q.name} не теряет сердец: ни от ударов, ни от ловушек, ни от огня и стрел.\n\nПерезарядка: ${R.cd} хода.`});}
-// t174: «Боевой дух» — весь отряд +2 ко всем проверкам на 2 хода
-async function moraleCast(p,R){const who=S.players.filter(alive);who.forEach(q=>{q.mor=Math.max(q.mor||0,R.turns);});sfx('success');boardDirty=true;render();
-  addLog(`${p.name}: «${R.n}» — отряд +${MORALE_B} ко всем проверкам на ${R.turns} хода.`);
+// t174: «Боевой дух» — +2 ко всем проверкам на 2 хода. t234: только гном и союзники в том же зале (Спуск: зал RS×RS);
+//   вне Спуска (нет S.rooms) — союзники не дальше 4 клеток (манхэттен).
+function moraleZone(p,q){if(q===p)return true;if(S.rooms&&typeof RS!=='undefined'){return Math.floor(q.r/RS)===Math.floor(p.r/RS)&&Math.floor(q.c/RS)===Math.floor(p.c/RS);}
+  return Math.abs(q.r-p.r)+Math.abs(q.c-p.c)<=4;}
+async function moraleCast(p,R){const who=S.players.filter(q=>alive(q)&&moraleZone(p,q));who.forEach(q=>{q.mor=Math.max(q.mor||0,R.turns);});sfx('success');boardDirty=true;render();
+  const oth=who.filter(q=>q!==p),names=oth.map(q=>q.name).join(', ');
+  addLog(oth.length?`${p.name}: «${R.n}» — в зале вдохновлены ${p.name}, ${names}: +${MORALE_B} ко всем проверкам на ${R.turns} хода.`:`${p.name}: «${R.n}» — в зале никого из отряда, вдохновлён только он сам: +${MORALE_B} ко всем проверкам на ${R.turns} хода.`);
   await modal({icon:'⚑',tone:'gold',title:R.n,sub:`Воин · ${p.name}`,
-    text:`${p.name} бьёт топором о щит и ревёт боевой клич. Весь отряд (${who.map(q=>q.name).join(', ')}): +${MORALE_B} ко всем проверкам d20 на ${R.turns} хода.\n\nПерезарядка: ${R.cd} хода.`});}
+    text:`${p.name} бьёт топором о щит и ревёт боевой клич. ${oth.length?`Клич слышат все в этом зале: ${p.name}, ${names}`:`В зале больше никого из отряда — вдохновлён только ${p.name}`}: +${MORALE_B} ко всем проверкам d20 на ${R.turns} хода.\n\nДействует только в пределах одного зала.\nПерезарядка: ${R.cd} хода.`});}
 // t180: «Чутьё следопыта» — скрытые ловушки на клетках в радиусе 4 становятся видны
 async function senseCast(p,R){let n=0;
   for(let r=p.r-R.rad;r<=p.r+R.rad;r++)for(let c=p.c-R.rad;c<=p.c+R.rad;c++){if(!inB(r,c))continue;const x=cell(r,c);

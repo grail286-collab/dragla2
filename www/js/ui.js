@@ -38,6 +38,20 @@ let MENU_HOLD=false,TASK_HOLD=false;   // t177: TASK_HOLD — открыто о�
   window.addEventListener('scroll',pin,{passive:true});
   if(window.visualViewport)visualViewport.addEventListener('scroll',pin,{passive:true});
 })();
+// t234: поворот телефона и возврат — сбрасываем прокрутку документа и пересчитываем раскладку (0/100/300/600 мс:
+// iOS Safari меняет размеры окна в несколько шагов). Иначе окно «уезжало вверх», а кнопки и 3D-холст съезжали.
+(function(){
+  let tm=[];
+  const fix=()=>{try{if(window.scrollX||window.scrollY)window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;document.documentElement.scrollLeft=0;document.body.scrollLeft=0;}catch(e){}
+    try{const vh=(window.visualViewport?visualViewport.height:innerHeight)*.01;document.documentElement.style.setProperty('--vh',vh+'px');}catch(e){}
+    try{if(typeof csTop==='function')csTop();}catch(e){}
+    try{if(typeof hedgeSoon==='function')hedgeSoon();}catch(e){}
+    try{if(window.__replace3d)window.__replace3d();}catch(e){}};
+  const kick=()=>{tm.forEach(clearTimeout);tm=[0,100,300,600].map(ms=>setTimeout(fix,ms));};
+  window.addEventListener('orientationchange',kick);window.addEventListener('resize',kick);
+  if(window.visualViewport)visualViewport.addEventListener('resize',kick);
+  window.__orientFix=fix;
+})();
 function modal(o){
   if((MENU_HOLD||TASK_HOLD)&&!o.local&&S&&!S.online)return new Promise(res=>{const t=setInterval(()=>{if(!MENU_HOLD&&!TASK_HOLD){clearInterval(t);modal(o).then(res);}},150);});
   return new Promise(res=>{
