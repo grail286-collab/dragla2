@@ -4,7 +4,7 @@
 <title>Логово дракона 3D</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="css/game.css?v=t251">   <!-- t184: стили игры (были здесь inline) -->
+<link rel="stylesheet" href="css/game.css?v=t249">   <!-- t184: стили игры (были здесь inline) -->
 <!-- Заставка студии при каждом запуске: белый экран, логотип 514+lab плавно появляется и исчезает, затем белый фон тает и открывается игра.
      Игра, 3D и загрузка ресурсов идут под заставкой параллельно; если загрузка дольше — после заставки виден обычный загрузчик игры.
      Тап по заставке — пропустить. При prefers-reduced-motion — короче и без плавности. -->
@@ -131,7 +131,7 @@
 <div class="modal" id="modal" hidden>
   <div class="sheet frame" id="sheet"><div class="sbody">
     <img class="mimg" id="mimg" alt="" hidden>
-    <div class="mhead"><div class="micon" id="micon"></div><div class="mhtx"><div class="mtitle" id="mtitle"></div><div class="msub" id="msub"></div></div><div class="micon pic micon2" id="micon2" hidden></div></div>
+    <div class="mhead"><div class="micon" id="micon"></div><div><div class="mtitle" id="mtitle"></div><div class="msub" id="msub"></div></div></div>
     <div class="mtext" id="mtext"></div>
     <div class="mtip" id="mtip" hidden></div>
     <div class="mroll" id="mroll" hidden><div class="die" id="die">d20</div><div class="dc" id="dc"></div></div>
@@ -161,13 +161,13 @@
 <!-- t184: основной код игры разнесён по js/*.js (порядок важен: как в прежнем inline-скрипте) -->
 <script src="js/core.js?v=t247"></script>
 <script src="js/modes.js?v=t203"></script>
-<script src="js/ui.js?v=t251"></script>
+<script src="js/ui.js?v=t249"></script>
 <script src="js/net.js?v=t244"></script>
-<script src="js/turn.js?v=t251"></script>
+<script src="js/turn.js?v=t249"></script>
 <script src="js/descent.js?v=t247"></script>
 <script src="js/monsters.js?v=t247"></script>
 <script src="js/scenario.js?v=t249"></script>
-<script src="js/combat.js?v=t252"></script>
+<script src="js/combat.js?v=t247"></script>
 <script src="js/skills.js?v=t247"></script>
 <script src="js/events.js?v=t247"></script>
 <script src="js/hunters.js?v=t184"></script>
