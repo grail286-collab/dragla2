@@ -1,0 +1,237 @@
+--- backup/index.html.before_t257	2026-12-20 15:16:39.230808910 +0000
++++ dragon_lair/index.html	2026-12-20 15:16:57.882660902 +0000
+@@ -1,12 +1,12 @@
+ <!doctype html>
+ <html lang="ru"><head><meta charset="utf-8">
+ <meta http-equiv="Cache-Control" content="no-cache">
+-<script>window.BUILD="t254";</script>
++<script>window.BUILD="t257";</script>
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,interactive-widget=resizes-visual">
+ <title>Логово дракона 3D</title>
+ <meta name="claude:viewport-fit-sides" content="cover">
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+-<link rel="stylesheet" href="css/game.css?v=t254">   <!-- t184: стили игры (были здесь inline) -->
++<link rel="stylesheet" href="css/game.css?v=t257">   <!-- t184: стили игры (были здесь inline) -->
+ <!-- Заставка студии при каждом запуске: белый экран, логотип 514+lab плавно появляется и исчезает, затем белый фон тает и открывается игра.
+      Игра, 3D и загрузка ресурсов идут под заставкой параллельно; если загрузка дольше — после заставки виден обычный загрузчик игры.
+      Тап по заставке — пропустить. При prefers-reduced-motion — короче и без плавности. -->
+@@ -158,35 +158,35 @@
+   </div>
+ </div>
+ 
+-<script src="js/vkads.js?v=t254"></script>   <!-- t184: реклама ВКонтакте (VK Bridge) -->
++<script src="js/vkads.js?v=t257"></script>   <!-- t184: реклама ВКонтакте (VK Bridge) -->
+ 
+ <!-- t184: основной код игры разнесён по js/*.js (порядок важен: как в прежнем inline-скрипте) -->
+-<script src="js/core.js?v=t254"></script>
+-<script src="js/modes.js?v=t254"></script>
+-<script src="js/ui.js?v=t254"></script>
+-<script src="js/net.js?v=t254"></script>
+-<script src="js/turn.js?v=t254"></script>
+-<script src="js/descent.js?v=t254"></script>
+-<script src="js/monsters.js?v=t254"></script>
+-<script src="js/scenario.js?v=t254"></script>
+-<script src="js/combat.js?v=t254"></script>
+-<script src="js/skills.js?v=t254"></script>
+-<script src="js/events.js?v=t254"></script>
+-<script src="js/hunters.js?v=t254"></script>
+-<script src="js/ai.js?v=t254"></script>
+-<script src="js/sound.js?v=t254"></script>
+-<script src="js/items.js?v=t254"></script>
+-<script src="js/board.js?v=t254"></script>
+-<script src="js/hud.js?v=t254"></script>
+-<script src="js/main.js?v=t254"></script>
++<script src="js/core.js?v=t257"></script>
++<script src="js/modes.js?v=t257"></script>
++<script src="js/ui.js?v=t257"></script>
++<script src="js/net.js?v=t257"></script>
++<script src="js/turn.js?v=t257"></script>
++<script src="js/descent.js?v=t257"></script>
++<script src="js/monsters.js?v=t257"></script>
++<script src="js/scenario.js?v=t257"></script>
++<script src="js/combat.js?v=t257"></script>
++<script src="js/skills.js?v=t257"></script>
++<script src="js/events.js?v=t257"></script>
++<script src="js/hunters.js?v=t257"></script>
++<script src="js/ai.js?v=t257"></script>
++<script src="js/sound.js?v=t257"></script>
++<script src="js/items.js?v=t257"></script>
++<script src="js/board.js?v=t257"></script>
++<script src="js/hud.js?v=t257"></script>
++<script src="js/main.js?v=t257"></script>
+ <script>
+ /* t123: проверка, что рамка поля (img/frame3.webp) доступна; иначе — запасная CSS-рамка (html.nof3) */
+ (function(){var i=new Image();i.onerror=function(){document.documentElement.classList.add('nof3');try{console.warn('frame3.webp не загрузился — запасная рамка');}catch(e){}};i.src='img/frame3.webp?v=t123';})();
+ </script>
+-<script src="lib/three.min.js?v=t254"></script>
+-<script src="assets.js?v=t254"></script>
+-<script src="three3d.js?v=t254"></script>
+-<script src="die3d.js?v=t254"></script>
++<script src="lib/three.min.js?v=t257"></script>
++<script src="assets.js?v=t257"></script>
++<script src="three3d.js?v=t257"></script>
++<script src="die3d.js?v=t257"></script>
+ <!-- PORTRAIT (t158): игра — только в портрете. На сенсорных устройствах в альбомной ориентации — заглушка «Поверните телефон»; игра под ней не сбрасывается. ПК с мышью не блокируется. -->
+ <style>
+ #rotate{display:none}
+@@ -210,8 +210,8 @@
+ </script>
+ <!-- DARKNESS:BEGIN режим «Время тьмы» (t154): выключатель и файлы режима; удалить блок целиком — см. DARKNESS_README.txt -->
+ <script>const DARKNESS_ENABLED=true;   // true — режим «Время тьмы» в меню; false — кнопка скрыта, модуль ничего не делает</script>
+-<script src="darkness_data.js?v=t254"></script>
+-<script src="darkness.js?v=t254"></script>
++<script src="darkness_data.js?v=t257"></script>
++<script src="darkness.js?v=t257"></script>
+ <!-- DARKNESS:END -->
+-<script src="js/heroselect.js?v=t254"></script>   <!-- t184: экран выбора героя (fx3) -->
+-<script src="js/menufire.js?v=t254"></script>   <!-- t184: пламя главного меню -->
++<script src="js/heroselect.js?v=t257"></script>   <!-- t184: экран выбора героя (fx3) -->
++<script src="js/menufire.js?v=t257"></script>   <!-- t184: пламя главного меню -->
+--- backup/js_scenario.js.before_t257	2026-12-20 15:16:39.234809240 +0000
++++ dragon_lair/js/scenario.js	2026-12-20 15:19:03.483801421 +0000
+@@ -387,8 +387,8 @@
+     feat:'Снимите кандалы (Ловкость 11) и ведите пленника (2 ♥) ко входу; бывает переодетым монстром.'},
+   defend:{n:'Защита алтаря',ic:'✠',goal:'Продержаться 10 раундов, сохранив алтарь',lose:'алтарь разрушен',
+     feat:'Защищайте алтарь у входа 10 раундов; он лечит героев рядом +1 ♥.'},
+-  destroy:{n:'Уничтожение алтаря',ic:'⛧',lim:8,goal:'Разбить тёмный алтарь или провести ритуал',lose:'не успели за отведённые раунды',
+-    feat:'Бейте алтарь (Сила 10, −2 ♥) или проведите ритуал (Разум 12, 3 успеха).'},
++  destroy:{n:'Уничтожение алтаря',ic:'⛧',lim:8,goal:'Разрушить тёмный алтарь (удар или ритуал)',lose:'не успели за отведённые раунды',
++    feat:'Любой удачный бросок по алтарю (удар Силой 10 или ритуал Разума 12) — −1 ♥. Шаманы и ведьмы лечат алтарь +1 ♥ за раунд — уберите их.'},
+   hold:{n:'Удержание зала',ic:'◎',goal:'Простоять на круге ритуала 5 раундов',lose:'ритуал прерван 3 раза',
+     feat:'Держите круг 5 раундов; пустой круг — ритуал заново.'},
+   artifact:{n:'Артефакт',ic:'✦',lim:10,goal:'Найти артефакт в одном из 4 тайников и вынести ко входу',lose:'время вышло',
+@@ -498,7 +498,7 @@
+   else if(id==='prisoner')sc.put=[{k:'prisoner',n:3,hp:2,fake:RNG()<1/6}];
+   else if(id==='defend'){hallPlan(id);hallForm();sc.need=DEF_ROUNDS;sc.wacc=0;const h=S.hall;   // t191: большой зал вокруг стартового, алтарь 2×2 в центре; угол стартового зала у центра — под алтарь
+     const j=corner.findIndex(([r,c])=>r>=h.main[0]&&r<=h.main[0]+1&&c>=h.main[1]&&c<=h.main[1]+1);if(j>=0)corner.splice(j,1);}
+-  else if(id==='destroy'){sc.put=[{k:'altar',n:2,hp:10+2*k}];sc.need=3;const h=hallPlan(id),rmS=S.rooms[rkey(m,m)];   // t191: зал рядом со стартовым, выход к нему из стартового зала — обязательно
++  else if(id==='destroy'){sc.put=[{k:'altar',n:2,hp:6+k}];sc.need=1;const h=hallPlan(id),rmS=S.rooms[rkey(m,m)];   // t191: зал рядом со стартовым, выход к нему из стартового зала — обязательно
+     if(!rmS.exits.has(h.dir)){rmS.exits.add(h.dir);const [gr,gc]=roomGate(m,m,h.dir);cell(gr,gc).arrows.push(h.dir);}}
+   else if(id==='hold'){sc.put=[{k:'circle',n:3}];sc.need=5;}
+   else if(id==='artifact'){sc.put=[0,1,2,3].map(i=>({k:'cache',n:2+i}));sc.art=rnd(4);}
+@@ -565,8 +565,7 @@
+ async function scnBaitHit(t,m,r,c){const so=t.x.so;if(!so||S.scnFail)return;faceMon(r,c,t.r,t.c);
+   lookCell(r,c,1800);
+   const ch=so.k==='altar'&&S.players.some(q=>alive(q)&&roleB(q,'warrior')&&cheb(q.r,q.c,t.r,t.c)<=1)?.3:.6;
+-  const hit=RNG()<ch,dmg=hit?(so.k==='altar'?1:Math.max(1,m.dmg||1)):0;   // t254: алтарь — за одно попадание ровно −1 ♥, сколько бы ни била тварь
+-  so.hp=Math.max(0,so.hp-dmg);
++  const hit=RNG()<ch,dmg=hit?Math.max(1,m.dmg||1):0;so.hp=Math.max(0,so.hp-dmg);   // t257: «Защита алтаря» — как до t254 (урон по алтарю = урон монстра)
+   const nm=scnName(so),N0=nm[0].toUpperCase()+nm.slice(1);
+   if(hit){sfx('monster');try{buzz(80);}catch(e){}}
+   addLog(hit?`${m.n} бьёт: ${nm} −${dmg} ♥ (${so.hp} из ${so.hpMax}).`:`${m.n} бросается на цель (${nm}), но промахивается.`);
+@@ -737,12 +736,13 @@
+     S.monFix=x.mon;S.monCell=[r,c];S.modalOwner=p;try{await resolve('monster',p);}finally{S.monFix=null;S.monCell=null;S.modalOwner=null;}}}
+ // t203: «Защита алтаря» — прочность алтаря вдвое меньше (было 8+k → ceil((8+k)/2)), 10 раундов (было 6), монстров на 30% больше,
+ // число волн — по размеру отряда (ПРЕДЛОЖЕНИЕ по прогонам ИИ: 1/2/3/4 героя — ×0.3/×0.45/×0.6/×1; при 4 героях ровно +30%). Волна = накопитель: база 1.5 монстра за раунд (прежнее «1 и 2 по очереди») × 1.3 × множитель.
+-const DEF_ROUNDS=10,DEF_MUL=1.7,DEF_BASE=1.5,DEF_SCALE=[0,.15,.45,.7,1];   // t207 (t210u): подобрано под ~40% побед ИИ на 1–4 героях
++const DEF_ROUNDS=10,DEF_MUL=1.3,DEF_BASE=1.5,DEF_SCALE=[0,.15,.45,.7,1];   // t207 (t210u): подобрано под ~40% побед ИИ на 1–4 героях
+ const DEF_HP=k=>Math.ceil((8+k)/2);
+ const defParty=()=>Math.max(1,Math.min(4,S.players.length));
+ const defPerRound=()=>DEF_BASE*DEF_MUL*DEF_SCALE[defParty()];
+ const defCap=()=>Math.max(3,Math.round((5+S.depth)*DEF_MUL*DEF_SCALE[defParty()]));   // ПРЕДЛОЖЕНИЕ: и одновременный предел монстров ×1.3 × множитель
+-// t254: целители алтаря — Кобольд-шаман и Болотная ведьма: каждый, пока жив и действует, лечит алтарь на +1 ♥ за раунд (не выше максимума); каждая 4-я особь волны — один из них
++// t257: целители ТЁМНОГО алтаря («Уничтожение алтаря») — Кобольд-шаман и Болотная ведьма: каждый, пока жив и действует, лечит алтарь +1 ♥ за раунд (не выше максимума); каждый 3-й призванный — один из них
++const DST_MUL=1.15,DST_CAP=()=>Math.ceil((5+S.depth)*DST_MUL);   // t257: +15% монстров у тёмного алтаря (округление вверх)
+ const ALT_HEALERS=()=>MONSTERS.map((m,i)=>/Кобольд-шаман|Болотная ведьма/.test(m.n)?i:-1).filter(i=>i>=0);
+ function scnSpawn(spots,tag,awake,cap,forceMon){const sc=S.scn;
+   let n=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.rev&&(x.ev==='monster'||x.ev==='boss'))n++;}
+@@ -766,7 +766,8 @@
+   let win=false;
+   if(sc.id==='levers'){const lv=scnCells('lever');win=lv.length>=2&&lv.every(([r,c])=>cell(r,c).so.on);}
+   else if(sc.id==='prisoner'){if(sc.fakeOn)win=!scnCells('fake').length;else win=!!sc.rescued;}   // t191: только когда пленник дошёл до точки и исчез
+-  else if(sc.id==='destroy'){const a=sc.at&&cell(sc.at[0],sc.at[1]).so;win=sc.prog>=3||!!(sc.at&&(!a||a.hp<=0));}
++  else if(sc.id==='destroy'){const a=sc.at&&cell(sc.at[0],sc.at[1]).so;win=!!(sc.at&&(!a||a.hp<=0));   // t257: только разрушением алтаря
++}
+   else if(sc.id==='artifact'||sc.id==='escape')win=S.players.some(q=>q.art&&alive(q)&&inStart(q.r,q.c));
+   else if(sc.id==='escort'){win=!!(S.stairs&&sc.at&&roomAt(sc.at[0],sc.at[1])===roomAt(S.stairs[0],S.stairs[1]));}
+   else if(sc.id==='nests')win=sc.got>=3;
+@@ -852,11 +853,6 @@
+     }
+     if(sc.id==='defend'&&sc.at){const so=cell(sc.at[0],sc.at[1]).so;
+       S.players.forEach(q=>{if(alive(q)&&q.hp<maxHP(q)&&q.r>=sc.at[0]-1&&q.r<=sc.at[0]+(so&&so.big?2:1)&&q.c>=sc.at[1]-1&&q.c<=sc.at[1]+(so&&so.big?2:1)){q.hp++;addLog(`Алтарь лечит ${q.name}: +1 ♥.`);}});
+-      if(so&&so.hp>0&&sc.t<sc.need){   // t254: шаманы и ведьмы лечат алтарь
+-        const hl=ALT_HEALERS();let healed=0,who=[];
+-        for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.rev&&x.ev==='monster'&&hl.includes(x.mon)&&x.awake&&!(x.frz>0)&&!x.iceFall&&!(x.stunT>0)&&so.hp<so.hpMax&&cheb(r,c,sc.at[0],sc.at[1])<=8){so.hp++;healed++;who.push(MONSTERS[x.mon].n);}}
+-        if(healed){addLog(`💚 ${[...new Set(who)].join(', ')} лечит${healed>1?'т':''} алтарь: +${healed} ♥ (${so.hp} из ${so.hpMax}).`);toast(`💚 Алтарь исцелён: +${healed} ♥ (${so.hp}/${so.hpMax})`,2200);boardDirty=true;boardFull=true;render();}
+-      }
+       if(so&&so.hp>0&&sc.t<sc.need){const m=startRoomI(),rm=S.rooms[rkey(m,m)],gates=[];
+         if(S.hall&&S.hall.done){for(const R of [S.hall.R0,S.hall.R0+1])for(const C2 of [S.hall.C0,S.hall.C0+1]){const q=S.rooms[rkey(R,C2)];if(q)for(const d of q.exits){if(inHall(R+RDIR[d][0],C2+RDIR[d][1]))continue;
+           const R2=R+RDIR[d][0],Cn=C2+RDIR[d][1],nb=S.rooms[rkey(R2,Cn)],g=nb?roomGate(R2,Cn,OPP[d]):roomGate(R,C2,d);   // t247: волна появляется в прилегающей комнате у прохода и входит в зал оттуда
+@@ -864,13 +860,17 @@
+         else for(const d of rm.exits){const g=roomGate(m,m,d);if(scnFreeCell(g[0],g[1]))gates.push(g);}
+         sc.wacc=(sc.wacc||0)+defPerRound();const w=Math.floor(sc.wacc+1e-9);sc.wacc-=w;let k=0;   // t203
+         for(let i=0;i<w;i++){const sp=gates.length?gates:roomFree(sc.at[0],sc.at[1],true).filter(([a,b])=>cheb(a,b,sc.at[0],sc.at[1])>=2);
+-          const hl=ALT_HEALERS();sc.wn=(sc.wn||0)+1;const s=scnSpawn(sp,'wave',true,defCap(),sc.wn%4===0&&hl.length?hl[Math.floor(RNG()*hl.length)]:null);if(!s)break;k++;const gi=gates.findIndex(g=>g[0]===s[0]&&g[1]===s[1]);if(gi>=0)gates.splice(gi,1);}
++          const s=scnSpawn(sp,'wave',true,defCap());if(!s)break;k++;const gi=gates.findIndex(g=>g[0]===s[0]&&g[1]===s[1]);if(gi>=0)gates.splice(gi,1);}
+         if(k){addLog(`Волна: к алтарю идут монстры (${k}).`);toast(`Волна! К алтарю идут монстры: ${k}`,2000);render();await wait(500);}}
+       if(so&&so.hp>0&&sc.t>=sc.need)scnDone();}
+     if(sc.id==='destroy'&&sc.at){const so=cell(sc.at[0],sc.at[1]).so;if(so&&so.hp>0){const [R,Cc]=[Math.floor(sc.at[0]/RS),Math.floor(sc.at[1]/RS)];
+       for(const [a,b] of roomCells(R,Cc)){const x=cell(a,b);if(x.ev==='monster'&&x.hp!=null&&x.hp<x.hpMax){x.hp++;boardDirty=true;}}
+-      const s=scnSpawn(roomFree(sc.at[0],sc.at[1],false),null,true);
+-      if(s){addLog(`Злодей призывает к тёмному алтарю: ${MONSTERS[s[2]].n}.`);lookCell(s[0],s[1],1800);render();await wait(500);}}}
++      {const hl=ALT_HEALERS();let healed=0,who=[];   // t257: шаманы и ведьмы лечат тёмный алтарь
++        for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.rev&&x.ev==='monster'&&hl.includes(x.mon)&&x.awake&&!(x.frz>0)&&!x.iceFall&&!(x.stunT>0)&&so.hp<so.hpMax&&cheb(r,c,sc.at[0],sc.at[1])<=8){so.hp++;healed++;who.push(MONSTERS[x.mon].n);}}
++        if(healed){addLog(`💚 ${[...new Set(who)].join(', ')} лечит${healed>1?'т':''} тёмный алтарь: +${healed} ♥ (${so.hp} из ${so.hpMax}).`);toast(`💚 Алтарь исцелён: +${healed} ♥ (${so.hp}/${so.hpMax})`,2200);boardDirty=true;boardFull=true;render();}}
++      sc.wacc=(sc.wacc||0)+DST_MUL;const w=Math.floor(sc.wacc+1e-9);sc.wacc-=w;   // t257: 1 → 1,15 призыва за раунд (+15%)
++      for(let i=0;i<w;i++){const hl=ALT_HEALERS();sc.wn=(sc.wn||0)+1;const s=scnSpawn(roomFree(sc.at[0],sc.at[1],false),null,true,DST_CAP(),sc.wn%3===0&&hl.length?hl[Math.floor(RNG()*hl.length)]:null);
++        if(s){addLog(`Злодей призывает к тёмному алтарю: ${MONSTERS[s[2]].n}.`);lookCell(s[0],s[1],1800);render();await wait(500);}else break;}}}
+     if(sc.id==='hold'&&sc.at){const [cr,cc]=sc.at,h=S.players.find(q=>alive(q)&&q.r===cr&&q.c===cc);
+       if(h){const i=S.players.indexOf(h),hurt=h.hp<(sc.hp[i]??h.hp);
+         if(!hurt||roleB(h,'warrior')){sc.prog++;addLog(`${h.name} держит круг ритуала: ${sc.prog} из ${sc.need}.`);}
+@@ -912,8 +912,8 @@
+     if(sc.done)continue;
+     if(so.k==='lever'&&!so.on)A('lever','act','Опустить рычаг?',`Сила, сложность 9${roleB(p,'warrior')?' · воин +1':''} · действие`);
+     if(so.k==='prisoner'&&!so.free)A('free','act','Снять кандалы с пленника?',`Ловкость, сложность 11${roleB(p,'priest')?' · жрец +1':''} · действие`);
+-    if(so.k==='altar'&&!so.good){A('ritual','act','Провести ритуал у алтаря?',`Разум, сложность 12${roleB(p,'mage')?' · маг +1':''} · ${sc.prog}/3 · действие`);
+-      A('strike','atk','Ударить тёмный алтарь?',`Сила, сложность 10 · ${so.hp}/${so.hpMax} ♥${roleB(p,'mage')?' · маг +1':''} · атака`);}
++    if(so.k==='altar'&&!so.good){A('ritual','act','Провести ритуал у алтаря?',`Разум, сложность 12${roleB(p,'mage')?' · маг +1':''} · успех −1 ♥ алтарю · ${so.hp}/${so.hpMax} · действие`);
++      A('strike','atk','Ударить тёмный алтарь?',`Сила, сложность 10 · успех −1 ♥ · ${so.hp}/${so.hpMax} ♥${roleB(p,'mage')?' · маг +1':''} · атака`);}
+     if(so.k==='nest')A('strike','atk','Разорить гнездо?',`Сила, сложность 10 · ${so.hp}/${so.hpMax} ♥ · атака`);
+     if(so.k==='cache'&&!so.open)A('cache','act','Открыть тайник?','Может быть, артефакт здесь · действие');
+     if(so.k==='pedestal'&&so.art){const lv=scnCells('lever').some(([a,b])=>cell(a,b).so.on);if(lv)A('take','act','Взять артефакт?','За ним бросится страж · действие');}}
+@@ -934,13 +934,16 @@
+       addLog('Пленник оказался вампиром в чужом обличье!');return 'Кандалы падают — и «пленник» скалит клыки! Это вампир. Убейте самозванца, чтобы открыть лестницу.';}
+     so.free=1;{const pp=prisPath(a.r,a.c);sc.pd0=pp?pp.dist:null;}sfx('success');boardDirty=true;boardFull=true;addLog(`${p.name} освобождает пленника. Ведите его ко входу!`);return 'Пленник свободен и пойдёт за ближайшим героем. Доведите его до входного зала.';});
+   else if(a.a==='strike'){faceHero(p,a.r,a.c);const isA=so.k==='altar',role=isA?'mage':null;
+-    await roll('str',10+scnK(),role,isA?'Тёмный алтарь':'Гнездо',isA?'Бей в трещины камня. Успех: −2 ♥ алтарю (маг +1), 20 — −4 ♥.':'Разорить кладку яиц. Успех: −2 ♥ гнезду, 20 — сразу.',(r,win)=>{
+-      if(!win)return 'Удар соскользнул.';const dmg=r===20?(isA?4:so.hp):2+(isA&&roleB(p,'mage')?1:0);so.hp=Math.max(0,so.hp-dmg);sfx('sword');boardDirty=true;boardFull=true;
++    await roll('str',10+scnK(),role,isA?'Тёмный алтарь':'Гнездо',isA?'Бей в трещины камня. Любой успех: −1 ♥ алтарю (маг +1 к броску).':'Разорить кладку яиц. Успех: −2 ♥ гнезду, 20 — сразу.',(r,win)=>{
++      if(!win)return 'Удар соскользнул.';const dmg=isA?1:(r===20?so.hp:2);   // t257: тёмный алтарь — любой успех −1 ♥
++      so.hp=Math.max(0,so.hp-dmg);sfx('sword');boardDirty=true;boardFull=true;
+       if(so.hp>0){addLog(`${p.name} бьёт: ${scnName(so)} −${dmg} ♥ (${so.hp}/${so.hpMax}).`);return `−${dmg} ♥. Осталось ${so.hp} из ${so.hpMax}.`;}
+       if(!isA){x.so=null;sc.got++;addLog(`${p.name} разоряет гнездо (${sc.got} из 3).`);return `Гнездо разорено: ${sc.got} из 3.`;}
+       addLog(`${p.name} раскалывает тёмный алтарь!`);return 'Алтарь раскололся!';});}
+-  else if(a.a==='ritual')await roll('int',12+scnK(),'mage','Ритуал у алтаря','Слова очищения, по одному слогу за раз. Нужно 3 успеха.',(r,win)=>{
+-    if(!win)return 'Слова сбились — ритуал не продвинулся.';sc.prog++;addLog(`${p.name} продвигает ритуал: ${sc.prog} из 3.`);return `Ритуал: ${sc.prog} из 3.`;});
++  else if(a.a==='ritual')await roll('int',12+scnK(),'mage','Ритуал у алтаря','Слова очищения, по одному слогу за раз. Любой успех: −1 ♥ алтарю.',(r,win)=>{
++    if(!win)return 'Слова сбились — алтарь устоял.';so.hp=Math.max(0,so.hp-1);sfx('success');boardDirty=true;boardFull=true;
++    if(so.hp>0){addLog(`${p.name} читает слова очищения: тёмный алтарь −1 ♥ (${so.hp}/${so.hpMax}).`);return `Алтарь −1 ♥. Осталось ${so.hp} из ${so.hpMax}.`;}
++    addLog(`${p.name} очищает тёмный алтарь — он рассыпается!`);return 'Алтарь рассыпался!';});
+   else if(a.a==='cursedRitual'){const rm=roomAt(p.r,p.c);if(rm&&rm.cursed&&!rm.ritualActive){rm.ritualActive=true;rm.ritualBy=S.players.indexOf(p);rm.cursedProg=0;p.cursedRitual=rkey(Math.floor(p.r/RS),Math.floor(p.c/RS));sfx('success');boardDirty=true;boardFull=true;render();
+     addLog(`🩸 ${p.name} начинает обряд очищения проклятого зала (0/3)!`);toast(`🩸 ${p.name}: обряд очищения (0/3)`,2600);
+     await modal({icon:'🩸',tone:'fire',title:'Обряд очищения зала',sub:`${p.cls==='mage'?'Чародейка':'Ведунья'} · ${p.name}`,text:`${p.name} начинает 3-ходовый обряд снятия проклятия с зала 4×4.\n\nКаждый ход с углов зала будут появляться скелеты, зомби и призраки. Защищайте заклинателя: если его атакуют, обряд сбросится до 0!`});}}
+@@ -1021,7 +1024,7 @@
+   else{const lv=()=>scnCells('lever').filter(([r,c])=>cell(r,c).so.on).length;
+     pr={levers:()=>`рычаги ${lv()}/${Math.max(2,scnCells('lever').length)}${levF()?` · колонна ${levF().up?'поднята':'опущена ✓'}`:''}`,prisoner:()=>sc.fakeOn?'убить самозванца':sc.at&&cell(sc.at[0],sc.at[1]).so&&cell(sc.at[0],sc.at[1]).so.free?(()=>{const so=cell(sc.at[0],sc.at[1]).so;return `пленник ${so.hp}♥ → точка${sc.pdist!=null?' · '+sc.pdist+' кл.':''} · ${so.fade?'исчезает':so.blk?'путь перекрыт':!prisEscorted(sc.at[0],sc.at[1])?'ждёт героев (≤3 кл.)':so.rest>0?'отдых: ещё '+so.rest+' '+plural(so.rest,'раунд','раунда','раундов'):'шаг в конце раунда'}`;})():'найти пленника',
+       defend:()=>{const so=sc.at&&cell(sc.at[0],sc.at[1]).so;return `алтарь ${so?so.hp:0}/${so?so.hpMax:0}♥ · ${Math.min(sc.t,sc.need)}/${sc.need}`;},
+-      destroy:()=>{const so=sc.at&&cell(sc.at[0],sc.at[1]).so;return so?`алтарь ${so.hp}♥ · ритуал ${sc.prog}/3`:'найти алтарь';},
++      destroy:()=>{const so=sc.at&&cell(sc.at[0],sc.at[1]).so;return so?`тёмный алтарь ${so.hp}/${so.hpMax}♥`:'найти алтарь';},
+       hold:()=>sc.at?`круг ${sc.prog}/${sc.need} · срывов ${sc.fails}/3`:'найти круг',
+       artifact:()=>S.players.some(q=>q.art)?'артефакт → вход':`тайники ${scnCells('cache').filter(([r,c])=>cell(r,c).so.open).length}/4`,
+       escort:()=>{const so=sc.at&&cell(sc.at[0],sc.at[1]).so;return `паломник ${so?so.hp:0}♥ → лестница`;},
+--- backup/js_descent.js.before_t257	2026-12-20 15:16:39.238809570 +0000
++++ dragon_lair/js/descent.js	2026-12-20 15:16:57.878661091 +0000
+@@ -176,11 +176,11 @@
+   for(const [R,Cc] of rooms){const rm=S.rooms[rkey(R,Cc)];for(const d of ['U','R','D','L'])if(inHall(R+RDIR[d][0],Cc+RDIR[d][1]))rm.exits.add(d);}
+   // монстров в большом зале не больше 3 (по хешу клетки); в «Защите» — ни одного, пока не пошли волны
+   const mons=hc.filter(([r,c])=>cell(r,c).ev==='monster').sort((a,b)=>hsh(a[0],a[1],781)-hsh(b[0],b[1],781));
+-  mons.forEach(([r,c],i)=>{if(h.id==='defend'||i>=3){const x=cell(r,c);Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false});}});
++  mons.forEach(([r,c],i)=>{if(h.id==='defend'||i>=(h.id==='destroy'?4:3)){const x=cell(r,c);Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false});}});
+   if(h.id==='defend')for(const [R,Cc] of rooms)S.rooms[rkey(R,Cc)].trap=null;
+   if(S.scn&&h.id==='destroy')S.scn.put=S.scn.put.filter(it=>it.k!=='altar');
+   if(h.id==='defend')hallShrink6();   // t247: зал «Защиты алтаря» — 6×6, прилегающие залы открыты
+-  const k=scnK();const hp=h.id==='defend'?DEF_HP(k):10+2*k,good=h.id==='defend';
++  const k=scnK();const hp=h.id==='defend'?DEF_HP(k):6+k,good=h.id==='defend';
+   const main=cell(mr,mc);main.so={k:'altar',good:good?1:0,hp,hpMax:hp,big:1};if(!good)delete main.so.good;
+   for(const a of [[mr,mc+1],[mr+1,mc],[mr+1,mc+1]])cell(a[0],a[1]).so={k:'altarpart',ref:[mr,mc]};
+   S.scn.at=[mr,mc];boardDirty=true;
