@@ -1,12 +1,12 @@
 /* t171 (ПРЕДЛОЖЕНИЕ): заклинания «Спуска».
    Чародейка — «Огненный шар»: 2–5 клеток по прямой видимости (как выстрел), Разум d20 против той же сложности, что у выстрела,
      урон как у выстрела; тратит атаку; перезарядка 3 хода (можно через ход).
-     t174 (ПРЕДЛОЖЕНИЕ): перезарядка 4 хода; попадание поджигает цель — −1 ♥ в конце фазы монстров 2 раунда; лёд Ведуньи гасит пламя;
+     t174 (ПРЕДЛОЖЕНИЕ): перезарядка 4 хода (t254: 3 хода у Огненного шара и Ледяных оков); попадание поджигает цель — −1 ♥ в конце фазы монстров 2 раунда; лёд Ведуньи гасит пламя;
      боссу огонь не опускает здоровье ниже 1 (добить надо самим). Ближний бой у Чародейки без штрафа.
    Ведунья — «Ледяные оковы»: монстр или босс до 3 клеток по прямой видимости скован на 2 раунда (босс — на 1): не ходит и не бьёт,
      проигранный бой с ним не стоит сердец. Без броска; тратит действие; перезарядка 4 хода. */
-const SPELL={mage:{k:'fire',n:'Огненный шар',w:'огненный шар',icon:'🔥',range:5,min:2,st:'int',b:0,cd:4,burn:2,cost:'atk',verb:'сплетает в ладонях пламя'},
-  seer:{k:'freeze',n:'Ледяные оковы',w:'ледяные оковы',icon:'❄',range:3,min:1,cd:4,cost:'act',turns:2,bossTurns:1},
+const SPELL={mage:{k:'fire',n:'Огненный шар',w:'огненный шар',icon:'🔥',range:5,min:2,st:'int',b:0,cd:3,burn:2,cost:'atk',verb:'сплетает в ладонях пламя'},
+  seer:{k:'freeze',n:'Ледяные оковы',w:'ледяные оковы',icon:'❄',range:3,min:1,cd:3,cost:'act',turns:2,bossTurns:1},
   // t174 (ПРЕДЛОЖЕНИЕ): Страж — щит на героя (и себя) до начала своего следующего хода; Воин-гном — боевой дух отряда
   guard:{k:'shield',n:'Страж',w:'щит / баррикада',icon:'⛨',range:3,min:0,cd:3,cost:'act',heroes:true,menu:1,wallRange:3,wallHp:3,wallCd:5},   /* t244: Щит стража (КД 3) / Щит-баррикада (3 ♥, КД 5, демонтаж 0 ОД) */
   warrior:{k:'morale',n:'Боевой дух',w:'боевой дух',icon:'⚑',self:true,cd:5,cost:'act',turns:2,b:2},
@@ -108,7 +108,7 @@ async function chargeCast(p,t,R){const rm0=roomAt(p.r,p.c);addLog(`${p.name}: «
   try{follow();}catch(e){}
   if(roomAt(p.r,p.c)!==rm0)try{await roomTrapCheck(p);}catch(e){}
   if(!alive(p))return;
-  const x=cell(t.r,t.c);if(!isFoe(x))return;const boss=x.ev==='boss',hp0=p.hp,mhp0=x.hp;
+  const x=cell(t.r,t.c);if(!isFoe(x))return;const boss=x.ev==='boss',hp0=p.hp,mhp0=x.hp!=null?x.hp:(boss?null:monHp(x.mon));   // t254: у монстра без заранее выданных ♥ (hp==null) отброс/оглушение раньше не срабатывали
   p.chargeB=R.b;S.modalOwner=p;
   try{if(boss){S.monObj=bossOf(x);S.monCell=[t.r,t.c];await resolve('monster',p);}else{S.monFix=x.mon;S.monCell=[t.r,t.c];await resolve('monster',p);}}
   finally{p.chargeB=0;S.monObj=null;S.monFix=null;S.monCell=null;S.modalOwner=null;}
@@ -127,7 +127,8 @@ function knockCells(fr,fc,dr,dc,max){const s=STEP8.find(q=>q[0]===dr&&q[1]===dc)
 async function chargeKnock(p,t,R){const x=cell(t.r,t.c);if(!isFoe(x)||(x.ev==='monster'&&x.mon===7&&!x.mimicOpen))return;
   const boss=x.ev==='boss',nm=boss?bossOf(x).n:MONSTERS[x.mon].n,dr=Math.sign(t.r-p.r),dc=Math.sign(t.c-p.c);if(!dr&&!dc)return;
   const cs=knockCells(t.r,t.c,dr,dc,boss?KNOCK_BOSS:R.knock),n=cs.length;sfx('wall');buzz(90);
-  if(!n){addLog(`${p.name}: «${R.n}» — ${nm} упирается и не может отлететь.`);toast(`${nm}: отлететь некуда`,1600);return;}
+  if(!n){x.stunT=KNOCK_STUN;x.awake=true;   // t254: отбросить некуда (стена/край/занято) — враг всё равно оглушён и падает на месте
+    addLog(`${p.name}: «${R.n}» — ${nm} упирается и не может отлететь, но оглушён на ${KNOCK_STUN} хода: лежит, не ходит и не отвечает на атаки.`);toast(`${nm} оглушён (отлететь некуда)`,2000);boardDirty=true;boardFull=true;render();await wait(500);return;}
   const [r1,c1]=cs[n-1],y=cell(r1,c1);
   Object.assign(y,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,from:[t.r,t.c],fly:1,trap:null,tag:x.tag||null,elit:x.elit||null,frz:x.frz||null,brn:x.brn||null,brnBy:x.brnBy??null,bt:x.bt||0,mimicOpen:!!x.mimicOpen});
   Object.assign(x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,tag:null,elit:null,frz:null,brn:null,brnBy:null,bt:null,mimicOpen:false});monFxMove(x,y);
@@ -183,6 +184,8 @@ function aimFrame(on,z0){try{const p=P();
 function aimPaint(){const L=$('aimLayer');if(!L)return;
   if(!AIM){L.innerHTML='';L.hidden=true;return;}
   L.hidden=false;L.innerHTML=AIM.list.map((t,i)=>`<div class="aimt${t.boss?' boss':''}" role="button" tabindex="0" data-i="${i}" aria-label="Выстрелить: ${esc(t.m.n)}"><i></i><span>${esc(t.m.n)}</span></div>`).join('');
+  L.insertAdjacentHTML('beforeend','<button type="button" class="aimcancel" aria-label="Отмена выбора цели">✕ Отмена</button>');   // t254: явная отмена выбора цели/клетки
+  L.querySelector('.aimcancel').onclick=e=>{e.stopPropagation();aimOff();render();toast('Выбор цели отменён — ход и перезарядка не потрачены.',1800);};
   L.querySelectorAll('.aimt').forEach(b=>b.onclick=e=>{e.stopPropagation();aimShoot(AIM&&AIM.list[+b.dataset.i]);});
   if(!aimRaf)aimRaf=requestAnimationFrame(aimPlace);}
 function aimShoot(t){if(!t)return;const k=AIM&&AIM.k,pot=AIM&&AIM.pot;aimOff();act('shoot',k?(pot?{r:t.r,c:t.c,k,pot}:{r:t.r,c:t.c,k}):{r:t.r,c:t.c});}   // t171: k — заклинание (тот же a:'shoot')
@@ -191,7 +194,7 @@ window.aimTap=(r,c)=>{if(!AIM)return false;if(AIM.cells){const t=spellTargets(P(
 function cellScreenPos(r,c,h){if(window.cellScreen&&document.body.classList.contains('three'))return cellScreen(r,c,h);
   const b=$('board');if(!b)return null;const q=b.getBoundingClientRect();return{x:q.left+(c+.5)*q.width/N,y:q.top+(r+.5)*q.height/N};}
 function aimPlace(){aimRaf=0;if(!AIM)return;const L=$('aimLayer'),bx=$('box').getBoundingClientRect();
-  [...L.children].forEach((el,i)=>{const t=AIM.list[i];const q=t&&cellScreenPos(t.r,t.c,t.boss?2.1:1.6);
+  [...L.children].forEach((el,i)=>{if(el.classList.contains('aimcancel'))return;const t=AIM.list[i];const q=t&&cellScreenPos(t.r,t.c,t.boss?2.1:1.6);
     const ok=!!q&&q.x>=bx.left-4&&q.x<=bx.right+4&&q.y>=bx.top-4&&q.y<=bx.bottom+4;el.style.display=ok?'':'none';if(ok){el.style.left=q.x+'px';el.style.top=q.y+'px';}});
   aimRaf=requestAnimationFrame(aimPlace);}
 function weaponB(p,m={}){

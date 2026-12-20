@@ -399,6 +399,7 @@ function paintWho(){
   paintMovedie(P());
 }
 function render(){
+  try{if(typeof holdBreakNow==='function')holdBreakNow();}catch(e){}   // t254: ритуал в круге прерывается сразу, как только круг опустел
   hedgeSoon();
   if(S&&S.bossUp&&!S.exitOpen)exitCheck();   // t177: босс пал — открыть лестницу
   TG=null;boardDirty=true;
@@ -487,7 +488,8 @@ $('movedie').onclick=()=>{if(S&&!lockedTurn())act('roll');};
 $('rpShoot').onclick=e=>{e.stopPropagation();if(!S||!coopOn())return;if(typeof potMenuClose==='function')potMenuClose();if(AIM){const was=!AIM.k;aimOff();render();if(was)return;}
   const h=skillHero(P());if(h&&h!==P()){toast('Дальний бой: не твой ход.',2000);return;}aimOn('shoot');};
 $('rpSkill').onclick=e=>{e.stopPropagation();if(!S||!coopOn())return;
-  if(typeof potMenuOpen==='function'&&potMenuOpen()){potMenuClose();if(AIM)aimOff();render();return;}   // t218: повторное нажатие закрывает выбор зелийif(AIM){const was=!!AIM.k;aimOff();render();if(was)return;}
+  if(typeof potMenuOpen==='function'&&potMenuOpen()){potMenuClose();if(AIM)aimOff();render();return;}   // t218: повторное нажатие закрывает выбор зелий
+  if(AIM){const was=!!AIM.k;aimOff();render();if(was){toast('Выбор цели отменён — ход и перезарядка не потрачены.',1800);return;}}   // t254: эта строка была затёрта комментарием — повторное нажатие умения не отменяло прицел
   const h=skillHero(P());if(h&&h!==P()){const R=spellOf(h);toast(`${R?R.n:'Умение'}: ${h.spCd>0?`перезарядка — ещё ${h.spCd} ${plural(h.spCd,'ход','хода','ходов')}`:'не твой ход'}.`,2200);return;}aimOn('skill');};
 $('rpSkip').onclick=()=>{if(S&&coopOn()&&S.phase==='move'){act('dend');return;}askSkip();};
 $('rpHide').onclick=()=>askHide();
