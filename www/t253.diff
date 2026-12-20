@@ -1,0 +1,114 @@
+--- a/index.html
++++ b/index.html
+@@ -1,10 +1,12 @@
+ <!doctype html>
+ <html lang="ru"><head><meta charset="utf-8">
++<meta http-equiv="Cache-Control" content="no-cache">
++<script>window.BUILD="t253";</script>
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,interactive-widget=resizes-visual">
+ <title>Логово дракона 3D</title>
+ <meta name="claude:viewport-fit-sides" content="cover">
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+-<link rel="stylesheet" href="css/game.css?v=t251">   <!-- t184: стили игры (были здесь inline) -->
++<link rel="stylesheet" href="css/game.css?v=t253">   <!-- t184: стили игры (были здесь inline) -->
+ <!-- Заставка студии при каждом запуске: белый экран, логотип 514+lab плавно появляется и исчезает, затем белый фон тает и открывается игра.
+      Игра, 3D и загрузка ресурсов идут под заставкой параллельно; если загрузка дольше — после заставки виден обычный загрузчик игры.
+      Тап по заставке — пропустить. При prefers-reduced-motion — короче и без плавности. -->
+@@ -156,35 +158,35 @@
+   </div>
+ </div>
+ 
+-<script src="js/vkads.js?v=t184"></script>   <!-- t184: реклама ВКонтакте (VK Bridge) -->
++<script src="js/vkads.js?v=t253"></script>   <!-- t184: реклама ВКонтакте (VK Bridge) -->
+ 
+ <!-- t184: основной код игры разнесён по js/*.js (порядок важен: как в прежнем inline-скрипте) -->
+-<script src="js/core.js?v=t247"></script>
+-<script src="js/modes.js?v=t203"></script>
+-<script src="js/ui.js?v=t251"></script>
+-<script src="js/net.js?v=t244"></script>
+-<script src="js/turn.js?v=t251"></script>
+-<script src="js/descent.js?v=t247"></script>
+-<script src="js/monsters.js?v=t247"></script>
+-<script src="js/scenario.js?v=t249"></script>
+-<script src="js/combat.js?v=t252"></script>
+-<script src="js/skills.js?v=t247"></script>
+-<script src="js/events.js?v=t247"></script>
+-<script src="js/hunters.js?v=t184"></script>
+-<script src="js/ai.js?v=t235"></script>
+-<script src="js/sound.js?v=t217"></script>
+-<script src="js/items.js?v=t186"></script>
+-<script src="js/board.js?v=t244"></script>
+-<script src="js/hud.js?v=t247"></script>
+-<script src="js/main.js?v=t218"></script>
++<script src="js/core.js?v=t253"></script>
++<script src="js/modes.js?v=t253"></script>
++<script src="js/ui.js?v=t253"></script>
++<script src="js/net.js?v=t253"></script>
++<script src="js/turn.js?v=t253"></script>
++<script src="js/descent.js?v=t253"></script>
++<script src="js/monsters.js?v=t253"></script>
++<script src="js/scenario.js?v=t253"></script>
++<script src="js/combat.js?v=t253"></script>
++<script src="js/skills.js?v=t253"></script>
++<script src="js/events.js?v=t253"></script>
++<script src="js/hunters.js?v=t253"></script>
++<script src="js/ai.js?v=t253"></script>
++<script src="js/sound.js?v=t253"></script>
++<script src="js/items.js?v=t253"></script>
++<script src="js/board.js?v=t253"></script>
++<script src="js/hud.js?v=t253"></script>
++<script src="js/main.js?v=t253"></script>
+ <script>
+ /* t123: проверка, что рамка поля (img/frame3.webp) доступна; иначе — запасная CSS-рамка (html.nof3) */
+ (function(){var i=new Image();i.onerror=function(){document.documentElement.classList.add('nof3');try{console.warn('frame3.webp не загрузился — запасная рамка');}catch(e){}};i.src='img/frame3.webp?v=t123';})();
+ </script>
+-<script src="lib/three.min.js"></script>
+-<script src="assets.js?v=t218"></script>
+-<script src="three3d.js?v=t247"></script>
+-<script src="die3d.js?v=t184"></script>
++<script src="lib/three.min.js?v=t253"></script>
++<script src="assets.js?v=t253"></script>
++<script src="three3d.js?v=t253"></script>
++<script src="die3d.js?v=t253"></script>
+ <!-- PORTRAIT (t158): игра — только в портрете. На сенсорных устройствах в альбомной ориентации — заглушка «Поверните телефон»; игра под ней не сбрасывается. ПК с мышью не блокируется. -->
+ <style>
+ #rotate{display:none}
+@@ -208,8 +210,8 @@
+ </script>
+ <!-- DARKNESS:BEGIN режим «Время тьмы» (t154): выключатель и файлы режима; удалить блок целиком — см. DARKNESS_README.txt -->
+ <script>const DARKNESS_ENABLED=true;   // true — режим «Время тьмы» в меню; false — кнопка скрыта, модуль ничего не делает</script>
+-<script src="darkness_data.js?v=t184"></script>
+-<script src="darkness.js?v=t184"></script>
++<script src="darkness_data.js?v=t253"></script>
++<script src="darkness.js?v=t253"></script>
+ <!-- DARKNESS:END -->
+-<script src="js/heroselect.js?v=t184"></script>   <!-- t184: экран выбора героя (fx3) -->
+-<script src="js/menufire.js?v=t226"></script>   <!-- t184: пламя главного меню -->
++<script src="js/heroselect.js?v=t253"></script>   <!-- t184: экран выбора героя (fx3) -->
++<script src="js/menufire.js?v=t253"></script>   <!-- t184: пламя главного меню -->
+--- a/js/scenario.js
++++ b/js/scenario.js
+@@ -1036,7 +1036,7 @@
+ function scnTask(start){if(!S||!S.scn)return Promise.resolve();const T=SCN[S.scn.id];
+   const hold=start&&!S.online;if(hold)TASK_HOLD=true;
+   // t249: для тестов — в окне задания этажа выпадающий список «другое задание» (только без сети, до первого хода этажа)
+-  const testPick=start&&!S.online&&S.rules==='descent'&&S.scn.t===0;
++  const testPick=start&&!S.online&&COOP();   // t253: на брифинге любого этажа Спуска (без сети), не только до первого раунда
+   return modal({local:true,icon:T.ic,tone:'gold',title:`Уровень ${S.depth}: ${T.n}`,sub:start?'Задание этажа':`Задание и прогресс${S.scn.done?' · цель выполнена ✓':''}`,text:scnTaskText(!start),
+     buttons:[{label:start?'Начать':'Понятно',cls:'primary',value:true},...(testPick?[{label:'🧪 Другое задание (тест)',value:'pick'}]:[])]}).then(async v=>{
+       if(v!=='pick')return;
+--- a/js/main.js
++++ b/js/main.js
+@@ -49,9 +49,11 @@
+   if(chatMode()==='game')items.push({label:'Чат'+(CHAT.unread?` · новых: ${CHAT.unread}`:''),value:'chat'});
+   items.push({label:tipsOn?'Подсказки: включены':'Подсказки: выключены',value:'tips'});
+   items.push({label:autoD4?'Автобросок кубика d4: включён':'Автобросок кубика d4: выключен',value:'autod4'});   // t217
++  if(COOP()&&S.scn&&!S.online)items.push({label:'🧪 Задание этажа (тест)',value:'taskpick'});   // t253: выбор задания всегда доступен из меню Спуска
+   items.push({label:'Выйти из партии',cls:'danger',value:'quit'});
+-  const v=await modal({local:true,icon:'☰',tone:'gold',title:'Меню',sub:S.online&&NET.room?`Логово дракона · комната ${NET.room.code}`:'Логово дракона',text:COOP()&&S.scn?scnInfoText():'',buttons:items});
++  const v=await modal({local:true,icon:'☰',tone:'gold',title:'Меню',sub:(S.online&&NET.room?`Логово дракона · комната ${NET.room.code}`:'Логово дракона')+` · сборка ${window.BUILD||''}`,text:COOP()&&S.scn?scnInfoText():'',buttons:items});
+   if(v==='claim'){act('claim');return;}
++  if(v==='taskpick'){const id=await scnTestPicker();if(id&&S.scn&&id!==S.scn.id){scnTestApply(id);S.scn.ann=false;setTimeout(()=>{try{scnAnnounce();}catch(e){}},300);}else setTimeout(()=>$('bMenu').click(),0);return;}
+   if(v==='chat'){setTimeout(chatOpen,0);return;}
+   if(v==='vol'){await volumeDlg();setTimeout(()=>$('bMenu').click(),0);return;}
+   if(v==='tips'){tipsOn=!tipsOn;if(tipsOn)tipsSeen=new Set();else coachHide();saveTips();toast(tipsOn?'Подсказки включены — они снова появятся в нужный момент.':'Подсказки выключены.',2600);setTimeout(()=>$('bMenu').click(),0);return;}
