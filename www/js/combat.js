@@ -306,7 +306,7 @@ async function resolve(ev,p){
       const pen=[m.dmg?`−${m.dmg} ♥`:'',m.steal?`потеря ${m.steal*100}% золота`:'',m.skip?'пропуск хода':'',m.rot?`трупный яд — ${m.rot} хода на 1 шаг меньше`:'',m.hex?'ведьма утащит предмет из сумки':'',m.burn?`ожог на ${m.burn} хода (−3 к d20 в бою, +1 к d4)`:'',m.voidTp?`телепорт на случайную клетку в радиусе ${m.voidTp}`:''].filter(Boolean).join(', ');
       if(typeof interruptCursedRitual==='function'&&S.monCell&&S.dph==='mon')interruptCursedRitual(p);
       // t247: без художественного текста; в окне — аватарка героя, на которого нападает монстр
-      await modal({icon:'☠',iconImg:p.portrait!=null?PORTRAITS[p.portrait]:null,iconImg2:p.portrait!=null?PORTRAITS[p.portrait]:null,tone:'fire',img:m.img,title:m.n,sub:`Нападает на: ${p.name}`,
+      await modal({icon:'☠',iconImg2:p.portrait!=null?PORTRAITS[p.portrait]:null,tone:'fire',img:m.img,title:m.n,sub:`Нападает на: ${p.name}`,
         text:`${m.noSword&&p.sword&&!wb.b?'Меч здесь бесполезен. ':''}${m.undead&&p.silver?'Серебро жжёт нежить! ':''}При поражении: ${pen}.${p.shield?' Щит примет удар.':''}${hpLine}`,
         roll:{st:monStat(m),pl:p,guard:!!m.dmg,combat:1,dc,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{
           if(p.luck>0)p.luck--;

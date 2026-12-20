@@ -1036,7 +1036,7 @@ function scnTaskText(prog){const sc=S.scn,T=SCN[sc.id],mod=scnMod(),L=[];
 function scnTask(start){if(!S||!S.scn)return Promise.resolve();const T=SCN[S.scn.id];
   const hold=start&&!S.online;if(hold)TASK_HOLD=true;
   // t249: для тестов — в окне задания этажа выпадающий список «другое задание» (только без сети, до первого хода этажа)
-  const testPick=start&&!S.online&&S.rules==='descent'&&S.scn.t===0;
+  const testPick=start&&!S.online&&COOP();   // t253: на брифинге любого этажа Спуска (без сети), не только до первого раунда
   return modal({local:true,icon:T.ic,tone:'gold',title:`Уровень ${S.depth}: ${T.n}`,sub:start?'Задание этажа':`Задание и прогресс${S.scn.done?' · цель выполнена ✓':''}`,text:scnTaskText(!start),
     buttons:[{label:start?'Начать':'Понятно',cls:'primary',value:true},...(testPick?[{label:'🧪 Другое задание (тест)',value:'pick'}]:[])]}).then(async v=>{
       if(v!=='pick')return;

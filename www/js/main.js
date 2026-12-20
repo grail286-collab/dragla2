@@ -49,9 +49,11 @@ $('bMenu').onclick=async()=>{
   if(chatMode()==='game')items.push({label:'Чат'+(CHAT.unread?` · новых: ${CHAT.unread}`:''),value:'chat'});
   items.push({label:tipsOn?'Подсказки: включены':'Подсказки: выключены',value:'tips'});
   items.push({label:autoD4?'Автобросок кубика d4: включён':'Автобросок кубика d4: выключен',value:'autod4'});   // t217
+  if(COOP()&&S.scn&&!S.online)items.push({label:'🧪 Задание этажа (тест)',value:'taskpick'});   // t253: выбор задания всегда доступен из меню Спуска
   items.push({label:'Выйти из партии',cls:'danger',value:'quit'});
-  const v=await modal({local:true,icon:'☰',tone:'gold',title:'Меню',sub:S.online&&NET.room?`Логово дракона · комната ${NET.room.code}`:'Логово дракона',text:COOP()&&S.scn?scnInfoText():'',buttons:items});
+  const v=await modal({local:true,icon:'☰',tone:'gold',title:'Меню',sub:(S.online&&NET.room?`Логово дракона · комната ${NET.room.code}`:'Логово дракона')+` · сборка ${window.BUILD||''}`,text:COOP()&&S.scn?scnInfoText():'',buttons:items});
   if(v==='claim'){act('claim');return;}
+  if(v==='taskpick'){const id=await scnTestPicker();if(id&&S.scn&&id!==S.scn.id){scnTestApply(id);S.scn.ann=false;setTimeout(()=>{try{scnAnnounce();}catch(e){}},300);}else setTimeout(()=>$('bMenu').click(),0);return;}
   if(v==='chat'){setTimeout(chatOpen,0);return;}
   if(v==='vol'){await volumeDlg();setTimeout(()=>$('bMenu').click(),0);return;}
   if(v==='tips'){tipsOn=!tipsOn;if(tipsOn)tipsSeen=new Set();else coachHide();saveTips();toast(tipsOn?'Подсказки включены — они снова появятся в нужный момент.':'Подсказки выключены.',2600);setTimeout(()=>$('bMenu').click(),0);return;}
