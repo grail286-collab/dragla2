@@ -8,7 +8,7 @@
 const SPELL={mage:{k:'fire',n:'Огненный шар',w:'огненный шар',icon:'🔥',range:5,min:2,st:'int',b:0,cd:4,burn:2,cost:'atk',verb:'сплетает в ладонях пламя'},
   seer:{k:'freeze',n:'Ледяные оковы',w:'ледяные оковы',icon:'❄',range:3,min:1,cd:4,cost:'act',turns:2,bossTurns:1},
   // t174 (ПРЕДЛОЖЕНИЕ): Страж — щит на героя (и себя) до начала своего следующего хода; Воин-гном — боевой дух отряда
-  guard:{k:'shield',n:'Страж',w:'щит / баррикада',icon:'⛨',range:3,min:0,cd:3,cost:'act',heroes:true,menu:1,wallRange:2,wallHp:3,wallCd:5},   /* t244: Щит стража (КД 3) / Щит-баррикада (3 ♥, КД 5, демонтаж 0 ОД) */
+  guard:{k:'shield',n:'Страж',w:'щит / баррикада',icon:'⛨',range:3,min:0,cd:3,cost:'act',heroes:true,menu:1,wallRange:3,wallHp:3,wallCd:5},   /* t244: Щит стража (КД 3) / Щит-баррикада (3 ♥, КД 5, демонтаж 0 ОД) */
   warrior:{k:'morale',n:'Боевой дух',w:'боевой дух',icon:'⚑',self:true,cd:5,cost:'act',turns:2,b:2},
   // t180 (ПРЕДЛОЖЕНИЕ): Лучница, Следопыт, Алхимик, Берсерк
   archer:{k:'aim',n:'Прицельный выстрел',w:'прицельный выстрел',icon:'◎',range:5,min:2,b:4,cd:4,cost:'atk'},
@@ -131,7 +131,8 @@ async function chargeKnock(p,t,R){const x=cell(t.r,t.c);if(!isFoe(x)||(x.ev==='m
   const [r1,c1]=cs[n-1],y=cell(r1,c1);
   Object.assign(y,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,from:[t.r,t.c],fly:1,trap:null,tag:x.tag||null,elit:x.elit||null,frz:x.frz||null,brn:x.brn||null,brnBy:x.brnBy??null,bt:x.bt||0,mimicOpen:!!x.mimicOpen});
   Object.assign(x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,tag:null,elit:null,frz:null,brn:null,brnBy:null,bt:null,mimicOpen:false});monFxMove(x,y);
-  addLog(`${p.name}: «${R.n}» — ${nm} отлетает на ${n} ${plural(n,'клетку','клетки','клеток')}.`);toast(`${nm} отброшен на ${n} кл.`,1800);
+  y.stunT=KNOCK_STUN;y.oilSk=null;   // t247: оглушён — фигурка падает, 2 хода не ходит и не отвечает на провал атаки
+  addLog(`${p.name}: «${R.n}» — ${nm} отлетает на ${n} ${plural(n,'клетку','клетки','клеток')} и оглушён на ${KNOCK_STUN} хода: лежит, не ходит и не отвечает на атаки.`);toast(`${nm} отброшен на ${n} кл. и оглушён`,2000);
   boardDirty=true;boardFull=true;render();try{lookCell(r1,c1,1200);}catch(e){}await wait(700);}
 async function freezeCast(p,t,R){faceHero(p,t.r,t.c);
   if(t.pud){if(window.shotFx)try{shotFx(p.r,p.c,t.r,t.c,true,'ice');}catch(e){}await wait(300);
@@ -185,7 +186,7 @@ function aimPaint(){const L=$('aimLayer');if(!L)return;
   L.querySelectorAll('.aimt').forEach(b=>b.onclick=e=>{e.stopPropagation();aimShoot(AIM&&AIM.list[+b.dataset.i]);});
   if(!aimRaf)aimRaf=requestAnimationFrame(aimPlace);}
 function aimShoot(t){if(!t)return;const k=AIM&&AIM.k,pot=AIM&&AIM.pot;aimOff();act('shoot',k?(pot?{r:t.r,c:t.c,k,pot}:{r:t.r,c:t.c,k}):{r:t.r,c:t.c});}   // t171: k — заклинание (тот же a:'shoot')
-window.aimTap=(r,c)=>{if(!AIM)return false;if(AIM.cells){const t=spellTargets(P(),AIM.pot).find(x=>x.r===r&&x.c===c);if(t)aimShoot(t);else{toast(AIM.pot==='wall'?'Щит-баррикада ставится на свободную клетку в проходе или зале (1–2 кл.).':`Слишком далеко или закрытая клетка: бросок — до ${PUD_R} клеток.`,2200);}render();return true;}   // t203: бутыль — на любую клетку
+window.aimTap=(r,c)=>{if(!AIM)return false;if(AIM.cells){const t=spellTargets(P(),AIM.pot).find(x=>x.r===r&&x.c===c);if(t)aimShoot(t);else{toast(AIM.pot==='wall'?'Щит-баррикада ставится на свободную клетку в зале, в проходе или напротив него (до 3 кл.).':`Слишком далеко или закрытая клетка: бросок — до ${PUD_R} клеток.`,2200);}render();return true;}   // t203: бутыль — на любую клетку
   const t=AIM.list.find(x=>x.r===r&&x.c===c);if(t)aimShoot(t);else aimOff();render();return true;};
 function cellScreenPos(r,c,h){if(window.cellScreen&&document.body.classList.contains('three'))return cellScreen(r,c,h);
   const b=$('board');if(!b)return null;const q=b.getBoundingClientRect();return{x:q.left+(c+.5)*q.width/N,y:q.top+(r+.5)*q.height/N};}
@@ -287,7 +288,8 @@ async function pudStepHero(p){const u=pudAt(p.r,p.c);if(!u||!alive(p))return;
   if(u.k==='acid'){const t=harm(p,{dmg:1});p.acid=ACID_HERO_T;addLog(`${p.name} ступает в кислоту: ${t}, ${ACID_B} ко всем проверкам на ${ACID_HERO_T} хода.`);toast(`${p.name}: кислота −1 ♥, ${ACID_B} к проверкам`,2200);sfx('poison');boardDirty=true;
     if(p.hp<=0&&p.mode!=='dead')await die(p,'','🧪','Без сил');}}
 // t203: поля монстра, которые идут вместе с ним при шаге/отбросе: acN — клетки кислоты, acT — сколько раундов ещё штраф, oilSk — пропуск хода (масло), cst — шаман/ведьма уже насылали порчу
-const MON_FX=['acN','acT','oilSk','cst','iceFall','_acidHit'];
+const MON_FX=['acN','acT','oilSk','cst','iceFall','_acidHit','stunT'];   // t247: stunT — оглушение «Натиска» (ходов без хода)
+const KNOCK_STUN=2;   // t247: после отброса враг лежит и пропускает 2 фазы монстров
 function monFxMove(x,t){MON_FX.forEach(k=>{t[k]=x[k]||null;x[k]=null;});}
 function monFxClear(x){MON_FX.forEach(k=>{x[k]=null;});}
 // шаг монстра на лужу; true — монстр должен остановиться (масло или погиб)
@@ -337,25 +339,33 @@ function monHexContact(p,mx,mi){if(!COOP()||!p||!alive(p)||!mx||mx.ev!=='monster
 const GUARD_ACT={
   shield:{n:'Щит стража',ic:'⛨',d:'герой до 3 кл. не теряет ♥ до хода Стража (КД 3)'},
   wall:{n:'Щит-баррикада',ic:'🛡',d:'преграда 1×1 (3 ♥) в проходе/зале, убрать 0 ОД (КД 5)'}};
-function wallTargets(p){const R=SPELL.guard,rng=R.wallRange||2,rm=roomAt(p.r,p.c),out=[];
+// t246: соседняя клетка через открытый проход (арку) из зала rm — «напротив прохода» в соседнем зале
+function wallAcross(rm,r,c){for(const d of ['U','D','L','R']){const a=r-D[d][0],b=c-D[d][1];if(!inB(a,b)||roomAt(a,b)!==rm)continue;
+  if(passOpen(a,b,d)&&isGate(a,b))return d;}return null;}
+function wallTargets(p){const R=SPELL.guard,rng=R.wallRange||3,rm=roomAt(p.r,p.c),out=[];
   for(let r=p.r-rng;r<=p.r+rng;r++)for(let c=p.c-rng;c<=p.c+rng;c++){if(!inB(r,c))continue;
     const d=cheb(p.r,p.c,r,c);if(d<1||d>rng)continue;
-    const x=cell(r,c);if(!x||!x.rev||x.block||x.col||x.swall||x.so||scnSolid(x)||isFoe(x)||x.ev||x.stairs||x.stairsHid||x.jam)continue;
-    if(rm&&roomAt(r,c)!==rm)continue;
+    const x=cell(r,c);if(!x||!x.rev||x.block||x.col||x.swall||x.so||scnSolid(x)||isFoe(x)||x.ev||x.stairs||x.stairsHid)continue;
     if(S.players.some(q=>q.r===r&&q.c===c&&(alive(q)||q.mode==='dead')))continue;
-    if(!shotLine(p,p.r,p.c,r,c,true))continue;
+    const same=!rm||roomAt(r,c)===rm;
+    // t246: свой зал — по прямой видимости; клетка за открытой аркой в соседнем зале — тоже можно
+    if(same?!shotLine(p,p.r,p.c,r,c,true):!wallAcross(rm,r,c))continue;
     out.push({r,c,d,cellT:true,m:{n:'клетка'}});}
   return out;}
-// t244: ориентация щита-баррикады поперёк прохода (лицом к переходу/наружу, подпоркой внутрь)
+// t246: лицом (стальной оковкой) К ПРОХОДУ, подпоркой — внутрь зала Стража
+function gateExit(r,c){const R=Math.floor(r/RS),Cc=Math.floor(c/RS),rm=S.rooms&&S.rooms[rkey(R,Cc)];if(!rm||!rm.exits)return null;
+  for(const d of rm.exits){const [gr,gc]=roomGate(R,Cc,d);if(gr===r&&gc===c)return d;}return null;}
 function wallDir(p,r,c){
-  const R=Math.floor(r/RS),Cc=Math.floor(c/RS),rm=S.rooms&&S.rooms[rkey(R,Cc)];
-  if(rm&&rm.exits&&typeof roomGate==='function'){
-    for(const d of rm.exits){const [gr,gc]=roomGate(R,Cc,d);if(gr===r&&gc===c)return d;}}
-  if(typeof passOpen==='function'){
-    for(const d of ['U','D','L','R']){if(!passOpen(r,c,d))continue;const nr=r+D[d][0],nc=c+D[d][1];if(roomAt(nr,nc)!==roomAt(r,c))return d;}
-    const blk=d=>!passOpen(r,c,d)||cell(r+D[d][0],c+D[d][1]).block||cell(r+D[d][0],c+D[d][1]).col;
-    if(blk('L')&&blk('R')&&(!blk('U')||!blk('D'))){if(r<p.r)return 'U';if(r>p.r)return 'D';return !blk('U')?'U':'D';}
-    if(blk('U')&&blk('D')&&(!blk('L')||!blk('R'))){if(c<p.c)return 'L';if(c>p.c)return 'R';return !blk('L')?'L':'R';}}
+  const prm=roomAt(p.r,p.c),crm=roomAt(r,c);
+  const g=gateExit(r,c);
+  if(g){if(crm===prm||!prm)return g;return OPP[g];}   // свой проход — лицом наружу; проход чужого зала (через арку) — лицом вглубь того зала
+  if(prm&&crm!==prm){const a=wallAcross(prm,r,c);if(a)return a;}   // за аркой в соседнем зале — лицом от Стража
+  for(const d of ['U','D','L','R'])for(const k of [1,2]){const gr=r+D[d][0]*k,gc=c+D[d][1]*k;if(!inB(gr,gc)||roomAt(gr,gc)!==crm)break;
+    if(gateExit(gr,gc)===d)return d;}   // напротив прохода в 1–2 клетках — лицом к нему
+  const x=cell(r,c);for(const d of (x.arrows||[])){const nr=r+D[d][0],nc=c+D[d][1];if(inB(nr,nc)&&roomAt(nr,nc)!==crm)return d;}
+  const blk=d=>!passOpen(r,c,d)||cell(r+D[d][0],c+D[d][1]).block||cell(r+D[d][0],c+D[d][1]).col;
+  if(blk('L')&&blk('R')&&(!blk('U')||!blk('D'))){if(r<p.r)return 'U';if(r>p.r)return 'D';return !blk('U')?'U':'D';}
+  if(blk('U')&&blk('D')&&(!blk('L')||!blk('R'))){if(c<p.c)return 'L';if(c>p.c)return 'R';return !blk('L')?'L':'R';}
   const dr=r-p.r,dc=c-p.c;return Math.abs(dr)>=Math.abs(dc)?(dr<0?'U':'D'):(dc<0?'L':'R');}
 function guardWallsOf(p){const out=[];if(!S||!p)return out;const idx=S.players.indexOf(p);if(idx<0)return out;
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x&&x.swall&&x.swall.by===idx)out.push({r,c,x});}return out;}
@@ -408,9 +418,9 @@ document.addEventListener('pointerdown',e=>{const el=$('potMenu');if(!el||el.hid
 function aimPot(pot){potMenuClose();const p=P(),SP=spellOf(p);if(!SP||!SP.menu)return;const w=whySpell(p);if(w){toast(`${SP.n}: ${w}.`,2600);return;}
   const all=spellTargets(p,pot);
   if(SP.k==='shield'){   // t235: Страж
-    if(pot==='wall'){if(!all.length){toast('Щит-баррикада: нет свободной клетки в проходе или зале (1–2 кл.).',2600);return;}
+    if(pot==='wall'){if(!all.length){toast('Щит-баррикада: нет свободной клетки в проходе или зале (до 3 кл.).',2600);return;}
       AIM={turn:S.turnNo,list:[],k:'shield',pot:'wall',cells:true};aimFrame(true);aimPaint();
-      toast('Щит-баррикада: нажми на подсвеченную клетку в проходе или зале (1–2 кл., 3 ♥, КД 5).',2800);render();return;}
+      toast('Щит-баррикада: нажми на подсвеченную клетку в проходе, напротив него или в зале (до 3 кл., 3 ♥, КД 5).',2800);render();return;}
     if(!all.length){toast(`Щит стража: нет героя в пределах ${SP.range} клеток.`,2600);return;}
     AIM={turn:S.turnNo,list:all,k:'shield',pot:'shield'};aimFrame(true);aimPaint();
     toast(`Щит стража: нажми на прицел над героем (до ${SP.range} клеток, можно на себя).`,2600);render();return;}

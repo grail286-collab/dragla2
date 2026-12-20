@@ -306,6 +306,10 @@ const ORC_B=()=>typeof SPELL!=='undefined'&&SPELL.orc?SPELL.orc.b:6;
 const ABIL_STAT={surestep:'dex',second:'str',rage:'str',frost:'spi'};   // t131: на какой характеристике предлагается способность в окне проверки. t137: «Ярость» и «Второй удар» в боевых проверках — на любой
 window.HERO_CLASSES=HERO_CLASSES;window.HERO_STATS=STATS;
 const clsOf=p=>p&&p.portrait!=null?HERO_CLASSES[p.portrait]||null:null;
+// t247: Набор первой помощи — 2 использования. p.medkit = всего зарядов (набор = 2): 2 → «2/2», 1 → «1/2»; найденный/купленный набор добавляет 2
+const DMG_STEP=2;   // t247: удар по врагу = 1 ♥ + по 1 ♥ за каждые DMG_STEP очка сверх сложности (было 3)
+const MK_CH=2,mkCur=p=>{const n=(p&&p.medkit)||0;return n<=0?0:(n%MK_CH||MK_CH);},mkKits=p=>Math.ceil(((p&&p.medkit)||0)/MK_CH);
+const mkLabel=p=>mkKits(p)>1?`${mkCur(p)}/${MK_CH} +${mkKits(p)-1}`:`${mkCur(p)}/${MK_CH}`;
 const statV=(p,k)=>{const c=clsOf(p);return c&&k?c.st[k]||0:0;};
 // ЕДИНЫЙ помощник: модификатор характеристики к проверке и подпись для окна броска («+2 Сила»)
 function statB(p,k){const v=statV(p,k);return{b:v,t:v?`${v>0?'+':'−'}${Math.abs(v)} ${STATS[k].n}`:''};}

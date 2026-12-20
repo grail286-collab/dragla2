@@ -62,8 +62,12 @@ async function handoff(notes){
   lines.push(...notes);
   lines.push(`${p.name} ${where}. Сердец: ${Math.max(0,p.hp)} из ${maxHP(p)}, золота: ${p.gold}.`);
   if(S.players.filter(alive).length>1)lines.push('Передай устройство и нажми кнопку, когда будешь готов.');
-  await modal({icon:p.name.slice(0,1).toUpperCase(),iconImg:p.portrait!=null?PORTRAITS[p.portrait]:null,tone:p.color.slice(2),title:`Ход: ${p.name}`,sub:S.first?'Начало экспедиции':'Смена игрока',
-    text:lines.join('\n'),buttons:[{label:`Начать ход — ${p.name}`,cls:'primary'}]});
+  // t247: окно передачи хода без текста — только аватарка и кнопка (заметки раунда — тостом)
+  if(notes.length)toast(notes.join(' '),4000);
+  $('sheet').classList.add('onlybtn');
+  try{await modal({icon:p.name.slice(0,1).toUpperCase(),iconImg:p.portrait!=null?PORTRAITS[p.portrait]:null,tone:p.color.slice(2),title:'',sub:'',text:'',
+    buttons:[{label:`Начать ход — ${p.name}`,cls:'primary'}]});}
+  finally{$('sheet').classList.remove('onlybtn');}
 }
 /* ---------- автосохранение партии ---------- */
 const SAVE_KEY='dragon-save-v1';
@@ -354,15 +358,8 @@ async function move(o){
       if(alive(q)&&q.iceFall){   // t235/t237: лёд — подъём бесплатный и неограниченный, аптечка не нужна
         q.iceFall=false;rescuedIce=true;sfx('potion');
         addLog(`${p.name} поднимает ${q.name} со льда!`);toast(`${p.name} поднял ${q.name} со льда!`,2200);boardDirty=true;boardFull=true;render();
-      }else if(q.mode==='dead'&&!q.permaDead){   // t237: 0 ♥ — подъём ТОЛЬКО наступанием на клетку с Набором первой помощи
-        if((p.medkit||0)>0){
-          p.medkit--;q.mode='out';q.hp=1;q.stun=0;q.bleed=0;q.iceFall=false;newLeg(q);q.trail=[[q.r,q.c]];sfx('potion');
-          addLog(`${p.name} поднимает ${q.name} с помощью Набора первой помощи (осталось аптечек: ${p.medkit}).`);
-          toast(`🩹 ${p.name} поднял ${q.name} (1 ♥)!`,2400);boardDirty=true;boardFull=true;render();
-        }else{
-          addLog(`${p.name}: нужен Набор первой помощи, чтобы поднять ${q.name}!`);
-          toast(`Нужен Набор первой помощи 🩹, чтобы поднять ${q.name}!`,2600);
-        }
+      }else if(q.mode==='dead'&&!q.permaDead){   // t247: 0 ♥ — над павшим появляется кнопка помощи (🩹, действие, 1 использование Набора); автоматом не поднимается
+        if(isLocal(p)&&!p.cpu)toast((p.medkit||0)>0?`🩹 ${q.name} без сил — нажми кнопку помощи над ним (набор ${mkLabel(p)}).`:`Нужен Набор первой помощи 🩹, чтобы поднять ${q.name}!`,2600);
       }
     }
   }

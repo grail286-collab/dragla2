@@ -234,7 +234,7 @@ async function resolve(ev,p){
     case'gold':{const g=between([15,40]);p.gold+=g;await good('$','Кошель',`В луже лежит потёртый кошель: +${g} золотых.`);break;}
     case'chest':{const g=between([50,90]);p.gold+=g;await good('◆','Сундук',`Замок поддался. Внутри ${g} золотых!`);break;}
     case'potion':p.potions++;await good('✚','Зелье здоровья','Зелёный флакон восстановит 1 сердце. Пить можно в любой свой ход. Но кто знает, что за лавка его продала…');break;
-    case'medkit':p.medkit=(p.medkit||0)+1;await good('🩹','Набор первой помощи','Бинты, шины и травяная мазь. Позволяет поднять упавшего при 0 ♥ союзника, наступив на его клетку.');break;
+    case'medkit':p.medkit=(p.medkit||0)+MK_CH;await good('🩹','Набор первой помощи','Набор рассчитан на 2 использования (2/2). Позволяет поднять упавшего при 0 ♥ союзника: кнопка помощи над ним, действие.');break;
     case'haste':p.hasteP=(p.hasteP||0)+1;await good('»','Зелье скорости','Флакон убран в сумку. Выпей его в инвентаре перед броском d4 — 3 хода подряд +1 шаг к броску.');break;
     case'key':p.key=(p.key||0)+1;await good('⚷','Медный ключ','Позеленевший медный ключ с тяжёлой бородкой. Он открывает потайную дверь — без всякой проверки. Потайные двери редки, береги ключ.');break;
     case'door':await secretDoor(p);break;
@@ -299,23 +299,24 @@ async function resolve(ev,p){
       if(coop&&mx.hpMax==null){mx.hpMax=monHp(MONSTERS.indexOf(m));mx.hp=mx.hpMax;}
       if(coop&&!S.monObj&&(mx.elit||mx.tag==='elite'))m={...m,n:`${m.n} (элита)`};   // t169
       if(coop&&scnK()&&m.dmg&&RNG()<.12*scnK())m={...m,dmg:m.dmg+1};   // t169: после 10-го этажа удар монстра иногда сильнее
-      const hpLine=coop?`\n\nЗдоровье: ${'♥'.repeat(mx.hp)}${'♡'.repeat(mx.hpMax-mx.hp)} (${mx.hp} из ${mx.hpMax}). Удар: 1 ♥ и ещё по 1 за каждые 3 очка сверх сложности; 20 на кубике — сразу наповал.`:'';
+      const hpLine=coop?`\n\nЗдоровье: ${'♥'.repeat(mx.hp)}${'♡'.repeat(mx.hpMax-mx.hp)} (${mx.hp} из ${mx.hpMax}). Удар: 1 ♥ и ещё по 1 за каждые ${DMG_STEP} очка сверх сложности; 20 на кубике — сразу наповал.`:'';
       const dc=COOP()?m.dc-3+Math.min(4,Math.floor((S.depth-1)/2))+scnDcAdj(mx):m.dc+Math.round(2*(1-dist(p.r,p.c)/(N-1)));
       const sB=coop?scnAtkB(p):0,wb=weaponB(p,m),chB=coop&&p.chargeB?p.chargeB:0,b=wb.b+luckB()+cuB+sB+chB;   // t180: «Натиск» +3
       const bt=[wb.t,luckB()?'амулет':'',cuB?penLabel(p):'',sB?'проклятый зал −1':'',chB?'натиск +'+chB:''].filter(Boolean).join(', ');
       const pen=[m.dmg?`−${m.dmg} ♥`:'',m.steal?`потеря ${m.steal*100}% золота`:'',m.skip?'пропуск хода':'',m.rot?`трупный яд — ${m.rot} хода на 1 шаг меньше`:'',m.hex?'ведьма утащит предмет из сумки':'',m.burn?`ожог на ${m.burn} хода (−3 к d20 в бою, +1 к d4)`:'',m.voidTp?`телепорт на случайную клетку в радиусе ${m.voidTp}`:''].filter(Boolean).join(', ');
       if(typeof interruptCursedRitual==='function'&&S.monCell&&S.dph==='mon')interruptCursedRitual(p);
-      await modal({icon:'☠',tone:'fire',img:m.img,title:m.n,sub:'Монстр · бой',
-        text:`${m.d}${m.noSword&&p.sword&&!wb.b?' Меч здесь бесполезен.':''}${m.undead&&p.silver?' Серебро жжёт нежить!':''}\n\nПри поражении: ${pen}.${p.shield?' Щит примет удар.':''}${hpLine}`,
+      // t247: без художественного текста; в окне — аватарка героя, на которого нападает монстр
+      await modal({icon:'☠',iconImg:p.portrait!=null?PORTRAITS[p.portrait]:null,tone:'fire',img:m.img,title:m.n,sub:`Нападает на: ${p.name}`,
+        text:`${m.noSword&&p.sword&&!wb.b?'Меч здесь бесполезен. ':''}${m.undead&&p.silver?'Серебро жжёт нежить! ':''}При поражении: ${pen}.${p.shield?' Щит примет удар.':''}${hpLine}`,
         roll:{st:monStat(m),pl:p,guard:!!m.dmg,combat:1,dc,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{
           if(p.luck>0)p.luck--;
           let t;
-          if(win&&coop){const T=tot!=null?tot:r+b,dmg=r===20?mx.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/3)-(m.armor||0));mx.hp=Math.max(0,mx.hp-dmg);   // t131: сила героя и «Ярость» входят в удар
+          if(win&&coop){const T=tot!=null?tot:r+b,dmg=r===20?mx.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/DMG_STEP)-(m.armor||0));mx.hp=Math.max(0,mx.hp-dmg);   // t131: сила героя и «Ярость» входят в удар
             if(mx.hp>0){sfx('success');t=`Удар: −${dmg} ♥ монстру. ${m.n} ещё держится — ${mx.hp} из ${mx.hpMax}. Добейте его!`;addLog(`${p.name} ранил: ${m.n} (${mx.hp}/${mx.hpMax}).`);return t;}}
           if(win){sfx('kill');S.kills=(S.kills||0)+1;const g=between(m.loot);p.gold+=g;t=`${coop?(m.boss?'Босс повержен! В его логове раскрывается лестница вниз. ':'Монстр повержен! '):'Победа! '}Трофей: +${g} золотых.`+trophy(p,m.dc-8);
             if(m.brew){p.potions++;t+=' В котле ведьмы нашлось зелье здоровья ✚.';}
             if(m.win)t+=' '+m.win;}
-          else if(coop&&(mx.frz>0||mx.iceFall))t=mx.iceFall?`${m.n} лежит на льду и не может ответить — сердца целы.`:`${m.n} скован льдом и не может ответить — сердца целы.`;   // t171, t235
+          else if(coop&&(mx.frz>0||mx.iceFall||mx.stunT>0))t=mx.iceFall?`${m.n} лежит на льду и не может ответить — сердца целы.`:mx.stunT>0?`${m.n} оглушён и не может ответить — сердца целы.`:`${m.n} скован льдом и не может ответить — сердца целы.`;   // t171, t235
           else t=shieldSave(p)?`${m.n} бьёт изо всех сил — щит принял удар и раскололся. Ты цел!`:`${m.n} ${m.how||'ранил героя'}: ${harm(p,m)}.`;
           addLog(`${m.n}: ${t}`);return t;}}});
       if(p.voidTp){const rad=p.voidTp;p.voidTp=0;if(!coop&&p.hp>0&&alive(p))await voidTeleport(p,m,rad);}
@@ -501,15 +502,15 @@ async function rangedShot(p,t,R0){
   x.awake=true;sfx('shot');faceHero(p,t.r,t.c);faceMon(t.r,t.c,p.r,p.c);   /* t191 */
   const dc=m.dc-3+Math.min(4,Math.floor((S.depth-1)/2))+scnDcAdj(x),luck=p.luck>0?3:0,cuB=curseB(p),burn=p.burnTurn?-3:0,sB=scnAtkB(p),b=R.b+luck+cuB+burn+sB;
   const bt=[R.b?`${R.w} +${R.b}`:'',luck?'амулет':'',cuB?penLabel(p):'',burn?'ожог −3':'',sB?'проклятый зал −1':''].filter(Boolean).join(', ');
-  const hpLine=`\n\nЗдоровье: ${'♥'.repeat(x.hp)}${'♡'.repeat(Math.max(0,x.hpMax-x.hp))} (${x.hp} из ${x.hpMax}). Попадание: 1 ♥ и ещё по 1 за каждые 3 очка сверх сложности; 20 на кубике — наповал.`;
+  const hpLine=`\n\nЗдоровье: ${'♥'.repeat(x.hp)}${'♡'.repeat(Math.max(0,x.hpMax-x.hp))} (${x.hp} из ${x.hpMax}). Попадание: 1 ♥ и ещё по 1 за каждые ${DMG_STEP} очка сверх сложности; 20 на кубике — наповал.`;
   let hit=false;
   await modal({icon:R.icon,tone:'fire',img:R.img,title:fire?`${R.n}: ${m.n}`:`Выстрел: ${m.n}`,sub:`${fire?'Заклинание · Разум':'Дальний бой'} · ${R.w} · ${t.d} ${plural(t.d,'клетка','клетки','клеток')}`,
-    text:`${p.name} ${R.verb} и целится в цель: ${m.n.toLowerCase()} в ${t.d} ${plural(t.d,'клетке','клетках','клетках')}.\n\nПри промахе ${boss?'босс':'монстр'} далеко и ответить не может.${fire?`\n\nПопадание поджигает цель: −1 ♥ в фазе монстров ${R.burn} раунда.\n\nПерезарядка: ${R.cd} хода.`:''}${hpLine}`,
+    text:`${fire?`Попадание поджигает цель: −1 ♥ в фазе монстров ${R.burn} раунда. Перезарядка: ${R.cd} хода.`:''}${hpLine}`,
     roll:{st:R.st||'dex',pl:p,dc,combat:1,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{
       if(p.luck>0)p.luck--;
       let s;
       if(!win){s=`Промах. ${m.n} заметил ${fire?'чародейку':'стрелка'}.`;addLog(`${p.name}: ${fire?'огненный шар':'выстрел'} мимо — ${m.n}.`);return s;}
-      hit=true;const T=tot!=null?tot:r+b,dmg=r===20?x.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/3)-(m.armor||0))+(R.aim?1:0);x.hp=Math.max(0,x.hp-dmg);   // t180: прицельный — на 1 ♥ больше (минимум 2)
+      hit=true;const T=tot!=null?tot:r+b,dmg=r===20?x.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/DMG_STEP)-(m.armor||0))+(R.aim?1:0);x.hp=Math.max(0,x.hp-dmg);   // t180: прицельный — на 1 ♥ больше (минимум 2)
       const wasFrz=!!(x.frz>0);
       if(fire&&wasFrz)x.frz=null;   // t235: огненный шар по замороженному — наносит урон, снимает заморозку, НЕ поджигает
       const brn=x.hp>0&&fire&&R.burn&&!wasFrz&&!(typeof fireImmune==='function'&&fireImmune(x));   // t211: огненные монстры не горят; t235: оттаивающий не загорается

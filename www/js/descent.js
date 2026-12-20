@@ -17,6 +17,8 @@ const roomIn=(R,Cc)=>R>=0&&Cc>=0&&R<RNn()&&Cc<RNn();
 const levF=()=>coopOn()&&S.levF||null;
 const isLevF=(R,Cc)=>{const L=levF();return !!(L&&L.k===rkey(R,Cc));};
 function frontier(){let n=0;for(const k in S.rooms){const [R,Cc]=k.split(',').map(Number);for(const d of S.rooms[k].exits){const R2=R+RDIR[d][0],C2=Cc+RDIR[d][1];if(isLevF(R2,C2))continue;const [gr,gc]=roomGate(R,Cc,d);if(cell(gr,gc).locked===d)continue;if(roomIn(R2,C2)&&!S.rooms[rkey(R2,C2)])n++;}}return n;}
+// t247: комнату можно сделать запертой сокровищницей, только если ни один другой зал не имеет выхода в неё (единственный проход — за запертой дверью)
+function treasureSealable(R2,C2,back){for(const dd of ['U','R','D','L']){if(dd===back)continue;const nb=S.rooms[rkey(R2+RDIR[dd][0],C2+RDIR[dd][1])];if(nb&&nb.exits.has(OPP[dd]))return false;}return true;}
 function genRoom(R,Cc,from,start){
   const rm={exits:new Set(),trap:null,trapDone:false,n:Object.keys(S.rooms).length+1};
   const fin=isLevF(R,Cc),treas=!!(S.treasureRooms&&S.treasureRooms[rkey(R,Cc)]);   // t180; t237: боковая комната-сокровищница за запертой дверью
@@ -24,12 +26,13 @@ function genRoom(R,Cc,from,start){
   if(from)rm.exits.add(from);
   for(const d of ['U','R','D','L']){if(fin||treas)break;if(d===from)continue;const R2=R+RDIR[d][0],C2=Cc+RDIR[d][1];if(!roomIn(R2,C2))continue;if(isLevF(R2,C2))continue;
     const nb=S.rooms[rkey(R2,C2)];if(nb){if(nb.exits.has(OPP[d]))rm.exits.add(d);continue;}
+    if(S.treasureRooms&&S.treasureRooms[rkey(R2,C2)])continue;   // t247: запертая сокровищница — единственный вход только через свою дверь
     if(RNG()<(start?.75:.5))rm.exits.add(d);}
   S.rooms[rkey(R,Cc)]=rm;
-  const free=()=>fin?[]:['U','R','D','L'].filter(d=>!rm.exits.has(d)&&roomIn(R+RDIR[d][0],Cc+RDIR[d][1])&&!S.rooms[rkey(R+RDIR[d][0],Cc+RDIR[d][1])]&&!isLevF(R+RDIR[d][0],Cc+RDIR[d][1]));
+  const free=()=>(fin||treas)?[]:['U','R','D','L'].filter(d=>!rm.exits.has(d)&&roomIn(R+RDIR[d][0],Cc+RDIR[d][1])&&!S.rooms[rkey(R+RDIR[d][0],Cc+RDIR[d][1])]&&!isLevF(R+RDIR[d][0],Cc+RDIR[d][1])&&!(S.treasureRooms&&S.treasureRooms[rkey(R+RDIR[d][0],Cc+RDIR[d][1])]));   // t247: не к сокровищнице
   if(!from&&!start){
     const nbs=['U','R','D','L'].filter(d=>{const R2=R+RDIR[d][0],C2=Cc+RDIR[d][1];if(!roomIn(R2,C2))return false;const nb=S.rooms[rkey(R2,C2)];
-      if(!nb||isLevF(R2,C2))return false;const [gr,gc]=roomGate(R2,C2,OPP[d]);return !cell(gr,gc).block;});
+      if(!nb||isLevF(R2,C2)||nb.treasure||(S.treasureRooms&&S.treasureRooms[rkey(R2,C2)]))return false;const [gr,gc]=roomGate(R2,C2,OPP[d]);return !cell(gr,gc).block;});   // t247: к сокровищнице не прорубаем
     if(nbs.length&&![...rm.exits].some(d=>S.rooms[rkey(R+RDIR[d][0],Cc+RDIR[d][1])])){
       const d=nbs[Math.floor(RNG()*nbs.length)],R2=R+RDIR[d][0],C2=Cc+RDIR[d][1],nb=S.rooms[rkey(R2,C2)];
       rm.exits.add(d);nb.exits.add(OPP[d]);const [gr,gc]=roomGate(R2,C2,OPP[d]);const gx=cell(gr,gc);if(!gx.arrows.includes(OPP[d]))gx.arrows.push(OPP[d]);}
@@ -46,7 +49,7 @@ function genRoom(R,Cc,from,start){
   // t171: заклинившие двери; t237: запертые двери в боковые сокровищницы (никогда не перекрывают основной маршрут)
   for(const d of rm.exits){const R2=R+RDIR[d][0],C2=Cc+RDIR[d][1],[gr,gc]=roomGate(R,Cc,d);
     if(S.rooms[rkey(R2,C2)]){const [hr,hc]=roomGate(R2,C2,OPP[d]);cell(hr,hc).jam=null;cell(hr,hc).locked=null;continue;}
-    if(!start&&!treas&&!rm.stairs&&roomIn(R2,C2)&&!isLevF(R2,C2)&&(S.lockedN||0)<2&&frontier()>=2&&RNG()<.18){
+    if(!start&&!treas&&!rm.stairs&&roomIn(R2,C2)&&!isLevF(R2,C2)&&!inHall(R2,C2)&&treasureSealable(R2,C2,OPP[d])&&(S.lockedN||0)<2&&frontier()>=2&&RNG()<.18){
       cell(gr,gc).locked=d;S.lockedN=(S.lockedN||0)+1;S.treasureRooms=S.treasureRooms||{};S.treasureRooms[rkey(R2,C2)]=true;continue;}
     if(!start&&!treas&&roomIn(R2,C2)&&RNG()<JAM.p)cell(gr,gc).jam=d;}
   if(!start){const want=RNG()<.3?0:RNG()<.6?1:2,gates=new Set([...rm.exits].map(d=>roomGate(R,Cc,d).join(',')));
@@ -92,12 +95,12 @@ function genRoom(R,Cc,from,start){
 // t237: обыск реквизита (ящики, шкафы, бочки) при шаге на клетку (1 раз на объект)
 function lootPropRoll(k,p,v,v2){
   if(k==='crates'){
-    if(v<.10){p.medkit=(p.medkit||0)+1;return{found:1,item:'medkit',txt:'Набор первой помощи 🩹'};}
+    if(v<.10){p.medkit=(p.medkit||0)+MK_CH;return{found:1,item:'medkit',txt:'Набор первой помощи 🩹 (2/2)'};}
     if(v<.15){p.lockpick=(p.lockpick||0)+1;return{found:1,item:'lockpick',txt:'Воровские отмычки 🗝'};}
     return{found:0};
   }
   if(k==='cab'){
-    if(v<.10){p.medkit=(p.medkit||0)+1;return{found:1,item:'medkit',txt:'Набор первой помощи 🩹'};}
+    if(v<.10){p.medkit=(p.medkit||0)+MK_CH;return{found:1,item:'medkit',txt:'Набор первой помощи 🩹 (2/2)'};}
     if(v<.25){p.potions=(p.potions||0)+1;return{found:1,item:'potion',txt:'Зелье здоровья ✚'};}
     if(v<.28){p.lockKey=(p.lockKey||0)+1;return{found:1,item:'lockKey',txt:'Ключ от двери 🔑'};}
     return{found:0};
@@ -176,11 +179,56 @@ function hallForm(){const h=S.hall;if(!h||h.done)return;h.done=true;
   mons.forEach(([r,c],i)=>{if(h.id==='defend'||i>=3){const x=cell(r,c);Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false});}});
   if(h.id==='defend')for(const [R,Cc] of rooms)S.rooms[rkey(R,Cc)].trap=null;
   if(S.scn&&h.id==='destroy')S.scn.put=S.scn.put.filter(it=>it.k!=='altar');
+  if(h.id==='defend')hallShrink6();   // t247: зал «Защиты алтаря» — 6×6, прилегающие залы открыты
   const k=scnK();const hp=h.id==='defend'?DEF_HP(k):10+2*k,good=h.id==='defend';
   const main=cell(mr,mc);main.so={k:'altar',good:good?1:0,hp,hpMax:hp,big:1};if(!good)delete main.so.good;
   for(const a of [[mr,mc+1],[mr+1,mc],[mr+1,mc+1]])cell(a[0],a[1]).so={k:'altarpart',ref:[mr,mc]};
   S.scn.at=[mr,mc];boardDirty=true;
-  addLog(good?'Алтарь стоит в центре большого зала 8×8.':'Отряд вошёл в большой зал 8×8: тёмный алтарь — в самом центре.');}
+  addLog(good?'Алтарь стоит в центре большого зала 6×6.':'Отряд вошёл в большой зал 8×8: тёмный алтарь — в самом центре.');}
+/* t247: «Защита алтаря» — зал 6×6. Берём внутреннюю часть большого зала 8×8 (смещение 1…6), крайнее кольцо клеток становится стеной (глыбы),
+   кроме проходов наружу (клетка прохода остаётся дверью в кольце). Прилегающие к залу комнаты открываются сразу и соединяются с ним:
+   из них идут волны монстров (и просыпаются те, что там уже стояли). Минимум 4 прохода наружу. Без RNG(), кроме генерации самих соседних залов. */
+function hallShrink6(){const h=S.hall;if(!h)return;
+  const rooms=[[h.R0,h.C0],[h.R0,h.C0+1],[h.R0+1,h.C0],[h.R0+1,h.C0+1]],r0=h.R0*RS,c0=h.C0*RS,W=RS*2;
+  // 1. не меньше 4 проходов наружу (детерминированно по хешу)
+  const faces=[];for(const [R,Cc] of rooms)for(const d of ['U','R','D','L']){const R2=R+RDIR[d][0],C2=Cc+RDIR[d][1];
+    if(inHall(R2,C2)||!roomIn(R2,C2)||isLevF(R2,C2))continue;faces.push({R,Cc,d,R2,C2,o:hsh(R*7+Cc,d.charCodeAt(0),791)});}
+  faces.sort((a,b)=>a.o-b.o);
+  const have=faces.filter(f=>S.rooms[rkey(f.R,f.Cc)].exits.has(f.d));
+  for(const f of faces){if(have.length>=4)break;if(have.includes(f))continue;
+    if(S.rooms[rkey(f.R2,f.C2)]){continue;}   // уже открытый сосед — не трогаем
+    const rm=S.rooms[rkey(f.R,f.Cc)];rm.exits.add(f.d);const [gr,gc]=roomGate(f.R,f.Cc,f.d),gx=cell(gr,gc);if(!gx.arrows.includes(f.d))gx.arrows.push(f.d);have.push(f);}
+  // запертые двери сокровищниц на проходах зала снимаем (до очистки клеток): соседний зал открыт как обычный
+  for(const f of have){const gx=cell(...roomGate(f.R,f.Cc,f.d));if(gx.locked||(S.treasureRooms&&S.treasureRooms[rkey(f.R2,f.C2)])){if(S.treasureRooms&&S.treasureRooms[rkey(f.R2,f.C2)]){delete S.treasureRooms[rkey(f.R2,f.C2)];S.lockedN=Math.max(0,(S.lockedN||0)-1);}gx.locked=null;}gx.jam=null;}
+  // 2. кольцо 8×8 → стена, кроме дверей наружу
+  const gates=new Set(have.map(f=>roomGate(f.R,f.Cc,f.d).join(',')));
+  const inward=new Set();for(const f of have){const [gr,gc]=roomGate(f.R,f.Cc,f.d);inward.add((gr-RDIR[f.d][0])+','+(gc-RDIR[f.d][1]));}
+  for(let i=0;i<W;i++)for(let j=0;j<W;j++){const r=r0+i,c=c0+j,x=cell(r,c),ring=i===0||j===0||i===W-1||j===W-1,k=r+','+c;
+    if(x.stairs||x.stairsHid)continue;
+    if(ring&&!gates.has(k)){Object.assign(x,{block:true,cage:0,wd:null,ev:null,mon:null,hp:null,hpMax:null,awake:false,so:null,trap:null,jam:null,locked:null,arrows:[]});}
+    else if(gates.has(k)||inward.has(k)){Object.assign(x,{block:false,cage:0,ev:null,mon:null,hp:null,hpMax:null,awake:false,jam:null,locked:null});if(gates.has(k))x.wd=null;}}
+  for(let i=0;i<W;i++)for(let j=0;j<W;j++){const r=r0+i,c=c0+j,x=cell(r,c);if(x.block)continue;
+    x.arrows=x.arrows.filter(d=>{const r2=r+D[d][0],c2=c+D[d][1];if(!inB(r2,c2))return false;const y=cell(r2,c2);return !(inHallC(r2,c2)&&y.block);});}
+  for(const f of have){const [gr,gc]=roomGate(f.R,f.Cc,f.d),ir=gr-RDIR[f.d][0],ic=gc-RDIR[f.d][1],g=cell(gr,gc),n=cell(ir,ic),bk=OPP[f.d];
+    if(!g.arrows.includes(bk))g.arrows.push(bk);if(!n.arrows.includes(f.d))n.arrows.push(f.d);}   // проход ↔ клетка за ним всегда связаны
+  // 2б. глыбы-обстановка внутри зала не должны отрезать проходы: прорубаем кратчайший путь (в обход центра — там алтарь 2×2)
+  {const hero=S.players[0],cen=(r,c)=>r-r0>=3&&r-r0<=4&&c-c0>=3&&c-c0<=4,inH=(r,c)=>r-r0>=1&&r-r0<=W-2&&c-c0>=1&&c-c0<=W-2;
+   const link=(r,c,d)=>{const x=cell(r,c),y=cell(r+D[d][0],c+D[d][1]);if(!x.arrows.includes(d))x.arrows.push(d);if(!y.arrows.includes(OPP[d]))y.arrows.push(OPP[d]);};
+   const reachSet=()=>{const seen=new Set([hero.r*N+hero.c]),q=[[hero.r,hero.c]];while(q.length){const [r,c]=q.pop();for(const d of ['U','R','D','L']){if(!passOpen(r,c,d))continue;const a2=r+D[d][0],b2=c+D[d][1],k=a2*N+b2;if(seen.has(k))continue;if(cell(a2,b2).block)continue;seen.add(k);q.push([a2,b2]);}}return seen;};
+   for(const f of have){const [gr,gc]=roomGate(f.R,f.Cc,f.d),ir=gr-RDIR[f.d][0],ic=gc-RDIR[f.d][1];let rs=reachSet();if(rs.has(ir*N+ic))continue;
+     const prev=new Map([[ir*N+ic,null]]),q=[[ir,ic]];let end=null;
+     while(q.length&&!end){const [r,c]=q.shift();for(const d of ['U','R','D','L']){const a2=r+D[d][0],b2=c+D[d][1],k=a2*N+b2;if(prev.has(k)||!inH(a2,b2)||cen(a2,b2))continue;const t=cell(a2,b2);if(t.stairs||t.stairsHid)continue;prev.set(k,[r,c,d]);if(rs.has(k)){end=[a2,b2];break;}q.push([a2,b2]);}}
+     if(!end)continue;let cur=end;
+     while(prev.get(cur[0]*N+cur[1])){const [pr,pc,d]=prev.get(cur[0]*N+cur[1]);const t=cell(cur[0],cur[1]);t.block=false;t.cage=0;t.ev=null;const s0=cell(pr,pc);s0.block=false;s0.cage=0;link(pr,pc,d);cur=[pr,pc];}}}
+  // 3. открыть и соединить прилегающие комнаты
+  for(const f of have){const [gr,gc]=roomGate(f.R,f.Cc,f.d),gx=cell(gr,gc);
+    if(!S.rooms[rkey(f.R2,f.C2)])genRoom(f.R2,f.C2,OPP[f.d],false);
+    const nb=S.rooms[rkey(f.R2,f.C2)];if(!nb)continue;
+    if(!nb.exits.has(OPP[f.d])){nb.exits.add(OPP[f.d]);const [hr,hc]=roomGate(f.R2,f.C2,OPP[f.d]),hx=cell(hr,hc);if(!hx.arrows.includes(OPP[f.d]))hx.arrows.push(OPP[f.d]);}
+    const [hr,hc]=roomGate(f.R2,f.C2,OPP[f.d]),hx=cell(hr,hc);hx.jam=null;hx.locked=null;
+    for(let i=0;i<RS;i++)for(let j=0;j<RS;j++){const y=cell(f.R2*RS+i,f.C2*RS+j);if(y.ev==='monster'){y.awake=true;y.visited=false;}}   // монстры соседних залов идут к алтарю
+  }
+  h.gates=have.map(f=>({R:f.R,Cc:f.Cc,d:f.d,R2:f.R2,C2:f.C2}));boardDirty=true;boardFull=true;}
 function revealRoomAt(r,c,from){if(!inB(r,c))return;const R=Math.floor(r/RS),Cc=Math.floor(c/RS);if(S.rooms[rkey(R,Cc)])return;
   // откуда вошли: если клетка — середина стороны, вход с этой стороны
   let f=null;if(from)for(const d of ['U','R','D','L']){const [gr,gc]=roomGate(R,Cc,d);if(gr===r&&gc===c&&d===from)f=d;}
@@ -238,7 +286,7 @@ function roomTrapWho(rm){const inRoom=S.players.filter(q=>alive(q)&&roomAt(q.r,q
 function coopStart(){
   S.rooms={};S.pud=[];S.hall=null;S.stairs=null;S.exitOpen=false;S.bossUp=false;S.taskSeen=null;S.levF=null;S.lockedN=0;S.treasureRooms={};   // t177, t180, t237
   const m=Math.floor(RNn()/2),b0=m*RS,c0=m*RS,spots=[[b0+2,c0+1],[b0+2,c0+2],[b0+1,c0+1],[b0+1,c0+2]];
-  S.players.forEach((q,i)=>{if(S.depth===1&&!q._t237Init){q.medkit=1;q.lockKey=q.lockKey||0;q.lockpick=q.lockpick||0;q.bleed=0;q.permaDead=false;q._t237Init=1;}if(q.mode==='dead'&&!q.permaDead){q.mode='out';q.hp=1;q.bleed=0;}if(q.mode!=='out')return;
+  S.players.forEach((q,i)=>{if(S.depth===1&&!q._t237Init){q.medkit=MK_CH;q.lockKey=q.lockKey||0;q.lockpick=q.lockpick||0;q.bleed=0;q.permaDead=false;q._t237Init=1;}if(q.mode==='dead'&&!q.permaDead){q.mode='out';q.hp=1;q.bleed=0;}if(q.mode!=='out')return;
     q.home=spots[i%4];q.r=q.home[0];q.c=q.home[1];q.trail=[[q.r,q.c]];q.stun=0;q.iceFall=false;q.cursedRitual=null;newLeg(q);ammoOf(q);});
   genRoom(m,m,null,true);
   for(let i=0;i<RS;i++)for(let j=0;j<RS;j++)cell(b0+i,c0+j).visited=true;

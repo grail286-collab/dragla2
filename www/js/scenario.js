@@ -62,7 +62,9 @@ function descDoor(p){
   for(const d of x.arrows){const r=p.r+D[d][0],c=p.c+D[d][1];if(!inB(r,c))continue;
     const R=Math.floor(r/RS),Cc=Math.floor(c/RS);if(S.rooms[rkey(R,Cc)])continue;return {d,r,c};}
   return null;}
-const descDown=p=>S.players.filter(q=>q!==p&&alive(q)&&q.iceFall&&q.r!=null&&nearP(p,q.r,q.c));   // t237: 0 ♥ поднимается ТОЛЬКО наступанием на клетку с аптечкой; здесь — только iceFall
+// t247: рядом (или на одной клетке) упавший на льду (бесплатно) или павший при 0 ♥ (нужен заряд Набора первой помощи) — над ним кнопка помощи
+const descDown=p=>S.players.filter(q=>q!==p&&q.r!=null&&((alive(q)&&q.iceFall)||(q.mode==='dead'&&!q.permaDead))&&nearP(p,q.r,q.c));
+const reviveOk=(p,q)=>!!q&&(q.mode==='dead'?(p.medkit||0)>0:alive(q)&&q.iceFall);
 const descAllies=p=>S.players.filter(q=>q!==p&&alive(q)&&nearP(p,q.r,q.c));
 function descMerch(p){
   for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const r=p.r+dr,c=p.c+dc;if(!inB(r,c)||!nearP(p,r,c))continue;const x=cell(r,c);
@@ -78,7 +80,7 @@ const anyGive=p=>descAllies(p).length>0&&['potion','medkit','lockKey','lockpick'
 function descActs(p){
   const has=!!(p&&p.ap&&p.ap.act>0&&alive(p));
   return [
-    {k:'revive',ok:has&&descDown(p).length>0},
+    {k:'revive',ok:has&&descDown(p).some(q=>reviveOk(p,q))},
     {k:'help',ok:has&&descHelp(p).length>0},   // t171
     {k:'disarm',ok:has&&descTraps(p).length>0},
     {k:'door',ok:has&&!!descDoor(p)},
@@ -161,9 +163,10 @@ async function descAction(k,d={}){
       if(q&&alive(q)&&q.iceFall&&descDown(p).includes(q)){p.ap.act--;did=true;q.iceFall=false;sfx('potion');
         addLog(`${p.name} поднимает ${q.name} со льда (действие).`);boardDirty=true;boardFull=true;render();
         await modal({icon:'❄',tone:'good',title:`Поднят со льда: ${q.name}`,sub:`Действие · ${p.name}`,text:`${p.name} помогает ${q.name} подняться со скользкого льда. Союзника со льда можно поднимать сколько угодно раз без расхода аптечки.`});}
-      else if(q&&q.mode==='dead'&&descDown(p).includes(q)){p.ap.act--;did=true;q.mode='out';q.hp=1;q.stun=0;q.iceFall=false;newLeg(q);q.trail=[[q.r,q.c]];sfx('potion');
-        addLog(`${p.name} поднимает ${q.name} на ноги: 1 ♥ (действие).`);render();
-        await modal({icon:'✚',tone:'good',iconImg:q.portrait!=null?PORTRAITS[q.portrait]:null,title:`${q.name} снова в строю`,sub:`Помог ${p.name}`,text:`${p.name} поднимает соратника на ноги. ${q.name} встаёт с 1 ♥ и ходит в свою очередь.`});}}
+      else if(q&&q.mode==='dead'&&!q.permaDead&&descDown(p).includes(q)){
+        if(!((p.medkit||0)>0)){toast('Нужен Набор первой помощи 🩹, чтобы поднять '+q.name+'!',2400);return;}
+        p.medkit--;p.ap.act--;did=true;q.mode='out';q.hp=1;q.stun=0;q.bleed=0;q.iceFall=false;newLeg(q);q.trail=[[q.r,q.c]];sfx('potion');   // t247: 1 заряд из 2
+        addLog(`${p.name} поднимает ${q.name} Набором первой помощи: 1 ♥ (действие; в наборе ${p.medkit>0?mkLabel(p):'пусто'}).`);toast(`🩹 ${p.name} поднял ${q.name} (1 ♥)`,2400);boardDirty=true;boardFull=true;render();}}
     else if(k==='disarm'){const list=descTraps(p);
       const t=list.find(x=>d.room?x.room:(x.r===d.r&&x.c===d.c))||list[0];
       if(t){p.ap.act--;did=true;
@@ -194,7 +197,7 @@ async function descAction(k,d={}){
     else if(k==='give'){const q=S.players[d.q],it=d.it,id=d.id;
       if(q&&GIVE_N[it]&&giveTo(p,it,id).includes(q)){p.ap.act--;did=true;
         if(it==='potion'){p.potions--;q.potions=(q.potions||0)+1;}
-        else if(it==='medkit'){p.medkit--;q.medkit=(q.medkit||0)+1;}
+        else if(it==='medkit'){const n=(p.medkit%MK_CH)||MK_CH;p.medkit-=n;q.medkit=(q.medkit||0)+n;}
         else if(it==='lockKey'){p.lockKey--;q.lockKey=(q.lockKey||0)+1;}
         else if(it==='lockpick'){p.lockpick--;q.lockpick=(q.lockpick||0)+1;}
         else if(it==='haste'){p.hasteP--;q.hasteP=(q.hasteP||0)+1;}
@@ -218,7 +221,7 @@ async function descAction(k,d={}){
 function cpuDescPick(p){
   const no=k=>p.cpuNo&&p.cpuNo[S.turnNo+':'+k];
   const a=Object.fromEntries(descActs(p).map(x=>[x.k,x.ok]));
-  if(a.revive&&!no('revive'))return {k:'revive',q:S.players.indexOf(descDown(p)[0])};
+  if(a.revive&&!no('revive'))return {k:'revive',q:S.players.indexOf(descDown(p).find(q=>reviveOk(p,q)))};
   if(a.help&&!no('help'))return {k:'help',q:S.players.indexOf(descHelp(p)[0])};   // t171
   if(!no('carry')&&prisCarryGood(p))return {k:'carry'};   // t203
   if(a.scn&&!no('scn')&&scnActs(p).some(x=>x.a!=='uncurse'||!ritualDanger(p))){const L=scnActs(p).filter(x=>x.a!=='uncurse'||!ritualDanger(p)),o=['ritual','lever','free','cache','take','uncurse','strike'];L.sort((x,y)=>o.indexOf(x.a)-o.indexOf(y.a));return L[0].d;}   // t169
@@ -244,7 +247,7 @@ function daskCand(p){
   const out=[];
   scnActs(p).forEach(a=>{if(a.a==='lever'||a.a==='cache'||a.a==='take'||a.a==='free')return;   // t219/t220: рычаг, механизмы и узник — кнопкой над объектом
     out.push({key:'scn'+a.a+a.r+','+a.c,q:a.q,sub:a.sub,d:a.d});});   // t169: действия сценария
-  if(!whyCarry(p))out.push({key:'carry'+S.turnNo,q:'Взять пленника на плечи?',sub:'−1 ♥ · до конца хода пленник идёт вместе с Берсерком',d:{k:'carry'}});   // t203
+  // t247: вопрос «Взять пленника?» убран — достаточно кнопки с цепями над узником
   // t137: вопрос «Помочь соратнику?» убран — поднимает значок двух фигурок над павшим (paintActIcons)
   descHelp(p).forEach(q=>{const H=heldBy(q),i=S.players.indexOf(q);out.push({key:'help'+i,q:`Помочь ${q.name} ${H.q}?`,sub:`${H.stn} d20, сложность ${H.dc} — действие`,d:{k:'help',q:i}});});   // t171
   descTraps(p).forEach(t=>{const tr=TRAPS[t.room?roomAt(p.r,p.c).trap:cell(t.r,t.c).trap??0];
@@ -261,7 +264,7 @@ function paintActIcons(p,ok){
   const list=[];
   if(ok&&p){const dd=descDoor(p);
     if(dd){const jm=jamAt(p,dd);list.push({k:jm?'jam':'door',key:(jm?'jam':'door')+dd.r+','+dd.c,a:[p.r,p.c],b:[dd.r,dd.c],h:.95,d:{k:'door'},t:jm?(doorStrong(p)?'Выбить заклинившую дверь (без проверки, действие)':`Выбить заклинившую дверь (Сила ${JAM.dc}, действие)`):'Открыть дверь (действие)'});}
-    descDown(p).forEach(q=>{const i=S.players.indexOf(q);list.push({k:'revive',key:'revive'+i,a:[q.r,q.c],h:1.55,d:{k:'revive',q:i},t:`Поднять: ${q.name} (действие)`});});
+    descDown(p).forEach(q=>{const i=S.players.indexOf(q),no=reviveOk(p,q)?'':'нужен Набор первой помощи';list.push({k:'revive',key:'revive'+i+(no?'x':''),a:[q.r,q.c],h:1.55,d:{k:'revive',q:i},dis:no,t:no?`Нельзя поднять ${q.name}: ${no}`:q.mode==='dead'?`Поднять: ${q.name} (действие, набор ${mkLabel(p)})`:`Поднять: ${q.name} (действие)`});});
     if(p.cls==='orc'&&!p.carry&&prisNear(p)){const w=whyCarry(p),at=S.scn.at;list.push({k:'carry',key:'carry'+(w?'x':''),a:at,h:1.45,d:{k:'carry'},dis:w,t:w?`Нельзя: ${w}`:'Взять пленника на плечи (−1 ♥)'});}   // t203
     descHelp(p).forEach(q=>{const i=S.players.indexOf(q),H=heldBy(q);list.push({k:'help',key:'help'+i,a:[q.r,q.c],h:1.55,d:{k:'help',q:i},t:`Помочь: ${q.name} — ${H.q} (${H.stn} ${H.dc}, действие)`});});}
   // t219/t220: вместо вопросов «Да/Нет» — кнопки над объектом: весы над торговцем, шестерёнка над рычагом/механизмом, оковы над узником
@@ -490,7 +493,7 @@ function scnStart(){
     put:[],got:0,need:0,fails:0,prog:0,hp:{},ann:false,cn:0};
   S.players.forEach(q=>{q.art=0;});
   const m=startRoomI(),b0=m*RS,c0=m*RS,corner=[[b0,c0],[b0,c0+3],[b0+3,c0+3],[b0+3,c0]];
-  const free=()=>{const i=corner.findIndex(([r,c])=>!cell(r,c).so&&!cell(r,c).ev&&!S.players.some(q=>q.r===r&&q.c===c));return i<0?null:corner.splice(i,1)[0];};
+  const free=()=>{const i=corner.findIndex(([r,c])=>!cell(r,c).so&&!cell(r,c).ev&&!cell(r,c).block&&!S.players.some(q=>q.r===r&&q.c===c));return i<0?null:corner.splice(i,1)[0];};   // t247: не в стене кольца зала 6×6
   if(id==='levers'){sc.need=2;sc.put=[{k:'lever',n:3},{k:'lever',n:4,far:1}];levColumn(m);}
   else if(id==='prisoner')sc.put=[{k:'prisoner',n:3,hp:2,fake:RNG()<1/6}];
   else if(id==='defend'){hallPlan(id);hallForm();sc.need=DEF_ROUNDS;sc.wacc=0;const h=S.hall;   // t191: большой зал вокруг стартового, алтарь 2×2 в центре; угол стартового зала у центра — под алтарь
@@ -714,6 +717,7 @@ async function scnElite(){const sc=S.scn;if(!sc||sc.id!=='hunt'||sc.done)return;
   const pos=scnCells('elite')[0];if(!pos)return;let [r,c]=pos;const x=cell(r,c),m=MONSTERS[x.mon];
   if(x.rest){x.rest=0;return;}
   if(x.frz>0)return;   // t171: скованная льдом элита стоит
+  if(x.stunT>0){x.stunT--;addLog(`${m.n} оглушён и не ходит${x.stunT?'':' — в следующем раунде встанет'}.`);boardDirty=true;boardFull=true;return;}   // t247
   if(x.oilSk>0){x.oilSk=null;addLog(`${m.n} выбирается из масла — пропускает ход.`);boardDirty=true;return;}   // t211
   const home=sc.home||[startRoomI()*RS+1,startRoomI()*RS+1];
   const goal=(a,b)=>a===home[0]&&b===home[1];
@@ -840,7 +844,9 @@ async function scnTick(){const sc=S.scn;if(!COOP()||!sc||S.over)return;
     if(sc.id==='defend'&&sc.at){const so=cell(sc.at[0],sc.at[1]).so;
       S.players.forEach(q=>{if(alive(q)&&q.hp<maxHP(q)&&q.r>=sc.at[0]-1&&q.r<=sc.at[0]+(so&&so.big?2:1)&&q.c>=sc.at[1]-1&&q.c<=sc.at[1]+(so&&so.big?2:1)){q.hp++;addLog(`Алтарь лечит ${q.name}: +1 ♥.`);}});
       if(so&&so.hp>0&&sc.t<sc.need){const m=startRoomI(),rm=S.rooms[rkey(m,m)],gates=[];
-        if(S.hall&&S.hall.done){for(const R of [S.hall.R0,S.hall.R0+1])for(const C2 of [S.hall.C0,S.hall.C0+1]){const q=S.rooms[rkey(R,C2)];if(q)for(const d of q.exits){if(inHall(R+RDIR[d][0],C2+RDIR[d][1]))continue;const g=roomGate(R,C2,d);if(scnFreeCell(g[0],g[1]))gates.push(g);}}}   // t191: волны входят в большой зал через его внешние проходы
+        if(S.hall&&S.hall.done){for(const R of [S.hall.R0,S.hall.R0+1])for(const C2 of [S.hall.C0,S.hall.C0+1]){const q=S.rooms[rkey(R,C2)];if(q)for(const d of q.exits){if(inHall(R+RDIR[d][0],C2+RDIR[d][1]))continue;
+          const R2=R+RDIR[d][0],Cn=C2+RDIR[d][1],nb=S.rooms[rkey(R2,Cn)],g=nb?roomGate(R2,Cn,OPP[d]):roomGate(R,C2,d);   // t247: волна появляется в прилегающей комнате у прохода и входит в зал оттуда
+          if(scnFreeCell(g[0],g[1]))gates.push(g);}}}
         else for(const d of rm.exits){const g=roomGate(m,m,d);if(scnFreeCell(g[0],g[1]))gates.push(g);}
         sc.wacc=(sc.wacc||0)+defPerRound();const w=Math.floor(sc.wacc+1e-9);sc.wacc-=w;let k=0;   // t203
         for(let i=0;i<w;i++){const sp=gates.length?gates:roomFree(sc.at[0],sc.at[1],true).filter(([a,b])=>cheb(a,b,sc.at[0],sc.at[1])>=2);

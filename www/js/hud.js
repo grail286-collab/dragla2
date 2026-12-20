@@ -151,7 +151,7 @@ function invDo(kind,id){
   else if(kind==='abil')act('abil');
 }
 function csRow(ico,cls,name,desc,cnt,act){
-  const mid=cnt==null||cnt===''?'':`<span class="cscnt">×${cnt}</span>`;
+  const mid=cnt==null||cnt===''?'':`<span class="cscnt">${/^\d+\/\d/.test(String(cnt))?'':'×'}${cnt}</span>`;
   let right=mid;
   const acts=(Array.isArray(act)?act:[act]).filter(Boolean);act=acts[0]||null;
   if(acts.length){
@@ -217,7 +217,7 @@ function paintCharSheet(){
   if(p.lockpick>0)gear.push(csRow('🗝','y','Воровские отмычки','Взлом запертой двери (Следопыт — 80%, остальные — 45%)',p.lockpick,gv('lockpick')));
   const actOn=inv;  // действия только в инвентаре текущего локального героя; чужой лист — только чтение
   if(p.potions>0)cons.push(csRow('✚','g','Зелье здоровья','Восстанавливает 1 ♥ (редко выдыхается или оказывается отравой)',p.potions,[actOn?{kind:'potion',label:'Выпить',why:whyPotion(p)}:null,gv('potion')]));
-  if(p.medkit>0)cons.push(csRow('🩹','g','Набор первой помощи','Поднимает упавшего союзника (0 ♥), наступив на его клетку (расходуется)',p.medkit,gv('medkit')));
+  if(p.medkit>0)cons.push(csRow('🩹','g','Набор первой помощи','Поднимает упавшего союзника (0 ♥): кнопка помощи над ним, действие. Набор рассчитан на 2 использования',mkLabel(p),gv('medkit')));
   if(p.bombs>0)cons.push(csRow('✹','s','Сонная бомба','В логове усыпляет дракона на несколько поисков без риска',p.bombs));
   if(p.hasteP>0)cons.push(csRow('»','g','Зелье скорости','Перед броском: 3 хода +1 шаг к броску d4',p.hasteP,[actOn?{kind:'haste',label:'Выпить',why:whyHaste(p)}:null,gv('haste')]));
   if(p.cloak>0)cons.push(csRow('❖','s','Плащ-невидимка','Накинуть перед броском: 3 хода охотники тебя не видят',p.cloak,actOn?{kind:'cloak',label:'Накинуть',why:whyCloak(p)}:null));

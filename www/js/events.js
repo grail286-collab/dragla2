@@ -133,7 +133,7 @@ const SHOP={
 function shopItems(p,kind,scr){
   if(kind==='P')return[
     {k:'potion',n:'Зелье здоровья ✚',d:'+1 ♥ в любой ход',price:40,ok:()=>true,buy:()=>{p.potions++;}},
-    ...(coopOn()?[{k:'medkit',n:'Набор первой помощи 🩹',d:'поднимает упавшего союзника (0 ♥), наступив на его клетку',price:50,ok:()=>true,buy:()=>{p.medkit=(p.medkit||0)+1;}}]:[]),
+    ...(coopOn()?[{k:'medkit',n:'Набор первой помощи 🩹',d:'поднимает упавшего союзника (0 ♥). 2 использования',price:50,ok:()=>true,buy:()=>{p.medkit=(p.medkit||0)+MK_CH;}}]:[]),
     {k:'haste',n:'Зелье скорости »',d:'3 хода +1 шаг (пить из инвентаря)',price:35,ok:()=>true,buy:()=>{p.hasteP=(p.hasteP||0)+1;}},
     ...scr.map((id,i)=>({k:'s'+i,n:`${/^Свиток/.test(SCROLLS[id].n)?SCROLLS[id].n:'Свиток «'+SCROLLS[id].n+'»'} §`,d:SCROLLS[id].d.split(/\.\s/)[0].replace(/\.$/,''),price:45,ok:()=>!scr.bought||!scr.bought.includes(i),buy:()=>{p.scrolls=p.scrolls||[];p.scrolls.push(id);(scr.bought=scr.bought||[]).push(i);}}))];
   return[
@@ -151,27 +151,31 @@ function shopItems(p,kind,scr){
 async function merchant(p,kind){
   const M=SHOP[kind];sfx('shroom');
   const scr=kind==='P'?(()=>{const a=randomScroll();let b=randomScroll();for(let i=0;i<4&&b===a;i++)b=randomScroll();return a===b?[a]:[a,b];})():[];
-  const items=shopItems(p,kind,scr),hi=M.hi[rnd(M.hi.length)],ad=M.ad[rnd(M.ad.length)];
+  const items=shopItems(p,kind,scr);
   addLog(`${p.name} встретил торговца: ${M.title}.`);
-  let first=true,spent=0;
+  let spent=0;
+  const cpuPick=(can)=>{const has=k=>can.some(it=>it.k===k);
+    if(kind==='P'&&has('medkit')&&!(p.medkit>0)&&p.gold>=90)return'medkit';
+    if(kind==='P'&&has('potion')&&p.potions<1&&p.gold>=90)return'potion';
+    if(kind==='W'&&has('ammo_archer')&&p.gold>=30&&(ammoTarget(p,'archer').ammo||0)<=5)return'ammo_archer';   // t195
+    if(kind==='W'&&has('ammo_ranger')&&p.gold>=30&&(ammoTarget(p,'ranger').ammo||0)<=4)return'ammo_ranger';
+    if(kind==='W'&&has('sword')&&p.gold>=140)return'sword';
+    if(kind==='W'&&has('shield')&&p.gold>=200)return'shield';
+    if(kind==='W'&&has('mantle')&&p.gold>=520)return'mantle';
+    return'leave';};
   for(;;){
+    // t247: список — только кнопки с названиями; пояснение предмета — во втором окне («Купить» / «Назад»)
     const av=items.filter(it=>it.ok()),can=av.filter(it=>p.gold>=it.price);
-    const list=av.map(it=>`• ${it.n} — ${it.price} 💰 · ${it.d}`).join('\n');
-    const v=await modal({icon:'⚖',tone:'gold',img:M.img,title:M.title,sub:first?'Бродячий торговец':`Потрачено ${spent} золотых`,
-      text:`${first?hi+'\n\n':''}${av.length?list:'Товар кончился!'}\n\nВ мешке ${p.gold} золотых.${first?'\n\n'+ad:''}`,
-      buttons:[...can.map(it=>({label:`${it.n.replace(/ [^ ]+$/,'')} — ${it.price}`,value:it.k})),{label:spent?'Спасибо, хватит':'Уйти',cls:'primary',value:'leave'}],
-      cpuPick:()=>{const has=k=>can.some(it=>it.k===k);
-        if(kind==='P'&&has('medkit')&&!(p.medkit>0)&&p.gold>=90)return'medkit';
-        if(kind==='P'&&has('potion')&&p.potions<1&&p.gold>=90)return'potion';
-        if(kind==='W'&&has('ammo_archer')&&p.gold>=30&&(ammoTarget(p,'archer').ammo||0)<=5)return'ammo_archer';   // t195
-        if(kind==='W'&&has('ammo_ranger')&&p.gold>=30&&(ammoTarget(p,'ranger').ammo||0)<=4)return'ammo_ranger';
-        if(kind==='W'&&has('sword')&&p.gold>=140)return'sword';
-        if(kind==='W'&&has('shield')&&p.gold>=200)return'shield';
-        if(kind==='W'&&has('mantle')&&p.gold>=520)return'mantle';
-        return'leave';}});
-    first=false;
+    const v=await modal({icon:'⚖',tone:'gold',img:M.img,title:M.title,sub:`💰 ${p.gold}`,text:av.length?'':'Товар кончился!',
+      buttons:[...av.map(it=>({label:`${it.n.replace(/ [^ ]+$/,'')} — ${it.price}`,cls:p.gold>=it.price?'':'dim',value:it.k})),{label:spent?'Спасибо, хватит':'Уйти',cls:'primary',value:'leave'}],
+      cpuPick:()=>cpuPick(can)});
     const it=items.find(x=>x.k===v);
-    if(!it||v==='leave'||p.gold<it.price||!it.ok())break;
+    if(!it||v==='leave')break;
+    const ok=p.gold>=it.price&&it.ok();
+    const w=await modal({icon:'⚖',tone:'gold',title:it.n.replace(/ [^ ]+$/,''),sub:`${it.price} 💰 · в мешке ${p.gold}`,text:it.d.charAt(0).toUpperCase()+it.d.slice(1)+(p.gold<it.price?'\n\nНе хватает золота.':''),
+      buttons:[{label:`Купить — ${it.price}`,cls:ok?'primary':'dim',value:ok?'buy':'noGold'},{label:'Назад',value:'back'}],
+      cpuPick:()=>v===cpuPick(can)?'buy':'back'});
+    if(w!=='buy')continue;
     p.gold-=it.price;spent+=it.price;it.buy();sfx('coins');
     addLog(`${p.name} купил у ${M.who}а: ${it.n.replace(/ [^ ]+$/,'')} за ${it.price} золотых.`);render();
     if(it.k==='rope'&&!p.cpu)toast('Боровик клянётся, что верёвка «почти новая». Пахнет плесенью…',3600);
