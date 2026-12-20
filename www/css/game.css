@@ -1414,3 +1414,16 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 /* t247: торговец — недоступные по золоту товары приглушены; окно хот-сита — только кнопка */
 #mbtns button.dim{opacity:.55;filter:grayscale(.55)}
 #sheet.onlybtn #mtitle,#sheet.onlybtn #msub,#sheet.onlybtn #mtext{display:none}
+/* t249: окно «только кнопка» — аватарка по центру над кнопкой, без пустоты справа (.mhead — flex-строка, пустой блок заголовка занимал место) */
+#sheet.onlybtn .mhead{justify-content:center;gap:0}
+#sheet.onlybtn .mhead>div:not(.micon){display:none}
+#sheet.onlybtn .micon{width:72px;height:72px;font-size:32px}
+#sheet.onlybtn .sbody{gap:10px;align-items:center}
+.tsel{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.tsel select{width:100%;min-height:46px;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--frame);background:var(--panel-lo);color:var(--ink);font-family:inherit}
+#sheet.onlybtn #mbtns{width:100%}#sheet.onlybtn #mbtns button{width:92%;white-space:nowrap;padding-left:8px;padding-right:8px}
+
+/* t251: правый аватар в строке заголовка (бой: на кого нападает монстр); окно хода — аватар слева + «Ход игрока …» */
+.mhead .mhtx{flex:1 1 auto;min-width:0}
+.mhead .micon2{margin-left:auto}
+.micon2[hidden]{display:none}
