@@ -176,11 +176,11 @@ function hallForm(){const h=S.hall;if(!h||h.done)return;h.done=true;
   for(const [R,Cc] of rooms){const rm=S.rooms[rkey(R,Cc)];for(const d of ['U','R','D','L'])if(inHall(R+RDIR[d][0],Cc+RDIR[d][1]))rm.exits.add(d);}
   // монстров в большом зале не больше 3 (по хешу клетки); в «Защите» — ни одного, пока не пошли волны
   const mons=hc.filter(([r,c])=>cell(r,c).ev==='monster').sort((a,b)=>hsh(a[0],a[1],781)-hsh(b[0],b[1],781));
-  mons.forEach(([r,c],i)=>{if(h.id==='defend'||i>=3){const x=cell(r,c);Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false});}});
+  mons.forEach(([r,c],i)=>{if(h.id==='defend'||i>=(h.id==='destroy'?4:3)){const x=cell(r,c);Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false});}});
   if(h.id==='defend')for(const [R,Cc] of rooms)S.rooms[rkey(R,Cc)].trap=null;
   if(S.scn&&h.id==='destroy')S.scn.put=S.scn.put.filter(it=>it.k!=='altar');
   if(h.id==='defend')hallShrink6();   // t247: зал «Защиты алтаря» — 6×6, прилегающие залы открыты
-  const k=scnK();const hp=h.id==='defend'?DEF_HP(k):10+2*k,good=h.id==='defend';
+  const k=scnK();const hp=h.id==='defend'?DEF_HP(k):6+k,good=h.id==='defend';
   const main=cell(mr,mc);main.so={k:'altar',good:good?1:0,hp,hpMax:hp,big:1};if(!good)delete main.so.good;
   for(const a of [[mr,mc+1],[mr+1,mc],[mr+1,mc+1]])cell(a[0],a[1]).so={k:'altarpart',ref:[mr,mc]};
   S.scn.at=[mr,mc];boardDirty=true;
