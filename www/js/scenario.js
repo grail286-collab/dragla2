@@ -1035,8 +1035,24 @@ function scnTaskText(prog){const sc=S.scn,T=SCN[sc.id],mod=scnMod(),L=[];
   return L.join('\n');}
 function scnTask(start){if(!S||!S.scn)return Promise.resolve();const T=SCN[S.scn.id];
   const hold=start&&!S.online;if(hold)TASK_HOLD=true;
+  // t249: для тестов — в окне задания этажа выпадающий список «другое задание» (только без сети, до первого хода этажа)
+  const testPick=start&&!S.online&&S.rules==='descent'&&S.scn.t===0;
   return modal({local:true,icon:T.ic,tone:'gold',title:`Уровень ${S.depth}: ${T.n}`,sub:start?'Задание этажа':`Задание и прогресс${S.scn.done?' · цель выполнена ✓':''}`,text:scnTaskText(!start),
-    buttons:[{label:start?'Начать':'Понятно',cls:'primary',value:true}]}).finally(()=>{if(hold)TASK_HOLD=false;});}
+    buttons:[{label:start?'Начать':'Понятно',cls:'primary',value:true},...(testPick?[{label:'🧪 Другое задание (тест)',value:'pick'}]:[])]}).then(async v=>{
+      if(v!=='pick')return;
+      const id=await scnTestPicker();if(!id||id===S.scn.id)return scnTask(true);
+      scnTestApply(id);return scnTask(true);}).finally(()=>{if(hold)TASK_HOLD=false;});}
+// t249: тестовый выбор задания этажа — выпадающий список (нативный select: на iPhone открывается системным списком)
+function scnTestPicker(){
+  const opts=Object.keys(SCN).map(k=>`<option value="${k}"${k===S.scn.id?' selected':''}>${SCN[k].ic} ${esc(SCN[k].n)}</option>`).join('');
+  return new Promise(res=>{
+    modal({local:true,onlyBtn:false,icon:'🧪',tone:'gold',title:'Задание для теста',sub:'Этаж будет построен заново',
+      html:`<label class="tsel"><span>Задание этажа</span><select id="tsel" aria-label="Задание этажа">${opts}</select></label>`,
+      buttons:[{label:'Применить',cls:'primary',onClick:()=>{const v=($('tsel')||{}).value;MODAL&&MODAL.close();res(v);}},{label:'Назад',cls:'mback',value:null}]}).then(v=>{if(v===null)res(null);});});}
+function scnTestApply(id){
+  const cyc=Math.floor((S.depth-1)/10);S.scnPlan=S.scnPlan||{};S.scnPlan[cyc]=(S.scnPlan[cyc]||scnPlan()).slice();S.scnPlan[cyc][(S.depth-1)%10]=id;
+  S.cells=Array.from({length:N},()=>Array.from({length:N},blank));S.met={};coopStart();
+  addLog(`🧪 Тест: задание этажа заменено — «${SCN[id].n}».`);buildPills();boardDirty=true;boardFull=true;render();follow();}
 function scnInfoText(){const sc=S.scn,T=SCN[sc.id],mod=scnMod();
   return `Уровень ${S.depth}: «${T.n}»${sc.done?' — выполнено ✓':''}.\n\nЦель: ${T.goal}.${sc.lim?` Лимит: ${sc.lim} ${plural(sc.lim,'раунд','раунда','раундов')} (идёт ${Math.min(sc.lim,sc.t+1)}-й).`:''}\nПровал: ${T.lose}.\n${T.feat}\n\nМодификатор d6: ${mod.ic} ${mod.n} — ${mod.d}.${sc.bonus?'\nНаграда за прошлый этаж без потерь: зелье и +2 раунда к лимиту.':''}${scnK()?`\nКруг ${Math.floor((S.depth-1)/10)+1}: монстры +${12*scnK()}% к здоровью и урону, лимиты короче.`:''}\n\nЛестница вниз открывается после цели уровня, у неё ждёт босс.`;}
 function scnInfo(){if(!S||!S.scn)return;scnTask(false);}   // t177: то же окно, что и у кнопки «!»

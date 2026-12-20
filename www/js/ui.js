@@ -69,7 +69,6 @@ function modal(o){
     $('micon').classList.toggle('zombie',o.iconCls==='zombie');$('micon').classList.toggle('ic',o.iconCls==='ic');
     // t249: режим «только кнопка» задаётся самим окном (раньше класс вешали снаружи и он «протекал» в следующие окна: пропадал текст брифинга)
     sheet.classList.toggle('onlybtn',!!o.onlyBtn);
-    {const i2=$('micon2');if(o.iconImg2){i2.innerHTML=`<img alt="" src="${o.iconImg2}">`;i2.hidden=false;}else{i2.innerHTML='';i2.hidden=true;}}   // t251: второй (правый) аватар в строке заголовка
     $('mtitle').textContent=o.title||'';
     $('msub').textContent=o.sub||'';
     $('mtext').classList.toggle('pre',o.html==null);

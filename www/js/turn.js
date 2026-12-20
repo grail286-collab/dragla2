@@ -64,9 +64,8 @@ async function handoff(notes){
   if(S.players.filter(alive).length>1)lines.push('Передай устройство и нажми кнопку, когда будешь готов.');
   // t247: окно передачи хода без текста — только аватарка и кнопка (заметки раунда — тостом)
   if(notes.length)toast(notes.join(' '),4000);
-  // t251: аватарка слева, справа «Ход игрока <имя>», кнопка просто «Начать ход»
-  await modal({icon:p.name.slice(0,1).toUpperCase(),iconImg:p.portrait!=null?PORTRAITS[p.portrait]:null,tone:p.color.slice(2),title:`Ход игрока ${p.name}`,sub:'',text:'',
-    buttons:[{label:'Начать ход',cls:'primary'}]});
+  await modal({onlyBtn:true,icon:p.name.slice(0,1).toUpperCase(),iconImg:p.portrait!=null?PORTRAITS[p.portrait]:null,tone:p.color.slice(2),title:'',sub:'',text:'',
+    buttons:[{label:`Начать ход — ${p.name}`,cls:'primary'}]});
 }
 /* ---------- автосохранение партии ---------- */
 const SAVE_KEY='dragon-save-v1';
