@@ -1,0 +1,447 @@
+--- backup/index.html.before_t260	2026-12-21 07:53:07.809028799 +0000
++++ dragon_lair/index.html	2026-12-21 07:55:34.755222158 +0000
+@@ -1,12 +1,12 @@
+ <!doctype html>
+ <html lang="ru"><head><meta charset="utf-8">
+ <meta http-equiv="Cache-Control" content="no-cache">
+-<script>window.BUILD="t258";</script>
++<script>window.BUILD="t260";</script>
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,interactive-widget=resizes-visual">
+ <title>Логово дракона 3D</title>
+ <meta name="claude:viewport-fit-sides" content="cover">
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+-<link rel="stylesheet" href="css/game.css?v=t258">   <!-- t184: стили игры (были здесь inline) -->
++<link rel="stylesheet" href="css/game.css?v=t260">   <!-- t184: стили игры (были здесь inline) -->
+ <!-- Заставка студии при каждом запуске: белый экран, логотип 514+lab плавно появляется и исчезает, затем белый фон тает и открывается игра.
+      Игра, 3D и загрузка ресурсов идут под заставкой параллельно; если загрузка дольше — после заставки виден обычный загрузчик игры.
+      Тап по заставке — пропустить. При prefers-reduced-motion — короче и без плавности. -->
+@@ -96,6 +96,7 @@
+     <div class="mmfoot">Разработано: 2026 г. студия 514-lab!<br><button type="button" class="mmpriv" data-a="privacy">Конфиденциальность</button></div>
+   </div>
+ </div>
++<div class="tavern" id="tavern" hidden></div>
+ <div class="tutor" id="tutor" hidden>
+   <div class="mmbg"></div>
+   <div class="tin">
+@@ -158,35 +159,36 @@
+   </div>
+ </div>
+ 
+-<script src="js/vkads.js?v=t258"></script>   <!-- t184: реклама ВКонтакте (VK Bridge) -->
++<script src="js/vkads.js?v=t260"></script>   <!-- t184: реклама ВКонтакте (VK Bridge) -->
+ 
+ <!-- t184: основной код игры разнесён по js/*.js (порядок важен: как в прежнем inline-скрипте) -->
+-<script src="js/core.js?v=t258"></script>
+-<script src="js/modes.js?v=t258"></script>
+-<script src="js/ui.js?v=t258"></script>
+-<script src="js/net.js?v=t258"></script>
+-<script src="js/turn.js?v=t258"></script>
+-<script src="js/descent.js?v=t258"></script>
+-<script src="js/monsters.js?v=t258"></script>
+-<script src="js/scenario.js?v=t258"></script>
+-<script src="js/combat.js?v=t258"></script>
+-<script src="js/skills.js?v=t258"></script>
+-<script src="js/events.js?v=t258"></script>
+-<script src="js/hunters.js?v=t258"></script>
+-<script src="js/ai.js?v=t258"></script>
+-<script src="js/sound.js?v=t258"></script>
+-<script src="js/items.js?v=t258"></script>
+-<script src="js/board.js?v=t258"></script>
+-<script src="js/hud.js?v=t258"></script>
+-<script src="js/main.js?v=t258"></script>
++<script src="js/core.js?v=t260"></script>
++<script src="js/modes.js?v=t260"></script>
++<script src="js/ui.js?v=t260"></script>
++<script src="js/net.js?v=t260"></script>
++<script src="js/turn.js?v=t260"></script>
++<script src="js/descent.js?v=t260"></script>
++<script src="js/monsters.js?v=t260"></script>
++<script src="js/scenario.js?v=t260"></script>
++<script src="js/combat.js?v=t260"></script>
++<script src="js/skills.js?v=t260"></script>
++<script src="js/events.js?v=t260"></script>
++<script src="js/hunters.js?v=t260"></script>
++<script src="js/ai.js?v=t260"></script>
++<script src="js/sound.js?v=t260"></script>
++<script src="js/items.js?v=t260"></script>
++<script src="js/board.js?v=t260"></script>
++<script src="js/hud.js?v=t260"></script>
++<script src="js/tavern.js?v=t260"></script>
++<script src="js/main.js?v=t260"></script>
+ <script>
+ /* t123: проверка, что рамка поля (img/frame3.webp) доступна; иначе — запасная CSS-рамка (html.nof3) */
+ (function(){var i=new Image();i.onerror=function(){document.documentElement.classList.add('nof3');try{console.warn('frame3.webp не загрузился — запасная рамка');}catch(e){}};i.src='img/frame3.webp?v=t123';})();
+ </script>
+-<script src="lib/three.min.js?v=t258"></script>
+-<script src="assets.js?v=t258"></script>
+-<script src="three3d.js?v=t258"></script>
+-<script src="die3d.js?v=t258"></script>
++<script src="lib/three.min.js?v=t260"></script>
++<script src="assets.js?v=t260"></script>
++<script src="three3d.js?v=t260"></script>
++<script src="die3d.js?v=t260"></script>
+ <!-- PORTRAIT (t158): игра — только в портрете. На сенсорных устройствах в альбомной ориентации — заглушка «Поверните телефон»; игра под ней не сбрасывается. ПК с мышью не блокируется. -->
+ <style>
+ #rotate{display:none}
+@@ -210,8 +212,8 @@
+ </script>
+ <!-- DARKNESS:BEGIN режим «Время тьмы» (t154): выключатель и файлы режима; удалить блок целиком — см. DARKNESS_README.txt -->
+ <script>const DARKNESS_ENABLED=true;   // true — режим «Время тьмы» в меню; false — кнопка скрыта, модуль ничего не делает</script>
+-<script src="darkness_data.js?v=t258"></script>
+-<script src="darkness.js?v=t258"></script>
++<script src="darkness_data.js?v=t260"></script>
++<script src="darkness.js?v=t260"></script>
+ <!-- DARKNESS:END -->
+-<script src="js/heroselect.js?v=t258"></script>   <!-- t184: экран выбора героя (fx3) -->
+-<script src="js/menufire.js?v=t258"></script>   <!-- t184: пламя главного меню -->
++<script src="js/heroselect.js?v=t260"></script>   <!-- t184: экран выбора героя (fx3) -->
++<script src="js/menufire.js?v=t260"></script>   <!-- t184: пламя главного меню -->
+--- backup/css_game.css.before_t260	2026-12-21 07:53:07.813028859 +0000
++++ dragon_lair/css/game.css	2026-12-21 07:56:24.951971409 +0000
+@@ -1430,3 +1430,134 @@
+ 
+ /* t254: кнопка отмены выбора цели/клетки (прицел умений и выстрела) */
+ #aimLayer .aimcancel{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;pointer-events:auto;min-height:40px;padding:6px 18px;border-radius:20px;border:1px solid var(--frame);background:rgba(8,12,26,.92);color:var(--gold);font:700 15px var(--ui,inherit);box-shadow:0 2px 10px rgba(0,0,0,.6)}
++
++/* ===== t260: режим «Таверна» (синий камень + золотые рамки, портрет 390×844) ===== */
++.tavern{position:fixed;inset:0;z-index:45;background:radial-gradient(ellipse at 50% 10%,#173263,#071024 72%);color:var(--ink);font-family:var(--body,inherit);display:flex;justify-content:center}
++.tavern[hidden]{display:none}
++.tvin{position:relative;width:100%;max-width:460px;height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(15,34,71,.94),rgba(7,16,36,.98));border-left:1px solid rgba(125,156,204,.22);border-right:1px solid rgba(125,156,204,.22);overflow:hidden}
++.tvhead{flex:none;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px;background:linear-gradient(180deg,#183566,#0d1f42);border-bottom:1.5px solid var(--gold-lo);box-shadow:0 4px 16px rgba(0,0,0,.45)}
++.tvtop{display:flex;align-items:center;gap:8px}
++.tvtitle{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
++.tvtitle i{font-style:normal;font-size:24px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
++.tvtitle b{display:block;font:700 20px/1.1 var(--display,Forum,serif);color:var(--gold);letter-spacing:.02em}
++.tvtitle small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
++.tvgold{flex:none;padding:5px 10px;border-radius:14px;background:rgba(7,16,36,.75);border:1px solid var(--gold-lo);color:var(--gold);font-size:13.5px;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,230,150,.18)}
++.tvhacts{display:flex;gap:6px;flex:none}
++.tvibtn{width:32px;height:32px;min-height:0;padding:0;border-radius:10px;border:1px solid var(--frame-in);background:linear-gradient(180deg,#1d3c72,#0e2044);color:var(--ink);font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center}
++.tvibtn:active{transform:scale(.95)}
++.tvrep{margin-top:7px;display:flex;align-items:center;gap:8px}
++.tvrepbar{flex:1;height:6px;border-radius:4px;background:rgba(4,10,23,.85);border:1px solid rgba(125,156,204,.35);overflow:hidden}
++.tvrepbar i{display:block;height:100%;background:linear-gradient(90deg,#c99432,#ffe084);border-radius:4px}
++.tvrep span{font-size:11px;color:var(--muted);white-space:nowrap}
++.tvtabs{margin-top:9px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
++.tvtabs button{position:relative;min-height:36px;padding:6px 4px;border-radius:10px;border:1px solid var(--frame-in);background:linear-gradient(180deg,#142d59,#0a1936);color:var(--muted);font-size:13px;font-weight:700;cursor:pointer}
++.tvtabs button.on{border-color:var(--gold);background:linear-gradient(180deg,#234887,#132c59);color:#fff6dc;box-shadow:0 0 10px rgba(236,198,106,.28),inset 0 1px 0 rgba(255,235,175,.35)}
++.tvtabs button em{font-style:normal;font-size:11px;opacity:.85;margin-left:2px}
++.tvtabs .tvdot{position:absolute;top:4px;right:5px;width:8px;height:8px;border-radius:50%;background:#ffd34a;box-shadow:0 0 6px #ffd34a}
++
++.tvbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 18px}
++.tvsec{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);margin:4px 0 8px}
++.tvords{display:flex;flex-direction:column;gap:9px}
++.tvord{width:100%;text-align:left;padding:11px 12px;border-radius:12px;border:1.5px solid var(--frame-in);background:linear-gradient(180deg,#163160,#0c1c3b);color:var(--ink);cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35);transition:border-color .15s,transform .1s}
++.tvord.on{border-color:var(--gold);background:linear-gradient(180deg,#1e417d,#10254d);box-shadow:0 0 14px rgba(236,198,106,.35),inset 0 1px 0 rgba(255,235,175,.3)}
++.tvord:active{transform:scale(.99)}
++.tvordtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
++.tvstars{font-size:12px;font-weight:800;padding:2px 8px;border-radius:10px;background:rgba(7,16,36,.75);border:1px solid rgba(125,156,204,.35)}
++.tvstars.d1{color:#8df59b;border-color:rgba(141,245,155,.45)}
++.tvstars.d2{color:#ffd66b;border-color:rgba(255,214,107,.5)}
++.tvstars.d3{color:#ff8674;border-color:rgba(255,134,116,.5)}
++.tvdepth{font-size:11px;color:var(--muted)}
++.tvordname{font:700 16px/1.2 var(--display,Forum,serif);color:#fff6dc;margin-bottom:3px}
++.tvordgoal{font-size:12.5px;color:#c3d4ee;line-height:1.3;margin-bottom:7px}
++.tvordrew{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:700;color:var(--gold)}
++.tvordrew span{padding:2px 7px;border-radius:8px;background:rgba(7,16,36,.65);border:1px solid rgba(236,198,106,.28)}
++.tvnote{margin-top:10px;padding:9px 11px;border-radius:10px;background:rgba(10,23,51,.75);border:1px solid rgba(125,156,204,.28);font-size:12px;color:#b8cbe6;line-height:1.35}
++
++.tvfoot{flex:none;padding:9px 12px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,#122852,#08142c);border-top:1.5px solid var(--gold-lo);display:flex;flex-direction:column;gap:6px}
++.tvfinfo{font-size:11.5px;color:#c6d7f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
++.tvgo{width:100%;min-height:44px;border-radius:12px;border:1.5px solid var(--gold);background:linear-gradient(180deg,#d8a846,#96691c);color:#140c00;font:800 16px/1 var(--body,inherit);cursor:pointer;box-shadow:0 3px 12px rgba(236,198,106,.35)}
++.tvgo:disabled{opacity:.45;filter:grayscale(.7);cursor:default;box-shadow:none}
++
++/* Отряд */
++.tvheroes{display:flex;flex-direction:column;gap:9px}
++.tvhero{padding:9px 10px;border-radius:12px;border:1.5px solid var(--frame-in);background:linear-gradient(180deg,#152e5c,#0b1b38);display:flex;flex-direction:column;gap:6px}
++.tvhero.in{border-color:var(--gold);background:linear-gradient(180deg,#1c3d77,#0f234a);box-shadow:0 0 10px rgba(236,198,106,.24)}
++.tvhero.lvlup{box-shadow:0 0 12px rgba(255,211,74,.38)}
++.tvhrow{display:flex;align-items:center;gap:9px}
++.tvhpic{width:46px;height:46px;border-radius:50%;border:2px solid var(--gold-lo);background:#071024;flex:none;object-fit:cover}
++.tvhero.in .tvhpic{border-color:var(--gold)}
++.tvhinfo{flex:1;min-width:0}
++.tvhnm{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
++.tvhnm b{font-size:14.5px;color:#fff6dc}
++.tvlvl{font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;background:rgba(236,198,106,.18);border:1px solid rgba(236,198,106,.45);color:var(--gold)}
++.tvinj{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:8px;background:rgba(234,90,68,.22);border:1px solid rgba(234,90,68,.6);color:#ff9e8f}
++.tvhhp{font-size:11.5px;color:#c9dcf5;margin-top:2px}
++.tvhhp small{color:var(--muted)}
++.tvxpbar{margin-top:4px;height:5px;border-radius:3px;background:rgba(4,10,23,.85);overflow:hidden}
++.tvxpbar i{display:block;height:100%;background:linear-gradient(90deg,#4eb3ff,#8fe0ff)}
++.tvxptxt{font-size:10.5px;color:var(--muted);margin-top:2px}
++.tvpick{flex:none;min-height:32px;padding:4px 9px;border-radius:9px;border:1px solid var(--frame);background:linear-gradient(180deg,#1d3d73,#102348);color:var(--ink);font-size:11.5px;font-weight:700;cursor:pointer}
++.tvpick.on{border-color:var(--gold);background:linear-gradient(180deg,#d8a846,#96691c);color:#140c00}
++.tvhstats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
++.tvhstats span{text-align:center;padding:3px 2px;border-radius:7px;background:rgba(7,16,36,.65);border:1px solid rgba(125,156,204,.22);font-size:11px;color:var(--muted)}
++.tvhstats span b{color:var(--ink)}
++.tvhstats span.up{border-color:rgba(141,245,155,.45)}
++.tvhstats span.up b{color:#8df59b}
++.tvheq{display:flex;flex-wrap:wrap;gap:4px}
++.tveq{font-size:11px;padding:2px 7px;border-radius:7px;background:rgba(7,16,36,.55);border:1px solid rgba(125,156,204,.22);color:var(--muted)}
++.tveq.on{color:#ffe9b0;border-color:rgba(236,198,106,.5);cursor:pointer}
++.tveq.on b{margin-left:3px;color:#ff8f7d}
++.tvhbtns{display:flex;gap:6px;flex-wrap:wrap}
++.tvhbtns:empty{display:none}
++.tvupbtn,.tvhealbtn{min-height:32px;padding:5px 11px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer}
++.tvupbtn{border:1.5px solid #ffe07d;background:linear-gradient(180deg,#e7b84e,#a6731a);color:#140c00;box-shadow:0 0 10px rgba(255,211,74,.4)}
++.tvhealbtn{border:1px solid #ff8c78;background:linear-gradient(180deg,#7c2520,#4d1310);color:#ffe4de}
++.tvhealbtn:disabled{opacity:.45;cursor:default}
++
++.tvbag{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
++.tvbagit{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 9px;border-radius:10px;background:rgba(10,23,51,.8);border:1px solid var(--frame-in);font-size:12px}
++.tvbagit small{color:var(--muted)}
++.tvbagit div{display:flex;gap:5px;flex:none}
++.tvbagit button{min-height:28px;padding:3px 8px;border-radius:7px;border:1px solid var(--frame);background:#173566;color:var(--ink);font-size:11.5px;font-weight:700;cursor:pointer}
++.tvbagit button.sell{border-color:var(--gold-lo);color:var(--gold)}
++
++/* Лавка */
++.tvshstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:9px}
++.tvsh{padding:4px 3px;border-radius:9px;border:1px solid var(--frame-in);background:rgba(10,23,51,.8);color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-size:10.5px}
++.tvsh img{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--frame-in)}
++.tvsh.inp img{border-color:var(--gold-lo)}
++.tvsh.on{border-color:var(--gold);background:linear-gradient(180deg,#204480,#11264e);color:#fff6dc}
++.tvsh.on img{border-color:var(--gold)}
++.tvlist{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
++.tvitem{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:11px;border:1px solid var(--frame-in);background:linear-gradient(180deg,#152e5c,#0b1b38)}
++.tvitem.lock{opacity:.6}
++.tvitic{width:34px;height:34px;border-radius:9px;background:rgba(7,16,36,.75);border:1px solid rgba(236,198,106,.35);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
++.tvitinf{flex:1;min-width:0}
++.tvitinf b{font-size:13px;color:#fff6dc}
++.tvitinf em{font-style:normal;font-size:10.5px;color:var(--gold);margin-left:4px}
++.tvitinf small{display:block;font-size:11.5px;color:var(--muted);line-height:1.25;margin-top:2px}
++.tvbuy{flex:none;min-height:34px;min-width:68px;padding:5px 9px;border-radius:9px;border:1px solid var(--gold);background:linear-gradient(180deg,#d8a846,#96691c);color:#140c00;font-size:12px;font-weight:800;cursor:pointer}
++.tvbuy:disabled{border-color:var(--frame-in);background:#132548;color:var(--muted);cursor:default}
++
++/* Внутренний попап Таверны (уровень / склад / сброс) */
++.tvpop{position:absolute;inset:0;z-index:20;background:rgba(4,9,22,.78);display:flex;align-items:center;justify-content:center;padding:14px}
++.tvpop[hidden]{display:none}
++.tvpopbox{width:100%;max-width:340px;padding:14px;border-radius:14px;background:linear-gradient(180deg,#173363,#0b1a38);border:1.5px solid var(--gold);box-shadow:0 10px 30px rgba(0,0,0,.65)}
++.tvpoptit{font:700 18px/1.2 var(--display,Forum,serif);color:var(--gold);margin-bottom:4px}
++.tvpopsub{font-size:12.5px;color:#c3d4ee;margin-bottom:10px;line-height:1.35}
++.tvpopbtns{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto;margin-bottom:10px}
++.tvupopt{width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--frame);background:linear-gradient(180deg,#1d3d73,#102348);color:var(--ink);cursor:pointer}
++.tvupopt b{display:block;font-size:13.5px;color:#fff6dc}
++.tvupopt small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
++.tvpoprow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
++.tvpopx{width:100%;min-height:38px;border-radius:10px;border:1px solid var(--frame-in);background:#12254a;color:var(--ink);font-weight:700;cursor:pointer}
++.tvpopbox button.danger{min-height:38px;border-radius:10px;border:1px solid #ff7a66;background:linear-gradient(180deg,#9b2c23,#5e1611);color:#fff;font-weight:800;cursor:pointer}
++
++/* Итоги похода Таверны в модальном окне */
++.tvsum{display:flex;flex-direction:column;gap:6px;text-align:left}
++.tvsumrow{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:8px;background:rgba(7,16,36,.55);font-size:13px}
++.tvsumrow b{color:var(--gold)}
++.tvsumrow.tot{border:1px solid rgba(236,198,106,.5);background:rgba(236,198,106,.12);font-weight:700}
++.tvsumnote{margin:4px 0 0;font-size:12.5px;line-height:1.35;color:#c3d4ee}
++.tvsumnote.good{color:#8df59b}
++.tvsumnote.bad{color:#ff9e8f}
+--- backup/js_core.js.before_t260	2026-12-21 07:53:07.817028918 +0000
++++ dragon_lair/js/core.js	2026-12-21 07:55:13.702907926 +0000
+@@ -10,7 +10,7 @@
+ let N=21, C=10;
+ const MAXHP=3;
+ // сердце, отданное демону, заперто: пока идёт срок, его нельзя вылечить
+-const maxHP=p=>MAXHP-((p&&p.lock>0)?1:0);
++const maxHP=p=>Math.max(1,MAXHP+(p&&p.hpBonus?p.hpBonus:0)-((p&&p.lock>0)?1:0));   // t260: бонус/травма Таверны
+ const HP_SHOW=3;   // t138: в табличке не больше 3 сердец; сверх того — «+N» (свиток «Сердце некроманта» даёт до MAXHP+2)
+ function hpMarks(p){
+   const hp=Math.max(0,p.hp|0),cap=maxHP(p);
+@@ -310,7 +310,7 @@
+ const DMG_STEP=2;   // t247: удар по врагу = 1 ♥ + по 1 ♥ за каждые DMG_STEP очка сверх сложности (было 3)
+ const MK_CH=2,mkCur=p=>{const n=(p&&p.medkit)||0;return n<=0?0:(n%MK_CH||MK_CH);},mkKits=p=>Math.ceil(((p&&p.medkit)||0)/MK_CH);
+ const mkLabel=p=>mkKits(p)>1?`${mkCur(p)}/${MK_CH} +${mkKits(p)-1}`:`${mkCur(p)}/${MK_CH}`;
+-const statV=(p,k)=>{const c=clsOf(p);return c&&k?c.st[k]||0:0;};
++const statV=(p,k)=>{const c=clsOf(p);return (c&&k?c.st[k]||0:0)+(p&&p.stBonus&&k?p.stBonus[k]||0:0);};   // t260: бонусы Таверны
+ // ЕДИНЫЙ помощник: модификатор характеристики к проверке и подпись для окна броска («+2 Сила»)
+ function statB(p,k){const v=statV(p,k);return{b:v,t:v?`${v>0?'+':'−'}${Math.abs(v)} ${STATS[k].n}`:''};}
+ // какая характеристика у боя с монстром: нежить и потустороннее — Дух, хитрые (m.st) — Разум, остальные — Сила
+--- backup/js_modes.js.before_t260	2026-12-21 07:53:07.817028918 +0000
++++ dragon_lair/js/modes.js	2026-12-21 07:55:13.706907985 +0000
+@@ -2,11 +2,12 @@
+ async function askNames(){
+   playMusic('intro');
+   for(;;){
+-    const m=campJump?'camp':lessonJump?'lessons':await mainMenu(arenaPartyJump?'party':arenaJump?'arena':'');campJump=false;lessonJump=false;arenaJump=false;arenaPartyJump=false;
++    const m=window.tavernJump?'tavern':campJump?'camp':lessonJump?'lessons':await mainMenu(arenaPartyJump?'party':arenaJump?'arena':'');window.tavernJump=false;campJump=false;lessonJump=false;arenaJump=false;arenaPartyJump=false;
+     if(m==='resume')return{mode:'resume'};
+     if(m==='train')return{mode:'train'};
+     if(m==='camp'){const id=await campaignMenu();if(id)return{mode:'mission',id};continue;}
+     if(m==='lessons'){const id=await lessonMenu();if(id)return{mode:'lesson',id};continue;}
++    if(m==='tavern'){if(window.TAVERN){const run=await TAVERN.open();if(run)return{mode:'tavern',run};}continue;}   // t260: режим «Таверна»
+     // DARKNESS:BEGIN «Время тьмы» (t154): своя настройка отряда; «← Назад» — в главное меню
+     if(m==='darkness'){if(window.DARK&&DARK.on){const r=await DARK.setup();if(r)return{mode:'darkness',cfg:r};}continue;}
+     // DARKNESS:END
+@@ -157,7 +158,8 @@
+           `<button type="button" data-m="arena"><i>⚔</i><span><b>Арена дракона</b><small>Против ИИ, вдвоём или по сети</small></span></button>`+
+           `<button type="button" class="mmback" data-m="back">← Назад</button>`:
+         `<button type="button" class="mmtut" data-m="tutor"><i>✦</i><span><b>Обучение</b><small>${lesDoneN()?`Уроки: пройдено ${lesDoneN()} из ${LESSONS.length}`:`${LESSONS.length} уроков — от простого к сложному`}</small></span>${fresh?'<em>Новичку</em>':''}</button>`+
+-        `<button type="button" class="${!st?'primary':''}" data-m="play"><i>⚔</i><span><b>Играть</b><small>Приключение, Спуск или Арена дракона</small></span></button>`);
++        `<button type="button" class="${!st?'primary':''}" data-m="play"><i>⚔</i><span><b>Играть</b><small>Приключение, Спуск или Арена дракона</small></span></button>`+
++        `<button type="button" class="mmtut" data-m="tavern"><i>🍺</i><span><b>Таверна</b><small>Заказы, прокачка отряда и лавка</small></span><em>Новое</em></button>`);
+       // правила, громкость, сообщество и выход — только на самом первом экране меню; в подменю их нет
+       const top=sub==='';
+       el.querySelector('.mmsmall').innerHTML=top?`<button type="button" data-a="rules">Правила</button><button type="button" data-a="vol">${musicOn||soundOn?'🔊':'🔇'} Громкость</button>${window.AD&&AD.canReward()&&!AD.daily.claimedToday()?'<button type="button" class="gift" data-a="gift" aria-label="Подарок дня за ролик">🎁 Подарок</button>':''}`:'';
+@@ -244,6 +246,7 @@
+   if(cfg.mode==='train'){startTraining();return;}
+   if(cfg.mode==='mission'){startMission(cfg.id);return;}
+   if(cfg.mode==='lesson'){startLesson(cfg.id);return;}
++  if(cfg.mode==='tavern'&&window.TAVERN){TAVERN.startRun(cfg.run);return;}   // t260
+   // DARKNESS:BEGIN «Время тьмы» (t154)
+   if(cfg.mode==='darkness'){DARK.start(cfg.cfg);return;}
+   // DARKNESS:END
+@@ -789,7 +792,8 @@
+   {const used=new Set();S.players.forEach(q=>{if(used.has(q.portrait)){const k=PORTRAITS.findIndex((x,k)=>!used.has(k)&&!S.players.some(o=>o.portrait===k));if(k>=0)q.portrait=k;}used.add(q.portrait);});}   // одинаковых героев нет
+   S.online=!!opt.online;
+   S.rules=RULES_SET[opt.rules]?opt.rules:'free';
+-  if(COOP()){S.depth=1;}   /* t181: стартового меча в «Спуске» больше нет (было: S.players.forEach(q=>{q.sword=true;}) — +2 в бою с монстрами); меч можно найти или купить */
++  if(opt.tavern)S.tavern=opt.tavern;
++  if(COOP()){S.depth=(opt.tavern&&opt.tavern.depth)||1;}   /* t181: стартового меча в «Спуске» больше нет (было: S.players.forEach(q=>{q.sword=true;}) — +2 в бою с монстрами); меч можно найти или купить */
+   if(S.rules==='trophy')S.evW=EVENTS.map(([k,w])=>[k,k==='monster'?w*2.2:k==='trap'?w*.6:w]);
+   if(S.rules==='hunt'){S.evW=[...EVENTS,['cloak',0.7]];S.hunters=[];S.huntNews=[];S.huntNext=HUNT_FIRST;}S.timer=S.online?(+opt.timer||0):0;
+   S.round=0;S.fire=0;S.awake=false;S.bombsUsed=0;S.homeN=0;S.calm=0;S.gong=0;S.rage=0;
+@@ -797,7 +801,7 @@
+   S.players.forEach(q=>q.scrolls.push(startScroll()));   // каждый начинает с одним случайным свитком (в Арене — без «Сердца некроманта» и «Призыва зверя»)
+   S.players.forEach(q=>{const c=clsOf(q);q.cls=c?c.id:null;q.abD=null;if(c&&c.ab==='quickread')q.scrolls.push(startScroll());});   // классы: чародейка берёт лишний свиток
+   if(!S.online&&opt.gift!==false)dailyApply();   // t127: «подарок дня» из рекламы — в начале следующей партии (не в сети, не в обучении и миссиях)
+-  if(COOP())coopStart();
++  if(COOP()){coopStart();if(S.tavern&&window.TAVERN)TAVERN.applyHeroBonuses();}
+   else S.players.forEach(p=>{reveal(p.r,p.c);{const x=cell(p.r,p.c),inD=p.r===0?'D':p.r===N-1?'U':p.c===0?'R':'L';if(!x.arrows.includes(inD))x.arrows=['U','R','D','L'].filter(k=>k===inD||x.arrows.includes(k));}cell(p.r,p.c).visited=true;p.trail.push([p.r,p.c]);});
+   S.players.forEach(p=>revealAhead(p.r,p.c,'out'));
+   if(COOP())addLog('Спуск, уровень 1. Отряд стоит в зале 4×4, без оружия: меч (+2 в бою) можно найти или купить у торговца. Проходы в соседние залы отмечены стрелками. В каждом новом зале — до двух монстров и вещь или ловушка на весь отряд. Монстры, заметив отряд, идут навстречу. Где-то впереди лестница вниз.');
+--- backup/js_turn.js.before_t260	2026-12-21 07:53:07.821028978 +0000
++++ dragon_lair/js/turn.js	2026-12-21 07:55:13.702907926 +0000
+@@ -71,7 +71,7 @@
+ /* ---------- автосохранение партии ---------- */
+ const SAVE_KEY='dragon-save-v1';
+ function saveGame(){
+-  if(!S||S.over||S.online)return;
++  if(!S||S.over||S.online||S.tavern)return;   // t260: поход Таверны не затирает сохранение обычной партии
+   try{localStorage.setItem(SAVE_KEY,JSON.stringify(S,(k,v)=>v instanceof Map?{__map:[...v]}:v instanceof Set?{__set:[...v]}:v));}catch(e){}   // t171: и Set (выходы залов «Спуска») — раньше он записывался как {} и после «Продолжить» двери не открывались
+ }
+ // t171: старые сохранения «Спуска» (до t171) — выходы залов потеряны ({} вместо Set). Восстанавливаем их по стрелкам клеток-проходов.
+@@ -107,7 +107,7 @@
+   const app=document.querySelector('.app');if(app)['opacity','visibility','pointerEvents'].forEach(k=>{if(app.style[k])app.style[k]='';});
+   if(S&&!S.over)return;                                   // идёт партия
+   const shown=id=>{const e=document.getElementById(id);return !!(e&&!e.hidden&&getComputedStyle(e).display!=='none');};
+-  if(shown('mainmenu')||shown('modal')||shown('tutor')||shown('charsheet')||shown('bye')||shown('ld3d'))return;
++  if(shown('mainmenu')||shown('modal')||shown('tutor')||shown('charsheet')||shown('bye')||shown('ld3d')||shown('tavern'))return;
+   if(introOn||busy)return;
+   if(menuWait){mm.hidden=false;return;}                   // меню ждёт выбора, но спрятано — просто показать
+   if(ngWait)return;                                       // игрок между окнами настройки партии — не мешаем
+--- backup/js_scenario.js.before_t260	2026-12-21 07:53:07.821028978 +0000
++++ dragon_lair/js/scenario.js	2026-12-21 07:55:34.755222158 +0000
+@@ -1,4 +1,5 @@
+ async function descend(p){
++  if(S&&S.tavern&&window.TAVERN){TAVERN.onRunEnd(true);return;}   // t260: заказ Таверны завершён
+   sfx('door');
+   const fallen=S.players.filter(q=>q.mode==='dead');
+   addLog(`${p.name} нашёл лестницу. Отряд спускается на уровень ${S.depth+1}.`);
+@@ -381,6 +382,8 @@
+    Этажи 1–10 — 10 сценариев по глубине (диапазоны 1–2 и 9–10 решает общий seed), дальше — по кругу с усилением.
+    Вся случайность — общий RNG(): в сетевой игре у всех одинаково; действия идут через act('dact'). */
+ const SCN={
++  clear:{n:'Зачистка',ic:'⚔',goal:'Победить 4 монстров на этаже',lose:'отряд пал',
++    feat:'Найдите и победите 4 монстров на этаже — лёгкий заказ Таверны.'},
+   levers:{n:'Рычаги',ic:'⚙',goal:'Опустить оба рычага одновременно',lose:'герой пал, а лечения у отряда нет',
+     feat:'Опустите 2 рычага (Сила 9) одновременно — без героя рычаг встаёт через 2 раунда.'},
+   prisoner:{n:'Пленник',ic:'⛓',goal:'Освободить пленника и довести до входа',lose:'пленник погиб',
+@@ -487,14 +490,15 @@
+ function scnStart(){
+   const d=S.depth,cyc=Math.floor((d-1)/10);
+   S.scnPlan=S.scnPlan||{};if(!S.scnPlan[cyc])S.scnPlan[cyc]=scnPlan();
+-  let id=S.scnPlan[cyc][(d-1)%10];if(id==='cursedHalls'&&!hasCursedCasters())id='levers';const T=SCN[id],k=scnK(),bonus=!!S.scnBonus;S.scnBonus=0;S.scnFail=null;
++  let id=(S.tavern&&S.tavern.scnId&&SCN[S.tavern.scnId])?S.tavern.scnId:S.scnPlan[cyc][(d-1)%10];if(id==='cursedHalls'&&!hasCursedCasters())id='levers';const T=SCN[id],k=scnK(),bonus=!!S.scnBonus;S.scnBonus=0;S.scnFail=null;
+   const mod=SCN_MOD[rnd(6)].id;
+   const sc=S.scn={id,t:0,done:false,lim:T.lim?Math.max(Math.ceil(T.lim/2),T.lim-k)+(bonus?2:0):null,mod,clean:true,bonus,
+     put:[],got:0,need:0,fails:0,prog:0,hp:{},ann:false,cn:0};
+   S.players.forEach(q=>{q.art=0;});
+   const m=startRoomI(),b0=m*RS,c0=m*RS,corner=[[b0,c0],[b0,c0+3],[b0+3,c0+3],[b0+3,c0]];
+   const free=()=>{const i=corner.findIndex(([r,c])=>!cell(r,c).so&&!cell(r,c).ev&&!cell(r,c).block&&!S.players.some(q=>q.r===r&&q.c===c));return i<0?null:corner.splice(i,1)[0];};   // t247: не в стене кольца зала 6×6
+-  if(id==='levers'){sc.need=2;sc.put=[{k:'lever',n:3},{k:'lever',n:4,far:1}];levColumn(m);}
++  if(id==='clear'){sc.need=(S.tavern&&S.tavern.clearNeed)||4;sc.k0=S.kills||0;}
++  else if(id==='levers'){sc.need=2;sc.put=[{k:'lever',n:3},{k:'lever',n:4,far:1}];levColumn(m);}
+   else if(id==='prisoner')sc.put=[{k:'prisoner',n:3,hp:2,fake:RNG()<1/6}];
+   else if(id==='defend'){hallPlan(id);hallForm();sc.need=DEF_ROUNDS;sc.wacc=0;const h=S.hall;   // t191: большой зал вокруг стартового, алтарь 2×2 в центре; угол стартового зала у центра — под алтарь
+     const j=corner.findIndex(([r,c])=>r>=h.main[0]&&r<=h.main[0]+1&&c>=h.main[1]&&c<=h.main[1]+1);if(j>=0)corner.splice(j,1);}
+@@ -764,7 +768,8 @@
+ function scnCheck(){const sc=S.scn;if(!COOP()||!sc||sc.done||S.over||S.scnFail)return;
+   holdBreakNow();   // t254
+   let win=false;
+-  if(sc.id==='levers'){const lv=scnCells('lever');win=lv.length>=2&&lv.every(([r,c])=>cell(r,c).so.on);}
++  if(sc.id==='clear')win=((S.kills||0)-(sc.k0||0))>=sc.need;
++  else if(sc.id==='levers'){const lv=scnCells('lever');win=lv.length>=2&&lv.every(([r,c])=>cell(r,c).so.on);}
+   else if(sc.id==='prisoner'){if(sc.fakeOn)win=!scnCells('fake').length;else win=!!sc.rescued;}   // t191: только когда пленник дошёл до точки и исчез
+   else if(sc.id==='destroy'){const a=sc.at&&cell(sc.at[0],sc.at[1]).so;win=!!(sc.at&&(!a||a.hp<=0));   // t257: только разрушением алтаря
+ }
+@@ -799,6 +804,7 @@
+   try{if(window.colFx)colFx(r,c);}catch(e){}
+   try{lookCell(r,c,2200);}catch(e){}}
+ function scnDone(){const sc=S.scn,T=SCN[sc.id];if(sc.done)return;sc.done=true;sfx('success');
++  if(S.tavern&&window.TAVERN){addLog(`✓ Заказ «${T.n}» выполнен!`);toast(`✓ Заказ выполнен!`,2600);boardDirty=true;boardFull=true;render();setTimeout(()=>TAVERN.onRunEnd(true),350);return;}
+   if(sc.at&&sc.id==='destroy'){const x=cell(sc.at[0],sc.at[1]);if(x.so&&x.so.k==='altar'){if(x.so.big)for(const [a,b] of [[0,1],[1,0],[1,1]]){const y=cell(sc.at[0]+a,sc.at[1]+b);if(y.so&&y.so.k==='altarpart')y.so=null;}x.so=null;}}
+   if(sc.id==='escort'||sc.id==='prisoner'){const x=sc.at&&cell(sc.at[0],sc.at[1]);if(x&&x.so&&(x.so.k==='npc'||x.so.k==='prisoner'))x.so.safe=1;}
+   S.players.forEach(q=>{q.art=0;});
+@@ -1022,7 +1028,7 @@
+   let pr='';
+   if(sc.done)pr=S.exitOpen?'✓ · босс повержен · к лестнице!':(()=>{const b=bossAlive();if(b){const x=cell(b[0],b[1]);return `✓ · босс ${bossOf(x).n} ${x.hp}/${x.hpMax}♥`;}return S.stairs?'✓ · к логову босса':'✓ · ищите логово босса';})()+(scnCells('hole').length&&!S.exitOpen?' · лаз ⇣':'');   // t177
+   else{const lv=()=>scnCells('lever').filter(([r,c])=>cell(r,c).so.on).length;
+-    pr={levers:()=>`рычаги ${lv()}/${Math.max(2,scnCells('lever').length)}${levF()?` · колонна ${levF().up?'поднята':'опущена ✓'}`:''}`,prisoner:()=>sc.fakeOn?'убить самозванца':sc.at&&cell(sc.at[0],sc.at[1]).so&&cell(sc.at[0],sc.at[1]).so.free?(()=>{const so=cell(sc.at[0],sc.at[1]).so;return `пленник ${so.hp}♥ → точка${sc.pdist!=null?' · '+sc.pdist+' кл.':''} · ${so.fade?'исчезает':so.blk?'путь перекрыт':!prisEscorted(sc.at[0],sc.at[1])?'ждёт героев (≤3 кл.)':so.rest>0?'отдых: ещё '+so.rest+' '+plural(so.rest,'раунд','раунда','раундов'):'шаг в конце раунда'}`;})():'найти пленника',
++    pr={clear:()=>`монстры ${Math.min((S.kills||0)-(sc.k0||0),sc.need)}/${sc.need}`,levers:()=>`рычаги ${lv()}/${Math.max(2,scnCells('lever').length)}${levF()?` · колонна ${levF().up?'поднята':'опущена ✓'}`:''}`,prisoner:()=>sc.fakeOn?'убить самозванца':sc.at&&cell(sc.at[0],sc.at[1]).so&&cell(sc.at[0],sc.at[1]).so.free?(()=>{const so=cell(sc.at[0],sc.at[1]).so;return `пленник ${so.hp}♥ → точка${sc.pdist!=null?' · '+sc.pdist+' кл.':''} · ${so.fade?'исчезает':so.blk?'путь перекрыт':!prisEscorted(sc.at[0],sc.at[1])?'ждёт героев (≤3 кл.)':so.rest>0?'отдых: ещё '+so.rest+' '+plural(so.rest,'раунд','раунда','раундов'):'шаг в конце раунда'}`;})():'найти пленника',
+       defend:()=>{const so=sc.at&&cell(sc.at[0],sc.at[1]).so;return `алтарь ${so?so.hp:0}/${so?so.hpMax:0}♥ · ${Math.min(sc.t,sc.need)}/${sc.need}`;},
+       destroy:()=>{const so=sc.at&&cell(sc.at[0],sc.at[1]).so;return so?`тёмный алтарь ${so.hp}/${so.hpMax}♥`:'найти алтарь';},
+       hold:()=>sc.at?`круг ${sc.prog}/${sc.need} · срывов ${sc.fails}/3`:'найти круг',
+--- backup/js_skills.js.before_t260	2026-12-21 07:53:07.825029037 +0000
++++ dragon_lair/js/skills.js	2026-12-21 07:55:13.702907926 +0000
+@@ -62,7 +62,7 @@
+   const p=P(),R=spellOf(p);if(!coopOn()||S.phase!=='move'||busy||!R||R.k!==d.k||whySpell(p,true))return;
+   if(R.k==='flask'&&d.pot&&!POT[d.pot])return;if(R.k==='shield'&&d.pot&&!GUARD_ACT[d.pot])return;
+   const t=spellTargets(p,d.pot).find(x=>x.r===d.r&&x.c===d.c);if(!t)return;
+-  busy=true;aimOff();p.ap[R.cost]--;p.spCd=(R.k==='shield'&&d.pot==='wall')?(R.wallCd||5):R.cd;if(R.k==='aim')p.ammo--;   /* t195: прицельный тоже тратит стрелу/болт */
++  busy=true;aimOff();p.ap[R.cost]--;{const _cd=(R.k==='shield'&&d.pot==='wall')?(R.wallCd||5):R.cd;p.spCd=p.cdRed?Math.max(2,_cd-p.cdRed):_cd;}if(R.k==='aim')p.ammo--;   /* t195: прицельный тоже тратит стрелу/болт */
+   try{if(R.k==='aim')await rangedShot(p,t,{...rangedOf(p),k:'aim',n:R.n,cd:R.cd,b:(rangedOf(p).b||0)+R.b,aim:1});
+     else if(R.k==='sense')await senseCast(p,R);else if(R.k==='sneak')await sneakCast(p,t,R);else if(R.k==='flask'){if(d.pot==='oil'||d.pot==='acid')await throwCast(p,t,d.pot,R);else await flaskCast(p,t,R);}else if(R.k==='charge')await chargeCast(p,t,R);
+     else if(R.k==='fire'){if(t.pud)await igniteCast(p,t,R);else{await rangedShot(p,t,R);if(pudIgnite(t.r,t.c,p))await wait(500);}}else if(R.k==='shield'){if(d.pot==='wall')await wallCast(p,t,R);else await shieldCast(p,t,R);}else if(R.k==='morale')await moraleCast(p,R);else await freezeCast(p,t,R);}catch(e){console.error(e);}
+--- backup/js_items.js.before_t260	2026-12-21 07:53:07.829029097 +0000
++++ dragon_lair/js/items.js	2026-12-21 07:55:34.755222158 +0000
+@@ -351,6 +351,7 @@
+ }
+ async function finish(){
+   if(S.mission){if(!S.over)missionEnd(missionCheck()||{win:false,why:'Экспедиция окончена.'});return;}
++  if(S.tavern&&window.TAVERN){$('rollpop').hidden=true;clearSave();S.over=true;S.phase='over';TAVERN.onRunEnd(false);return;}   // t260
+   $('rollpop').hidden=true;
+   clearSave();
+   S.over=true;S.phase='over';
+--- backup/js_main.js.before_t260	2026-12-21 07:53:07.833029158 +0000
++++ dragon_lair/js/main.js	2026-12-21 07:55:34.755222158 +0000
+@@ -44,13 +44,13 @@
+   // по сети «Начать заново» нет: партию нельзя перезапустить за всех игроков сразу
+   const items=[{label:'Продолжить',cls:'primary',value:'go'}];
+   if(S.soloOffered&&alive(P())&&isLocal(P())&&!busy&&S.players.filter(alive).length===1)items.push({label:`Забрать победу — ${P().gold} золотых`,cls:'heal',value:'claim'});
+-  if(!S.online)items.push({label:'Начать заново',value:'restart'});
++  if(!S.online&&!S.tavern)items.push({label:'Начать заново',value:'restart'});
+   items.push({label:`Звук: музыка ${musicVol?musicVol+'%':'выкл'} · звуки ${sfxVol?sfxVol+'%':'выкл'}`,value:'vol'});
+   if(chatMode()==='game')items.push({label:'Чат'+(CHAT.unread?` · новых: ${CHAT.unread}`:''),value:'chat'});
+   items.push({label:tipsOn?'Подсказки: включены':'Подсказки: выключены',value:'tips'});
+   items.push({label:autoD4?'Автобросок кубика d4: включён':'Автобросок кубика d4: выключен',value:'autod4'});   // t217
+-  if(COOP()&&S.scn&&!S.online)items.push({label:'🧪 Задание этажа (тест)',value:'taskpick'});   // t253: выбор задания всегда доступен из меню Спуска
+-  items.push({label:'Выйти из партии',cls:'danger',value:'quit'});
++  if(COOP()&&S.scn&&!S.online&&!S.tavern)items.push({label:'🧪 Задание этажа (тест)',value:'taskpick'});   // t253: выбор задания всегда доступен из меню Спуска
++  items.push(S.tavern?{label:'🍺 Отступить в Таверну',cls:'danger',value:'tvretreat'}:{label:'Выйти из партии',cls:'danger',value:'quit'});
+   const v=await modal({local:true,icon:'☰',tone:'gold',title:'Меню',sub:(S.online&&NET.room?`Логово дракона · комната ${NET.room.code}`:'Логово дракона')+` · сборка ${window.BUILD||''}`,text:COOP()&&S.scn?scnInfoText():'',buttons:items});
+   if(v==='claim'){act('claim');return;}
+   if(v==='taskpick'){const id=await scnTestPicker();if(id&&S.scn&&id!==S.scn.id){scnTestApply(id);S.scn.ann=false;setTimeout(()=>{try{scnAnnounce();}catch(e){}},300);}else setTimeout(()=>$('bMenu').click(),0);return;}
+@@ -59,6 +59,7 @@
+   if(v==='tips'){tipsOn=!tipsOn;if(tipsOn)tipsSeen=new Set();else coachHide();saveTips();toast(tipsOn?'Подсказки включены — они снова появятся в нужный момент.':'Подсказки выключены.',2600);setTimeout(()=>$('bMenu').click(),0);return;}
+   if(v==='autod4'){setAutoD4(!autoD4);toast(autoD4?'Автобросок кубика d4 включён — в начале твоего хода кубик бросается сам.':'Автобросок кубика d4 выключен.',2600);setTimeout(()=>$('bMenu').click(),0);if(autoD4)setTimeout(()=>{try{autoRollTick();}catch(e){}},50);return;}
+   if(v==='restart'){const ok=await modal({local:true,icon:'↻',tone:'fire',title:'Начать заново?',text:'Партия начнётся сначала с теми же настройками: те же герои, режим и размер карты. Текущий прогресс будет потерян.',buttons:[{label:'Отмена',value:false},{label:'Начать заново',cls:'danger',value:true}]});if(ok)restartGame();}
++  if(v==='tvretreat'&&S.tavern&&window.TAVERN){const ok=await modal({local:true,icon:'🍺',tone:'fire',title:'Отступить в Таверну?',text:'Заказ не будет засчитан, но отряд сохранит 50% найденных сокровищ и 30% опыта. Павшие герои получат травму.',buttons:[{label:'Остаться',value:false},{label:'Отступить',cls:'danger',value:true}]});if(ok)TAVERN.onRunEnd(false,true);return;}
+   if(v==='quit'){
+     if(S.online){const ok=await modal({local:true,icon:'!',tone:'fire',title:'Выйти из партии?',text:'Твоим героем дальше будет играть компьютер.',buttons:[{label:'Остаться',value:false},{label:'Выйти',cls:'danger',value:true}]});if(ok){netLeave();leaveToMenu();}}
+     else{const ok=await modal({local:true,icon:'!',tone:'fire',title:'Выйти из партии?',text:S.mission||S.players.some(q=>!q.cpu&&alive(q))?'Партия сохранится — её можно будет продолжить из главного меню.':'Ты вернёшься в главное меню.',buttons:[{label:'Остаться',value:false},{label:'Выйти',cls:'danger',value:true}]});if(ok){saveGame();leaveToMenu();}}
+@@ -69,7 +70,7 @@
+ function leaveToMenu(){
+   stopHeart();coachHide();closeCharSheet();clearTimeout(peekTimer);peekTimer=null;
+   if(S)S.over=true;busy=false;rolling=false;
+-  campJump=false;lessonJump=false;arenaJump=false;arenaPartyJump=false;
++  window.tavernJump=false;campJump=false;lessonJump=false;arenaJump=false;arenaPartyJump=false;
+   newGame();
+ }
+ // «Начать заново»: та же партия с теми же настройками (герои, режим, правила, размер карты; миссия — та же миссия)
