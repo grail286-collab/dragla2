@@ -663,6 +663,7 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(!S)return;
+  if((e.key==='Escape'||e.key==='Backspace')&&typeof AIM!=='undefined'&&AIM){e.preventDefault();aimOff();render();toast('Выбор цели отменён — ход и перезарядка не потрачены.',1800);return;}   // t258: «Назад» с клавиатуры
   if((e.key===' '||e.key==='Enter')&&S.phase==='roll'&&!lockedTurn()){e.preventDefault();act('roll');return;}
   const d=KEY[e.key];if(!d||S.phase!=='move'||busy||lockedTurn())return;
   const o=options(P()).find(o=>o.d===d);if(o){e.preventDefault();act('move',{r:o.r,c:o.c,j:o.jump?1:0});}

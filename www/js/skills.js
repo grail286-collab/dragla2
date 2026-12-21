@@ -189,7 +189,9 @@ function aimPaint(){const L=$('aimLayer');if(!L)return;
   L.querySelectorAll('.aimt').forEach(b=>b.onclick=e=>{e.stopPropagation();aimShoot(AIM&&AIM.list[+b.dataset.i]);});
   if(!aimRaf)aimRaf=requestAnimationFrame(aimPlace);}
 function aimShoot(t){if(!t)return;const k=AIM&&AIM.k,pot=AIM&&AIM.pot;aimOff();act('shoot',k?(pot?{r:t.r,c:t.c,k,pot}:{r:t.r,c:t.c,k}):{r:t.r,c:t.c});}   // t171: k — заклинание (тот же a:'shoot')
-window.aimTap=(r,c)=>{if(!AIM)return false;if(AIM.cells){const t=spellTargets(P(),AIM.pot).find(x=>x.r===r&&x.c===c);if(t)aimShoot(t);else{toast(AIM.pot==='wall'?'Щит-баррикада ставится на свободную клетку в зале, в проходе или напротив него (до 3 кл.).':`Слишком далеко или закрытая клетка: бросок — до ${PUD_R} клеток.`,2200);}render();return true;}   // t203: бутыль — на любую клетку
+window.aimTap=(r,c)=>{if(!AIM)return false;if(AIM.cells){const t=spellTargets(P(),AIM.pot).find(x=>x.r===r&&x.c===c);if(t){aimShoot(t);render();return true;}
+    const p=P();if(AIM.k==='sneak'||(p&&p.r===r&&p.c===c)){aimOff();render();toast('Выбор клетки отменён — ход и перезарядка не потрачены.',1800);return true;}   // t258: Следопыт — тап мимо подсвеченных клеток (или по себе) отменяет «Скрытое перемещение»
+    toast(AIM.pot==='wall'?'Щит-баррикада ставится на свободную клетку в зале, в проходе или напротив него (до 3 кл.). Отмена — «✕ Отмена» или тап по своему герою.':`Слишком далеко или закрытая клетка: бросок — до ${PUD_R} клеток. Отмена — «✕ Отмена».`,2200);render();return true;}   // t203: бутыль — на любую клетку
   const t=AIM.list.find(x=>x.r===r&&x.c===c);if(t)aimShoot(t);else aimOff();render();return true;};
 function cellScreenPos(r,c,h){if(window.cellScreen&&document.body.classList.contains('three'))return cellScreen(r,c,h);
   const b=$('board');if(!b)return null;const q=b.getBoundingClientRect();return{x:q.left+(c+.5)*q.width/N,y:q.top+(r+.5)*q.height/N};}
