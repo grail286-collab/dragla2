@@ -1,0 +1,112 @@
+--- backup/index.html.before_t258	2026-12-21 02:12:58.283179317 +0000
++++ dragon_lair/index.html	2026-12-21 02:12:58.391175141 +0000
+@@ -1,12 +1,12 @@
+ <!doctype html>
+ <html lang="ru"><head><meta charset="utf-8">
+ <meta http-equiv="Cache-Control" content="no-cache">
+-<script>window.BUILD="t257";</script>
++<script>window.BUILD="t258";</script>
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,interactive-widget=resizes-visual">
+ <title>Логово дракона 3D</title>
+ <meta name="claude:viewport-fit-sides" content="cover">
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+-<link rel="stylesheet" href="css/game.css?v=t257">   <!-- t184: стили игры (были здесь inline) -->
++<link rel="stylesheet" href="css/game.css?v=t258">   <!-- t184: стили игры (были здесь inline) -->
+ <!-- Заставка студии при каждом запуске: белый экран, логотип 514+lab плавно появляется и исчезает, затем белый фон тает и открывается игра.
+      Игра, 3D и загрузка ресурсов идут под заставкой параллельно; если загрузка дольше — после заставки виден обычный загрузчик игры.
+      Тап по заставке — пропустить. При prefers-reduced-motion — короче и без плавности. -->
+@@ -158,35 +158,35 @@
+   </div>
+ </div>
+ 
+-<script src="js/vkads.js?v=t257"></script>   <!-- t184: реклама ВКонтакте (VK Bridge) -->
++<script src="js/vkads.js?v=t258"></script>   <!-- t184: реклама ВКонтакте (VK Bridge) -->
+ 
+ <!-- t184: основной код игры разнесён по js/*.js (порядок важен: как в прежнем inline-скрипте) -->
+-<script src="js/core.js?v=t257"></script>
+-<script src="js/modes.js?v=t257"></script>
+-<script src="js/ui.js?v=t257"></script>
+-<script src="js/net.js?v=t257"></script>
+-<script src="js/turn.js?v=t257"></script>
+-<script src="js/descent.js?v=t257"></script>
+-<script src="js/monsters.js?v=t257"></script>
+-<script src="js/scenario.js?v=t257"></script>
+-<script src="js/combat.js?v=t257"></script>
+-<script src="js/skills.js?v=t257"></script>
+-<script src="js/events.js?v=t257"></script>
+-<script src="js/hunters.js?v=t257"></script>
+-<script src="js/ai.js?v=t257"></script>
+-<script src="js/sound.js?v=t257"></script>
+-<script src="js/items.js?v=t257"></script>
+-<script src="js/board.js?v=t257"></script>
+-<script src="js/hud.js?v=t257"></script>
+-<script src="js/main.js?v=t257"></script>
++<script src="js/core.js?v=t258"></script>
++<script src="js/modes.js?v=t258"></script>
++<script src="js/ui.js?v=t258"></script>
++<script src="js/net.js?v=t258"></script>
++<script src="js/turn.js?v=t258"></script>
++<script src="js/descent.js?v=t258"></script>
++<script src="js/monsters.js?v=t258"></script>
++<script src="js/scenario.js?v=t258"></script>
++<script src="js/combat.js?v=t258"></script>
++<script src="js/skills.js?v=t258"></script>
++<script src="js/events.js?v=t258"></script>
++<script src="js/hunters.js?v=t258"></script>
++<script src="js/ai.js?v=t258"></script>
++<script src="js/sound.js?v=t258"></script>
++<script src="js/items.js?v=t258"></script>
++<script src="js/board.js?v=t258"></script>
++<script src="js/hud.js?v=t258"></script>
++<script src="js/main.js?v=t258"></script>
+ <script>
+ /* t123: проверка, что рамка поля (img/frame3.webp) доступна; иначе — запасная CSS-рамка (html.nof3) */
+ (function(){var i=new Image();i.onerror=function(){document.documentElement.classList.add('nof3');try{console.warn('frame3.webp не загрузился — запасная рамка');}catch(e){}};i.src='img/frame3.webp?v=t123';})();
+ </script>
+-<script src="lib/three.min.js?v=t257"></script>
+-<script src="assets.js?v=t257"></script>
+-<script src="three3d.js?v=t257"></script>
+-<script src="die3d.js?v=t257"></script>
++<script src="lib/three.min.js?v=t258"></script>
++<script src="assets.js?v=t258"></script>
++<script src="three3d.js?v=t258"></script>
++<script src="die3d.js?v=t258"></script>
+ <!-- PORTRAIT (t158): игра — только в портрете. На сенсорных устройствах в альбомной ориентации — заглушка «Поверните телефон»; игра под ней не сбрасывается. ПК с мышью не блокируется. -->
+ <style>
+ #rotate{display:none}
+@@ -210,8 +210,8 @@
+ </script>
+ <!-- DARKNESS:BEGIN режим «Время тьмы» (t154): выключатель и файлы режима; удалить блок целиком — см. DARKNESS_README.txt -->
+ <script>const DARKNESS_ENABLED=true;   // true — режим «Время тьмы» в меню; false — кнопка скрыта, модуль ничего не делает</script>
+-<script src="darkness_data.js?v=t257"></script>
+-<script src="darkness.js?v=t257"></script>
++<script src="darkness_data.js?v=t258"></script>
++<script src="darkness.js?v=t258"></script>
+ <!-- DARKNESS:END -->
+-<script src="js/heroselect.js?v=t257"></script>   <!-- t184: экран выбора героя (fx3) -->
+-<script src="js/menufire.js?v=t257"></script>   <!-- t184: пламя главного меню -->
++<script src="js/heroselect.js?v=t258"></script>   <!-- t184: экран выбора героя (fx3) -->
++<script src="js/menufire.js?v=t258"></script>   <!-- t184: пламя главного меню -->
+--- backup/js_skills.js.before_t258	2026-12-21 02:12:58.283179317 +0000
++++ dragon_lair/js/skills.js	2026-12-21 02:12:58.307178389 +0000
+@@ -189,7 +189,9 @@
+   L.querySelectorAll('.aimt').forEach(b=>b.onclick=e=>{e.stopPropagation();aimShoot(AIM&&AIM.list[+b.dataset.i]);});
+   if(!aimRaf)aimRaf=requestAnimationFrame(aimPlace);}
+ function aimShoot(t){if(!t)return;const k=AIM&&AIM.k,pot=AIM&&AIM.pot;aimOff();act('shoot',k?(pot?{r:t.r,c:t.c,k,pot}:{r:t.r,c:t.c,k}):{r:t.r,c:t.c});}   // t171: k — заклинание (тот же a:'shoot')
+-window.aimTap=(r,c)=>{if(!AIM)return false;if(AIM.cells){const t=spellTargets(P(),AIM.pot).find(x=>x.r===r&&x.c===c);if(t)aimShoot(t);else{toast(AIM.pot==='wall'?'Щит-баррикада ставится на свободную клетку в зале, в проходе или напротив него (до 3 кл.).':`Слишком далеко или закрытая клетка: бросок — до ${PUD_R} клеток.`,2200);}render();return true;}   // t203: бутыль — на любую клетку
++window.aimTap=(r,c)=>{if(!AIM)return false;if(AIM.cells){const t=spellTargets(P(),AIM.pot).find(x=>x.r===r&&x.c===c);if(t){aimShoot(t);render();return true;}
++    const p=P();if(AIM.k==='sneak'||(p&&p.r===r&&p.c===c)){aimOff();render();toast('Выбор клетки отменён — ход и перезарядка не потрачены.',1800);return true;}   // t258: Следопыт — тап мимо подсвеченных клеток (или по себе) отменяет «Скрытое перемещение»
++    toast(AIM.pot==='wall'?'Щит-баррикада ставится на свободную клетку в зале, в проходе или напротив него (до 3 кл.). Отмена — «✕ Отмена» или тап по своему герою.':`Слишком далеко или закрытая клетка: бросок — до ${PUD_R} клеток. Отмена — «✕ Отмена».`,2200);render();return true;}   // t203: бутыль — на любую клетку
+   const t=AIM.list.find(x=>x.r===r&&x.c===c);if(t)aimShoot(t);else aimOff();render();return true;};
+ function cellScreenPos(r,c,h){if(window.cellScreen&&document.body.classList.contains('three'))return cellScreen(r,c,h);
+   const b=$('board');if(!b)return null;const q=b.getBoundingClientRect();return{x:q.left+(c+.5)*q.width/N,y:q.top+(r+.5)*q.height/N};}
+--- backup/js_board.js.before_t258	2026-12-21 02:12:58.287179163 +0000
++++ dragon_lair/js/board.js	2026-12-21 02:12:58.307178389 +0000
+@@ -663,6 +663,7 @@
+     return;
+   }
+   if(!S)return;
++  if((e.key==='Escape'||e.key==='Backspace')&&typeof AIM!=='undefined'&&AIM){e.preventDefault();aimOff();render();toast('Выбор цели отменён — ход и перезарядка не потрачены.',1800);return;}   // t258: «Назад» с клавиатуры
+   if((e.key===' '||e.key==='Enter')&&S.phase==='roll'&&!lockedTurn()){e.preventDefault();act('roll');return;}
+   const d=KEY[e.key];if(!d||S.phase!=='move'||busy||lockedTurn())return;
+   const o=options(P()).find(o=>o.d===d);if(o){e.preventDefault();act('move',{r:o.r,c:o.c,j:o.jump?1:0});}
