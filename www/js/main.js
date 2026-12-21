@@ -70,7 +70,7 @@ $('bMenu').onclick=async()=>{
 function leaveToMenu(){
   stopHeart();coachHide();closeCharSheet();clearTimeout(peekTimer);peekTimer=null;
   if(S)S.over=true;busy=false;rolling=false;
-  window.tavernJump=false;campJump=false;lessonJump=false;arenaJump=false;arenaPartyJump=false;
+  window.tavernJump=false;lessonJump=false;arenaJump=false;arenaPartyJump=false;
   newGame();
 }
 // «Начать заново»: та же партия с теми же настройками (герои, режим, правила, размер карты; миссия — та же миссия)
