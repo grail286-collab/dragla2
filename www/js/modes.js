@@ -153,7 +153,7 @@ function mainMenu(startSub){
         `<button type="button" class="mmtut" data-m="tavern"><i>🍺</i><span><b>Таверна</b><small>Заказы, прокачка отряда и лавка</small></span><em>Новое</em></button>`);
       // правила, громкость, сообщество и выход — только на самом первом экране меню; в подменю их нет
       const top=sub==='';
-      el.querySelector('.mmsmall').innerHTML=top?`<button type="button" data-a="rules">Правила</button><button type="button" data-a="vol">${musicOn||soundOn?'🔊':'🔇'} Громкость</button>${window.AD&&AD.canReward()&&!AD.daily.claimedToday()?'<button type="button" class="gift" data-a="gift" aria-label="Подарок дня за ролик">🎁 Подарок</button>':''}`:'';
+      el.querySelector('.mmsmall').innerHTML=top?`<button type="button" data-a="rules">Правила</button><button type="button" data-a="settings">⚙ Настройки</button>${window.AD&&AD.canReward()&&!AD.daily.claimedToday()?'<button type="button" class="gift" data-a="gift" aria-label="Подарок дня за ролик">🎁 Подарок</button>':''}`:'';
       el.querySelector('.mmsmall').hidden=!top;
       el.querySelector('.mmquit').hidden=!top;
       el.querySelector('.mmpriv').hidden=!top;
@@ -180,7 +180,7 @@ function mainMenu(startSub){
       if(a==='privacy'){el.hidden=true;await modal({local:true,icon:'⚿',tone:'gold',title:'Ваши данные',sub:'Политика конфиденциальности',html:PRIVACY});el.hidden=false;}
       if(a==='gift'){el.hidden=true;window.__menuDlg=true;try{await dailyGift();}finally{window.__menuDlg=false;}el.hidden=false;}
       if(a==='rules'){el.hidden=true;window.__menuDlg=true;try{await modal({local:true,icon:'?',tone:'gold',title:'Правила',html:RULES});}finally{window.__menuDlg=false;}el.hidden=false;}
-      if(a==='vol'){el.hidden=true;window.__menuDlg=true;try{await volumeDlg();}finally{window.__menuDlg=false;}el.hidden=false;}
+      if(a==='settings'){el.hidden=true;window.__menuDlg=true;try{await settingsDlg();}finally{window.__menuDlg=false;}el.hidden=false;}
       if(a==='vk'){openCommunity();return;}
       paint();
     };
@@ -654,7 +654,7 @@ function coachCheck(){
   for(const [k,cond,still] of want){if(tipsSeen.has(k))continue;if(cond()){coachShow(k,still);return;}}
 }
 $('coachOk').onclick=()=>coachHide();
-$('coachOff').onclick=()=>{tipsOn=false;saveTips();coachHide();toast('Подсказки выключены. Включить — в меню ☰.',3000);};
+$('coachOff').onclick=()=>{tipsOn=false;saveTips();coachHide();toast('Подсказки выключены. Включить — в «Настройках».',3000);};
 // подсказка внутри игрового окна (проверка d20, логово) — один раз, только тому, кто ходит с этого телефона
 function modalTip(key,owner){
   const el=$('mtip');

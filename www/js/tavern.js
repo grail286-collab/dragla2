@@ -120,10 +120,9 @@
     return(tv.party||[]).filter(id=>typeof id==='number'&&id>=0&&id<8);
   }
   function emptyCons(){return{potion:0,medkit:0,haste:0,lockpick:0,luck:0};}
-  function heroConsCount(h){return Object.values((h&&h.bag)||{}).reduce((a,b)=>a+(b||0),0);}
   function heroGearCount(h){return['weapon','armor','amulet'].filter(s=>h&&h.eq&&h.eq[s]).length;}
-  function heroItemCount(h){return heroGearCount(h)+heroConsCount(h);}
   function poolConsCount(tv){return Object.values((tv&&tv.cons)||{}).reduce((a,b)=>a+(b||0),0);}
+  function poolConsTxt(tv){return CONS.filter(it=>(tv.cons&&tv.cons[it.id]||0)>0).map(it=>`${it.ic}×${tv.cons[it.id]}`).join(', ');}
 
   function defaultState(){
     const heroes=[];
@@ -132,7 +131,7 @@
       v:1,gold:50,rep:0,runs:0,wins:0,
       party:[0,1,null,null],selectedOrder:0,
       heroes,bag:[],
-      cons:emptyCons(),
+      cons:{potion:1,medkit:1,haste:0,lockpick:0,luck:0},
       orders:genOrders(0,true,heroes)
     };
   }
@@ -149,10 +148,18 @@
           v.party=normalizeParty(v.party);
           if(!Array.isArray(v.bag))v.bag=[];
           v.cons=Object.assign(emptyCons(),v.cons||{});
+          let migBag=false;
           v.heroes.forEach(h=>{
             if(!h.eq||typeof h.eq!=='object')h.eq={weapon:null,armor:null,amulet:null};
-            if(!h.bag||typeof h.bag!=='object')h.bag={};   // t268: личные расходники героя на поход
+            // t270: переносим личные расходники из t268 обратно в общую сумку группы
+            if(h.bag&&typeof h.bag==='object'){
+              for(const [k,cnt] of Object.entries(h.bag)){
+                if(cnt>0&&k in v.cons){v.cons[k]=(v.cons[k]||0)+cnt;migBag=true;}
+              }
+            }
+            h.bag={};
           });
+          if(migBag)try{localStorage.setItem(KEY,JSON.stringify(v));}catch(e){}
           if(!Array.isArray(v.orders)||v.orders.length!==3)v.orders=genOrders(v.rep||0,true,v.heroes);
           v.orders.forEach(migrateOrder);   // t265
           if(typeof v.selectedOrder!=='number'||v.selectedOrder<0||v.selectedOrder>2)v.selectedOrder=0;
@@ -259,9 +266,7 @@
   }
 
   function paintOrders(tv){
-    const pIds=activeParty(tv);
-    const assignedCons=pIds.reduce((a,id)=>a+heroConsCount(tv.heroes[id]),0);
-    const poolCons=poolConsCount(tv);
+    const poolTxt=poolConsTxt(tv);
     const cards=tv.orders.map((o,idx)=>{
       const on=tv.selectedOrder===idx;
       const diffCls=o.tier===1?'d1':o.tier===2?'d2':'d3';
@@ -281,10 +286,9 @@
         </div>${mb.h}
       </button>`;
     }).join('');
-    let note='💡 Соберите отряд в «Отряде» и докупите припасы в «Лавке».';
-    if(assignedCons&&poolCons)note=`🎒 У отряда на поход: <b>${assignedCons}</b> расх. (ещё ${poolCons} в общем пуле).`;
-    else if(assignedCons)note=`🎒 У отряда на поход выдано расходников: <b>${assignedCons}</b>.`;
-    else if(poolCons)note=`🎒 В общем пуле <b>${poolCons}</b> расх. — раздайте их героям в «Отряде» → «Инвентарь».`;
+    const note=poolTxt
+      ?`🎒 Общая сумка на поход: <b>${poolTxt}</b> (берёт любой герой отряда).`
+      :'💡 Общая сумка расходников пуста — докупите припасы в «Лавке».';
     return `<div class="tvsec">Доска заказов · выберите контракт</div>
       <div class="tvords">${cards}</div>
       <div class="tvnote">${note}</div>`;
@@ -307,7 +311,7 @@
       const lvlReady=canLvlUp(h);
       const nextXp=h.lvl<5?XP_LVL[h.lvl]:null,curXpBase=XP_LVL[h.lvl-1]||0;
       const xpPct=nextXp?Math.min(100,Math.max(0,Math.round(((h.xp-curXpBase)/(nextXp-curXpBase))*100))):100;
-      const cnt=heroItemCount(h);
+      const eqCnt=heroGearCount(h);
       return `<div class="tvslotcol">
         <button type="button" class="tvslot on ${lvlReady?'lvlup':''}" data-slot="${idx}" aria-label="Слот ${idx+1}: ${esc(c.cls)}">
           <div class="tvslotav">
@@ -321,7 +325,7 @@
           <div class="tvxpbar"><i style="width:${xpPct}%"></i></div>
         </button>
         <button type="button" class="tvinvbtn" data-inv="${h.id}" aria-label="Инвентарь: ${esc(c.cls)}">
-          🎒<span>Инвентарь</span>${cnt?`<em>${cnt}</em>`:''}
+          🎒<span>Инвентарь</span><em>${eqCnt}/3</em>
         </button>
       </div>`;
     }).join('');
@@ -336,19 +340,20 @@
 
     const partyRows=pIds.length?pIds.map(id=>{
       const h=tv.heroes[id],c=HERO_CLASSES[id],b=heroBonuses(h);
-      const eqCnt=heroGearCount(h),cCnt=heroConsCount(h);
+      const eqCnt=heroGearCount(h);
       const stTxt=['str','dex','int','spi'].map(k=>`${STATS[k].s} ${fmtStat((c.st[k]||0)+(b.st[k]||0))}`).join(' · ');
       return `<div class="tvpsrow">
         <b>${esc(c.cls)} <small>ур.${h.lvl}</small></b>
         <span>${stTxt} · ♥${b.maxHp}</span>
-        <em>${eqCnt?`⚔${eqCnt}`:''}${cCnt?` 🎒${cCnt}`:''}</em>
+        <em>⚔${eqCnt}/3</em>
       </div>`;
     }).join(''):'<div class="tvpempty">Отряд пуст — нажмите на любой слот выше, чтобы выбрать героев.</div>';
 
-    const gCnt=tv.bag.length,cCnt=poolConsCount(tv);
-    const poolSummary=(gCnt||cCnt)
-      ?`<div class="tvpoolbar">📦 В общем пуле группы: ${gCnt?`<b>${gCnt}</b> снаряж.`:''}${gCnt&&cCnt?' · ':''}${cCnt?`<b>${cCnt}</b> расх.`:''} — раздайте через «Инвентарь» под героем.</div>`
-      :`<div class="tvpoolbar muted">📦 Общий пул пуст — купите снаряжение и расходники в «Лавке».</div>`;
+    const gCnt=tv.bag.length,cTxt=poolConsTxt(tv);
+    const poolSummary=(cTxt
+      ?`<div class="tvpoolbar">🎒 Общая сумка на поход: <b>${cTxt}</b> <small>(общая для всех героев)</small></div>`
+      :`<div class="tvpoolbar muted">🎒 Общая сумка расходников пуста — купите припасы в «Лавке».</div>`)
+      +(gCnt?`<div class="tvpoolbar">⚔ Снаряжения в пуле: <b>${gCnt}</b> — наденьте через «Инвентарь» под героем.</div>`:'');
 
     return `<div class="tvsec">Активный отряд (${pIds.length}/4) · тап на слот — выбрать героя</div>
       <div class="tvslots">${slotsHtml}</div>
@@ -494,26 +499,12 @@
         :`<div class="tvinvslot"><small>${SLOT_N[sl]}</small><span>Пусто</span></div>`;
     }).join('');
 
-    const heroCons=CONS.filter(it=>(h.bag&&h.bag[it.id]||0)>0).map(it=>{
-      const cnt=h.bag[it.id];
-      return `<span class="tvinvchip">${it.ic} ${esc(it.n)} <b>×${cnt}</b><button type="button" data-invtake="${h.id}:${it.id}" title="Вернуть 1 в общий пул">−</button></span>`;
-    }).join('');
-
     const poolGear=tv.bag.map((id,idx)=>{
       const it=gearById(id);if(!it)return'';
       return `<div class="tvinvrow">
         <span class="tvpoolic">${it.ic}</span>
         <div class="tvpoolinf"><b>${esc(it.n)}</b><small>${SLOT_N[it.slot]} · ${esc(it.d)}</small></div>
         <button type="button" class="tvinvact" data-inveq="${h.id}:${idx}">Надеть</button>
-      </div>`;
-    }).join('');
-
-    const poolCons=CONS.filter(it=>(tv.cons[it.id]||0)>0).map(it=>{
-      const cnt=tv.cons[it.id];
-      return `<div class="tvinvrow">
-        <span class="tvpoolic">${it.ic}</span>
-        <div class="tvpoolinf"><b>${esc(it.n)} <em>×${cnt}</em></b><small>${esc(it.d)}</small></div>
-        <button type="button" class="tvinvact" data-invgive="${h.id}:${it.id}">+ Выдать</button>
       </div>`;
     }).join('');
 
@@ -534,12 +525,10 @@
         </div>`:''}
         <div class="tvsubsec">Снаряжение героя (тап — снять в пул)</div>
         <div class="tvinv-eq">${eqHtml}</div>
-        <div class="tvsubsec">Расходники на поход</div>
-        <div class="tvinv-cons">${heroCons||'<span class="tvinvnone">Пока не выданы</span>'}</div>
       </div>
       <div class="tvinv-pool">
-        <div class="tvsubsec">Общий пул группы</div>
-        <div class="tvinv-scroll">${(poolGear||poolCons)?`${poolGear}${poolCons}`:'<div class="tvpoolempty">Общий пул пуст — купите вещи в «Лавке».</div>'}</div>
+        <div class="tvsubsec">Снаряжение в общем пуле</div>
+        <div class="tvinv-scroll">${poolGear||'<div class="tvpoolempty">В общем пуле нет снаряжения — купите в «Лавке».</div>'}</div>
       </div>
       <button type="button" class="tvpopx" data-pop="close">Готово</button>
     </div>`,true);
@@ -625,21 +614,7 @@
         if(h&&h.eq[sl]){tv.bag.push(h.eq[sl]);h.eq[sl]=null;save();paint();openInvPop(+hid);toast('Предмет возвращён в общий пул.',1600);}
         return;
       }
-      if(b.dataset.invgive){
-        const [hid,cid]=b.dataset.invgive.split(':'),h=tv.heroes[+hid];
-        if(h&&(tv.cons[cid]||0)>0){
-          tv.cons[cid]--;h.bag[cid]=(h.bag[cid]||0)+1;save();paint();openInvPop(+hid);
-        }
-        return;
-      }
-      if(b.dataset.invtake){
-        const [hid,cid]=b.dataset.invtake.split(':'),h=tv.heroes[+hid];
-        if(h&&(h.bag[cid]||0)>0){
-          h.bag[cid]--;if(h.bag[cid]<=0)delete h.bag[cid];
-          tv.cons[cid]=(tv.cons[cid]||0)+1;save();paint();openInvPop(+hid);
-        }
-        return;
-      }
+
 
       if(b.dataset.lvl!=null){openLvlPop(+b.dataset.lvl);return;}
       if(b.dataset.heal!=null){
@@ -721,14 +696,15 @@
   // ---------- Связка со «Спуском» ----------
   function startRun(run){
     const tv=load();
-    // t268: каждый герой берёт выданные именно ему расходники; общий пул (tv.cons) остаётся нетронутым
-    const heroBags={};
-    run.party.forEach(hid=>{
-      const h=tv.heroes[hid];if(!h)return;
-      heroBags[hid]={...(h.bag||{})};
-      h.bag={};
-    });
-    save();
+    const mk=typeof MK_CH!=='undefined'?MK_CH:2;
+    // t270: общая сумка расходников отряда на весь поход
+    const pool={
+      potions:tv.cons.potion||0,
+      medkit:(tv.cons.medkit||0)*mk,
+      hasteP:tv.cons.haste||0,
+      lockpick:tv.cons.lockpick||0,
+      luck:(tv.cons.luck||0)*3
+    };
     const seats=SEATS_FOR[run.party.length]||SEATS_FOR[1];
     const players=run.party.map((hid,idx)=>({
       seat:seats[idx],
@@ -746,7 +722,7 @@
         depth:run.order.depth||1,
         partyIds:run.party.slice(),
         lvls:run.party.map(h=>(tv.heroes[h]||{}).lvl||1),
-        heroBags
+        pool
       }
     });
   }
@@ -754,7 +730,7 @@
   function applyHeroBonuses(){
     if(!S||!S.tavern)return;
     const tv=load();
-    const heroBags=S.tavern.heroBags||{};
+    const pool=S.tavern.pool||(S.tavern.pool={potions:0,medkit:0,hasteP:0,lockpick:0,luck:0});
     S.players.forEach(q=>{
       const h=tv.heroes[q.portrait];if(!h)return;
       const b=heroBonuses(h);
@@ -762,13 +738,15 @@
       q.hpBonus=b.hpBonus;
       q.cdRed=b.cdRed;
       q.hp=maxHP(q);
-      // t268: выдаём именно те расходники, что лежали в инвентаре этого героя
-      const hb=heroBags[q.portrait]||{};
-      if(hb.potion)q.potions=(q.potions||0)+hb.potion;
-      if(hb.medkit)q.medkit=(q.medkit||0)+hb.medkit*MK_CH;
-      if(hb.haste)q.hasteP=(q.hasteP||0)+hb.haste;
-      if(hb.lockpick)q.lockpick=(q.lockpick||0)+hb.lockpick;
-      if(hb.luck)q.luck=(q.luck||0)+hb.luck*3;
+      // t270: проксируем 5 типов расходников каждого героя на общую сумку отряда S.tavern.pool
+      ['potions','medkit','hasteP','lockpick','luck'].forEach(k=>{
+        Object.defineProperty(q,k,{
+          configurable:true,
+          enumerable:true,
+          get(){return pool[k]||0;},
+          set(v){pool[k]=Math.max(0,+v||0);}
+        });
+      });
     });
     const ord=S.tavern.order;
     if(ord)addLog(`🍺 Заказ Таверны (${'★'.repeat(ord.stars)}): «${ord.n}» — ${ord.goal}.`);
@@ -805,6 +783,14 @@
     tv.heroes.forEach(h=>{
       if(!partyIds.includes(h.id)&&h.injured){h.injured=false;healedNames.push(HERO_CLASSES[h.id].cls);}
     });
+    if(S.tavern.pool){
+      const pl=S.tavern.pool,mk=typeof MK_CH!=='undefined'?MK_CH:2;
+      tv.cons.potion=Math.max(0,pl.potions||0);
+      tv.cons.medkit=Math.ceil(Math.max(0,pl.medkit||0)/mk);
+      tv.cons.haste=Math.max(0,pl.hasteP||0);
+      tv.cons.lockpick=Math.max(0,pl.lockpick||0);
+      tv.cons.luck=Math.ceil(Math.max(0,pl.luck||0)/3);
+    }
     tv.orders=genOrders(tv.rep,false,tv.heroes);
     tv.selectedOrder=0;
     save();

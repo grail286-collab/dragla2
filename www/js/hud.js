@@ -194,7 +194,7 @@ function paintCharSheet(){
   {const c=clsOf(p);$('csTitle').textContent=p.name+(c&&c.cls.toLowerCase()!==String(p.name).trim().toLowerCase()?' · '+c.cls:'')+(p.cpu?' · ИИ':'');}   // имя = класс (по умолчанию «Страж») — одно слово
   const st={out:COOP()?'ищет лестницу вниз':'идёт к логову',room:'в логове дракона',back:'возвращается с добычей',home:'выбрался из подземелья',dead:COOP()?'без сил — его можно поднять':'погиб'}[p.mode]||'';
   const inv=CS_MODE==='inv';
-  $('csSub').textContent=inv?'Инвентарь':'Лист персонажа'+(st?' · '+st:'');   // в инвентаре — без «куда идёт герой»
+  $('csSub').textContent=inv?(S.tavern?'Инвентарь · Общая сумка':'Инвентарь'):'Лист персонажа'+(st?' · '+st:'');   // в инвентаре — без «куда идёт герой»
   const hp=Math.max(0,p.hp),cap=Math.max(maxHP(p),hp);
   const hearts=`</div>
     <div class="pl2"><span class="coin"><b>${p.gold}</b></span>${S&&S.rules==='trophy'?`<span class="tro" title="Трофеи охотника">⚔<b>${p.tro||0}</b></span>`:''}<span class="st">${st}</span><span class="hp">${hpMarks(p)}</span> <span>${hp} из ${cap}</span>`;
@@ -203,7 +203,7 @@ function paintCharSheet(){
   $('csStats').innerHTML=`${hearts}${bag}${tro}`;
   const gear=[],cons=[],scs=[],arts=[],fx=[];
   const dco=coopOn()&&inv,two=dco&&p.sword&&p.silver,inHand=two?wpnOf(p):null;
-  const gv=k=>dco?invGive(p,k):null,wp=k=>two&&inHand!==k?{kind:'wpn',id:k,label:'Взять в руку',why:whyDesc(p)}:null;
+  const gv=k=>dco&&!(S.tavern&&['potion','medkit','haste','lockpick','luck'].includes(k))?invGive(p,k):null,wp=k=>two&&inHand!==k?{kind:'wpn',id:k,label:'Взять в руку',why:whyDesc(p)}:null;
   if(p.sword)gear.push(csRow('†','g','Старый меч'+(inHand==='sword'?' · в руке':''),'+2 в бою (сталь не берёт призраков и им подобных)',null,[wp('sword'),gv('sword')]));
   if(p.silver)gear.push(csRow('†','s','Серебряный клинок'+(inHand==='silver'?' · в руке':''),two?'+5 против нежити, 0 против живых — когда в руке':'+5 против нежити вместо меча',null,[wp('silver'),gv('silver')]));
   if(p.shield)gear.push(csRow('⛨','y','Щит с драконом','Один раз примет удар в бою и расколется',null,gv('shield')));
