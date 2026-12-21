@@ -1665,3 +1665,5 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 /* t268 polish: компактная каменная рамка на слотах и кнопках Инвентаря (перебиваем :root button) */
 .tavern button.tvslot{border-width:6px 6px 8px;border-image-width:6px 6px 8px;padding:4px 2px 3px}
 .tavern button.tvinvbtn{border-width:5px 6px 6px;border-image-width:5px 6px 6px;padding:2px 2px;font-size:10px;gap:2px}
+/* t270: аккуратный стиль тумблера .autotgl.on поверх каменной кнопки без зелёного прямоугольника */
+.autorow .autotgl.on{background:none;color:#8df59b;text-shadow:0 0 8px rgba(141,245,155,.55);filter:brightness(1.12) drop-shadow(0 0 6px rgba(141,245,155,.45))}
