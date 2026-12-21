@@ -1558,3 +1558,110 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 .tvdanger{background:rgba(150,30,25,.35);border:1px solid #ff5a45;color:#ffb2a6}
 .tvfoot .tvpen,.tvfoot .tvdanger{margin-top:0}
 .tvpenm{font-style:normal;font-size:11px;color:#e8c56a;margin-left:4px}
+
+/* ===== t268: новый интерфейс «Отряда» (4 горизонтальных слота + инвентарь) и «Лавки» (верх/низ) ===== */
+.tvslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+.tvslotcol{display:flex;flex-direction:column;gap:5px;min-width:0}
+.tvslot{position:relative;width:100%;min-height:122px;padding:7px 4px 6px;border-radius:11px;border:1.5px solid var(--frame-in);background:linear-gradient(180deg,#163262,#0b1b3a);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;min-width:0;box-sizing:border-box;text-align:center}
+.tvslot.on{border-color:var(--gold);background:linear-gradient(180deg,#1f4382,#0f244c);box-shadow:0 0 10px rgba(236,198,106,.24)}
+.tvslot.lvlup{box-shadow:0 0 12px rgba(255,211,74,.45)}
+.tvslot.empty{border-style:dashed;border-color:rgba(125,156,204,.55);background:rgba(9,20,45,.65);color:var(--muted)}
+.tvslot:active{transform:scale(.97)}
+.tvplus{width:36px;height:36px;border-radius:50%;border:1.5px dashed rgba(236,198,106,.55);display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;color:var(--gold)}
+.tvslotadd{font-size:11px;font-weight:700;color:#b8cbe6}
+.tvslotav{position:relative;width:46px;height:46px;flex:none}
+.tvslotav img{width:46px;height:46px;border-radius:50%;border:2px solid var(--gold);background:#071024;object-fit:cover;display:block}
+.tvslotlvl{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);padding:0 5px;border-radius:7px;background:#0a1936;border:1px solid var(--gold);color:var(--gold);font-size:9.5px;font-weight:800;white-space:nowrap;line-height:1.35}
+.tvslotup{position:absolute;top:-4px;right:-5px;width:18px;height:18px;border-radius:50%;background:linear-gradient(180deg,#ffe07d,#c99432);color:#140c00;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 6px #ffd34a}
+.tvslotinj{position:absolute;top:-4px;left:-5px;font-size:13px;line-height:1;filter:drop-shadow(0 1px 2px #000)}
+.tvslotnm{width:100%;margin-top:4px;font-size:11px;font-weight:700;color:#fff6dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvslothp{font-size:10.5px;font-weight:700;color:#ffb4a8;line-height:1.1}
+.tvslot .tvxpbar{width:100%;margin-top:2px;height:4px}
+
+.tvinvbtn{position:relative;width:100%;min-height:32px;padding:4px 3px;border-radius:9px;border:1px solid var(--gold-lo);background:linear-gradient(180deg,#1b3a70,#0e2146);color:#fff0c4;font-size:10px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;box-sizing:border-box}
+.tvinvbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tvinvbtn em{position:absolute;top:-5px;right:-3px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--gold);color:#140c00;font-style:normal;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.tvinvbtn.empty,.tvinvbtn:disabled{opacity:.4;border-color:rgba(125,156,204,.28);background:rgba(9,20,45,.5);color:var(--muted);cursor:default}
+
+.tvpacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tvpsummary{margin-top:10px;padding:9px 10px;border-radius:11px;border:1px solid var(--frame-in);background:rgba(10,23,51,.78);display:flex;flex-direction:column;gap:5px}
+.tvpshead{font-size:11px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.03em;margin-bottom:2px}
+.tvpsrow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px;border-radius:7px;background:rgba(7,16,36,.6);font-size:11.5px}
+.tvpsrow b{color:#fff6dc;white-space:nowrap}
+.tvpsrow b small{color:var(--gold);font-weight:700}
+.tvpsrow span{color:#b8cbe6;font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tvpsrow em{font-style:normal;color:var(--gold);font-size:11px;white-space:nowrap}
+.tvpempty{font-size:12px;color:var(--muted);line-height:1.35}
+.tvpoolbar{margin-top:9px;padding:8px 10px;border-radius:10px;border:1px solid rgba(236,198,106,.38);background:rgba(20,44,88,.68);font-size:12px;color:#dce8fa;line-height:1.35}
+.tvpoolbar.muted{border-color:rgba(125,156,204,.25);background:rgba(10,23,51,.6);color:var(--muted)}
+
+/* Попап выбора героя и инвентаря */
+.tvpopbox.wide{max-width:366px;max-height:88vh;display:flex;flex-direction:column;padding:12px}
+.tvpophd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex:none}
+.tvpophd .tvpoptit{margin:0}
+.tvpicklist{max-height:60vh;gap:5px}
+.tvpickrow{display:flex;align-items:center;gap:5px;padding:5px 6px;border-radius:10px;border:1px solid var(--frame-in);background:linear-gradient(180deg,#163160,#0c1c3b)}
+.tvpickrow.cur{border-color:var(--gold);background:linear-gradient(180deg,#214786,#112752)}
+.tvpickrow.busy{border-color:rgba(236,198,106,.45)}
+.tvpickmain{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer}
+.tvpickmain img{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--gold-lo);background:#071024;flex:none;object-fit:cover}
+.tvpickinf{flex:1;min-width:0}
+.tvpicknm{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.tvpicknm b{font-size:13px;color:#fff6dc}
+.tvpickst{font-size:10.5px;color:#b8cbe6;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvtag{font-size:10px;font-weight:700;padding:1px 5px;border-radius:6px;background:rgba(125,156,204,.22);color:#cfe0ff}
+.tvtag.cur{background:rgba(236,198,106,.24);color:var(--gold)}
+.tvpickacts{display:flex;flex-direction:column;gap:4px;flex:none}
+.tvupbtn.sm,.tvhealbtn.sm{min-height:26px;padding:3px 7px;font-size:10.5px;border-radius:7px}
+
+.tvinvwrap{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;overflow:hidden}
+.tvinv-top{flex:none}
+.tvinvh{display:flex;align-items:center;gap:8px;min-width:0}
+.tvinvh img{width:40px;height:40px;border-radius:50%;border:2px solid var(--gold);flex:none;object-fit:cover}
+.tvinvh b{font-size:14.5px;color:#fff6dc}
+.tvinvh small{display:block;font-size:11px;color:#b8cbe6;margin-top:1px}
+.tvsubsec{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);margin:7px 0 5px}
+.tvinv-eq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.tvinvslot{padding:6px 5px;border-radius:9px;border:1px solid var(--frame-in);background:rgba(7,16,36,.65);color:var(--muted);text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tvinvslot small{font-size:9.5px;text-transform:uppercase;opacity:.8}
+.tvinvslot span{font-size:11px}
+.tvinvslot.on{border-color:var(--gold);background:linear-gradient(180deg,#1d407a,#10254d);color:#fff6dc;cursor:pointer}
+.tvinvslot.on b{font-size:11px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvinvslot.on em{font-style:normal;font-size:10px;color:#ffd585}
+.tvinv-cons{display:flex;flex-wrap:wrap;gap:5px;min-height:24px;align-items:center}
+.tvinvchip{display:inline-flex;align-items:center;gap:5px;padding:3px 6px 3px 8px;border-radius:8px;background:rgba(20,46,92,.85);border:1px solid rgba(236,198,106,.45);font-size:11.5px;color:#fff6dc}
+.tvinvchip b{color:var(--gold)}
+.tvinvchip button{width:20px;height:20px;min-height:0;padding:0;border-radius:6px;border:1px solid #ff8c78;background:#6d201a;color:#fff;font-size:13px;font-weight:900;line-height:1;cursor:pointer}
+.tvinvnone{font-size:11.5px;color:var(--muted)}
+.tvinv-pool{flex:1;min-height:110px;display:flex;flex-direction:column;border-top:1px solid rgba(125,156,204,.28);padding-top:4px;overflow:hidden}
+.tvinv-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:5px;padding-right:2px}
+.tvinvrow{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:9px;border:1px solid var(--frame-in);background:rgba(10,23,51,.85)}
+.tvinvact{flex:none;min-height:28px;padding:4px 9px;border-radius:8px;border:1px solid var(--gold);background:linear-gradient(180deg,#d8a846,#96691c);color:#140c00;font-size:11.5px;font-weight:800;cursor:pointer}
+
+/* Лавка: разделена на 2 части (верх витрина / низ общий пул группы) */
+.tvbody-shop{overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:8px 12px 10px}
+.tvshop-top,.tvshop-bot{min-height:0;display:flex;flex-direction:column;border-radius:12px;border:1.5px solid var(--frame-in);background:rgba(9,20,44,.72);overflow:hidden}
+.tvshop-top{flex:58 1 0}
+.tvshop-bot{flex:42 1 0;border-color:rgba(236,198,106,.5);background:rgba(13,29,60,.82)}
+.tvpane-hd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;background:linear-gradient(180deg,#19376b,#0f234a);border-bottom:1px solid rgba(125,156,204,.3)}
+.tvpane-hd span{font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--gold)}
+.tvpane-hd em{font-style:normal;font-size:11px;font-weight:700;color:#cfe0ff}
+.tvflt{display:flex;gap:4px}
+.tvflt button{min-height:24px;padding:2px 8px;border-radius:7px;border:1px solid var(--frame-in);background:#0c1c3b;color:var(--muted);font-size:11px;font-weight:700;cursor:pointer}
+.tvflt button.on{border-color:var(--gold);background:#214786;color:#fff6dc}
+.tvshop-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:7px 8px}
+.tvshop-scroll .tvsubsec:first-child{margin-top:0}
+.tvshop-scroll .tvlist{gap:6px;margin-bottom:8px}
+.tvshop-scroll .tvitem{padding:6px 8px}
+.tvpoollist{display:flex;flex-direction:column;gap:5px}
+.tvpoolit{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;border:1px solid rgba(125,156,204,.28);background:rgba(7,16,36,.68)}
+.tvpoolic{width:28px;height:28px;border-radius:8px;background:rgba(20,44,88,.8);border:1px solid rgba(236,198,106,.35);display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.tvpoolinf{flex:1;min-width:0}
+.tvpoolinf b{display:block;font-size:12px;color:#fff6dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvpoolinf b em{font-style:normal;color:var(--gold);margin-left:3px}
+.tvpoolinf small{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvpoolit button.sell{flex:none;min-height:28px;padding:3px 8px;border-radius:7px;border:1px solid var(--gold-lo);background:#152e5c;color:var(--gold);font-size:11px;font-weight:800;cursor:pointer}
+.tvpoolempty{padding:12px 8px;text-align:center;font-size:12px;color:var(--muted);line-height:1.35}
+/* t268 polish: компактная каменная рамка на слотах и кнопках Инвентаря (перебиваем :root button) */
+.tavern button.tvslot{border-width:6px 6px 8px;border-image-width:6px 6px 8px;padding:4px 2px 3px}
+.tavern button.tvinvbtn{border-width:5px 6px 6px;border-image-width:5px 6px 6px;padding:2px 2px;font-size:10px;gap:2px}
