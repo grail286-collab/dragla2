@@ -351,6 +351,7 @@ function claimVictory(w){
 }
 async function finish(){
   if(S.mission){if(!S.over)missionEnd(missionCheck()||{win:false,why:'Экспедиция окончена.'});return;}
+  if(S.tavern&&window.TAVERN){$('rollpop').hidden=true;clearSave();S.over=true;S.phase='over';TAVERN.onRunEnd(false);return;}   // t260
   $('rollpop').hidden=true;
   clearSave();
   S.over=true;S.phase='over';

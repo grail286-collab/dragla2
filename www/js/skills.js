@@ -62,7 +62,7 @@ async function spellAct(d){
   const p=P(),R=spellOf(p);if(!coopOn()||S.phase!=='move'||busy||!R||R.k!==d.k||whySpell(p,true))return;
   if(R.k==='flask'&&d.pot&&!POT[d.pot])return;if(R.k==='shield'&&d.pot&&!GUARD_ACT[d.pot])return;
   const t=spellTargets(p,d.pot).find(x=>x.r===d.r&&x.c===d.c);if(!t)return;
-  busy=true;aimOff();p.ap[R.cost]--;p.spCd=(R.k==='shield'&&d.pot==='wall')?(R.wallCd||5):R.cd;if(R.k==='aim')p.ammo--;   /* t195: прицельный тоже тратит стрелу/болт */
+  busy=true;aimOff();p.ap[R.cost]--;{const _cd=(R.k==='shield'&&d.pot==='wall')?(R.wallCd||5):R.cd;p.spCd=p.cdRed?Math.max(2,_cd-p.cdRed):_cd;}if(R.k==='aim')p.ammo--;   /* t195: прицельный тоже тратит стрелу/болт */
   try{if(R.k==='aim')await rangedShot(p,t,{...rangedOf(p),k:'aim',n:R.n,cd:R.cd,b:(rangedOf(p).b||0)+R.b,aim:1});
     else if(R.k==='sense')await senseCast(p,R);else if(R.k==='sneak')await sneakCast(p,t,R);else if(R.k==='flask'){if(d.pot==='oil'||d.pot==='acid')await throwCast(p,t,d.pot,R);else await flaskCast(p,t,R);}else if(R.k==='charge')await chargeCast(p,t,R);
     else if(R.k==='fire'){if(t.pud)await igniteCast(p,t,R);else{await rangedShot(p,t,R);if(pudIgnite(t.r,t.c,p))await wait(500);}}else if(R.k==='shield'){if(d.pot==='wall')await wallCast(p,t,R);else await shieldCast(p,t,R);}else if(R.k==='morale')await moraleCast(p,R);else await freezeCast(p,t,R);}catch(e){console.error(e);}

@@ -71,7 +71,7 @@ async function handoff(notes){
 /* ---------- автосохранение партии ---------- */
 const SAVE_KEY='dragon-save-v1';
 function saveGame(){
-  if(!S||S.over||S.online)return;
+  if(!S||S.over||S.online||S.tavern)return;   // t260: поход Таверны не затирает сохранение обычной партии
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(S,(k,v)=>v instanceof Map?{__map:[...v]}:v instanceof Set?{__set:[...v]}:v));}catch(e){}   // t171: и Set (выходы залов «Спуска») — раньше он записывался как {} и после «Продолжить» двери не открывались
 }
 // t171: старые сохранения «Спуска» (до t171) — выходы залов потеряны ({} вместо Set). Восстанавливаем их по стрелкам клеток-проходов.
@@ -107,7 +107,7 @@ function ensureMenu(){
   const app=document.querySelector('.app');if(app)['opacity','visibility','pointerEvents'].forEach(k=>{if(app.style[k])app.style[k]='';});
   if(S&&!S.over)return;                                   // идёт партия
   const shown=id=>{const e=document.getElementById(id);return !!(e&&!e.hidden&&getComputedStyle(e).display!=='none');};
-  if(shown('mainmenu')||shown('modal')||shown('tutor')||shown('charsheet')||shown('bye')||shown('ld3d'))return;
+  if(shown('mainmenu')||shown('modal')||shown('tutor')||shown('charsheet')||shown('bye')||shown('ld3d')||shown('tavern'))return;
   if(introOn||busy)return;
   if(menuWait){mm.hidden=false;return;}                   // меню ждёт выбора, но спрятано — просто показать
   if(ngWait)return;                                       // игрок между окнами настройки партии — не мешаем

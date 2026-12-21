@@ -10,7 +10,7 @@ function setAutoD4(v){autoD4=!!v;try{localStorage.setItem('dragon-auto-d4',autoD
 let N=21, C=10;
 const MAXHP=3;
 // сердце, отданное демону, заперто: пока идёт срок, его нельзя вылечить
-const maxHP=p=>MAXHP-((p&&p.lock>0)?1:0);
+const maxHP=p=>Math.max(1,MAXHP+(p&&p.hpBonus?p.hpBonus:0)-((p&&p.lock>0)?1:0));   // t260: бонус/травма Таверны
 const HP_SHOW=3;   // t138: в табличке не больше 3 сердец; сверх того — «+N» (свиток «Сердце некроманта» даёт до MAXHP+2)
 function hpMarks(p){
   const hp=Math.max(0,p.hp|0),cap=maxHP(p);
@@ -310,7 +310,7 @@ const clsOf=p=>p&&p.portrait!=null?HERO_CLASSES[p.portrait]||null:null;
 const DMG_STEP=2;   // t247: удар по врагу = 1 ♥ + по 1 ♥ за каждые DMG_STEP очка сверх сложности (было 3)
 const MK_CH=2,mkCur=p=>{const n=(p&&p.medkit)||0;return n<=0?0:(n%MK_CH||MK_CH);},mkKits=p=>Math.ceil(((p&&p.medkit)||0)/MK_CH);
 const mkLabel=p=>mkKits(p)>1?`${mkCur(p)}/${MK_CH} +${mkKits(p)-1}`:`${mkCur(p)}/${MK_CH}`;
-const statV=(p,k)=>{const c=clsOf(p);return c&&k?c.st[k]||0:0;};
+const statV=(p,k)=>{const c=clsOf(p);return (c&&k?c.st[k]||0:0)+(p&&p.stBonus&&k?p.stBonus[k]||0:0);};   // t260: бонусы Таверны
 // ЕДИНЫЙ помощник: модификатор характеристики к проверке и подпись для окна броска («+2 Сила»)
 function statB(p,k){const v=statV(p,k);return{b:v,t:v?`${v>0?'+':'−'}${Math.abs(v)} ${STATS[k].n}`:''};}
 // какая характеристика у боя с монстром: нежить и потустороннее — Дух, хитрые (m.st) — Разум, остальные — Сила

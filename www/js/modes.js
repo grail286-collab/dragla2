@@ -2,11 +2,12 @@
 async function askNames(){
   playMusic('intro');
   for(;;){
-    const m=campJump?'camp':lessonJump?'lessons':await mainMenu(arenaPartyJump?'party':arenaJump?'arena':'');campJump=false;lessonJump=false;arenaJump=false;arenaPartyJump=false;
+    const m=window.tavernJump?'tavern':campJump?'camp':lessonJump?'lessons':await mainMenu(arenaPartyJump?'party':arenaJump?'arena':'');window.tavernJump=false;campJump=false;lessonJump=false;arenaJump=false;arenaPartyJump=false;
     if(m==='resume')return{mode:'resume'};
     if(m==='train')return{mode:'train'};
     if(m==='camp'){const id=await campaignMenu();if(id)return{mode:'mission',id};continue;}
     if(m==='lessons'){const id=await lessonMenu();if(id)return{mode:'lesson',id};continue;}
+    if(m==='tavern'){if(window.TAVERN){const run=await TAVERN.open();if(run)return{mode:'tavern',run};}continue;}   // t260: режим «Таверна»
     // DARKNESS:BEGIN «Время тьмы» (t154): своя настройка отряда; «← Назад» — в главное меню
     if(m==='darkness'){if(window.DARK&&DARK.on){const r=await DARK.setup();if(r)return{mode:'darkness',cfg:r};}continue;}
     // DARKNESS:END
@@ -157,7 +158,8 @@ function mainMenu(startSub){
           `<button type="button" data-m="arena"><i>⚔</i><span><b>Арена дракона</b><small>Против ИИ, вдвоём или по сети</small></span></button>`+
           `<button type="button" class="mmback" data-m="back">← Назад</button>`:
         `<button type="button" class="mmtut" data-m="tutor"><i>✦</i><span><b>Обучение</b><small>${lesDoneN()?`Уроки: пройдено ${lesDoneN()} из ${LESSONS.length}`:`${LESSONS.length} уроков — от простого к сложному`}</small></span>${fresh?'<em>Новичку</em>':''}</button>`+
-        `<button type="button" class="${!st?'primary':''}" data-m="play"><i>⚔</i><span><b>Играть</b><small>Приключение, Спуск или Арена дракона</small></span></button>`);
+        `<button type="button" class="${!st?'primary':''}" data-m="play"><i>⚔</i><span><b>Играть</b><small>Приключение, Спуск или Арена дракона</small></span></button>`+
+        `<button type="button" class="mmtut" data-m="tavern"><i>🍺</i><span><b>Таверна</b><small>Заказы, прокачка отряда и лавка</small></span><em>Новое</em></button>`);
       // правила, громкость, сообщество и выход — только на самом первом экране меню; в подменю их нет
       const top=sub==='';
       el.querySelector('.mmsmall').innerHTML=top?`<button type="button" data-a="rules">Правила</button><button type="button" data-a="vol">${musicOn||soundOn?'🔊':'🔇'} Громкость</button>${window.AD&&AD.canReward()&&!AD.daily.claimedToday()?'<button type="button" class="gift" data-a="gift" aria-label="Подарок дня за ролик">🎁 Подарок</button>':''}`:'';
@@ -244,6 +246,7 @@ async function newGame(){
   if(cfg.mode==='train'){startTraining();return;}
   if(cfg.mode==='mission'){startMission(cfg.id);return;}
   if(cfg.mode==='lesson'){startLesson(cfg.id);return;}
+  if(cfg.mode==='tavern'&&window.TAVERN){TAVERN.startRun(cfg.run);return;}   // t260
   // DARKNESS:BEGIN «Время тьмы» (t154)
   if(cfg.mode==='darkness'){DARK.start(cfg.cfg);return;}
   // DARKNESS:END
@@ -789,7 +792,8 @@ function startGame(names,map,opt={}){
   {const used=new Set();S.players.forEach(q=>{if(used.has(q.portrait)){const k=PORTRAITS.findIndex((x,k)=>!used.has(k)&&!S.players.some(o=>o.portrait===k));if(k>=0)q.portrait=k;}used.add(q.portrait);});}   // одинаковых героев нет
   S.online=!!opt.online;
   S.rules=RULES_SET[opt.rules]?opt.rules:'free';
-  if(COOP()){S.depth=1;}   /* t181: стартового меча в «Спуске» больше нет (было: S.players.forEach(q=>{q.sword=true;}) — +2 в бою с монстрами); меч можно найти или купить */
+  if(opt.tavern)S.tavern=opt.tavern;
+  if(COOP()){S.depth=(opt.tavern&&opt.tavern.depth)||1;}   /* t181: стартового меча в «Спуске» больше нет (было: S.players.forEach(q=>{q.sword=true;}) — +2 в бою с монстрами); меч можно найти или купить */
   if(S.rules==='trophy')S.evW=EVENTS.map(([k,w])=>[k,k==='monster'?w*2.2:k==='trap'?w*.6:w]);
   if(S.rules==='hunt'){S.evW=[...EVENTS,['cloak',0.7]];S.hunters=[];S.huntNews=[];S.huntNext=HUNT_FIRST;}S.timer=S.online?(+opt.timer||0):0;
   S.round=0;S.fire=0;S.awake=false;S.bombsUsed=0;S.homeN=0;S.calm=0;S.gong=0;S.rage=0;
@@ -797,7 +801,7 @@ function startGame(names,map,opt={}){
   S.players.forEach(q=>q.scrolls.push(startScroll()));   // каждый начинает с одним случайным свитком (в Арене — без «Сердца некроманта» и «Призыва зверя»)
   S.players.forEach(q=>{const c=clsOf(q);q.cls=c?c.id:null;q.abD=null;if(c&&c.ab==='quickread')q.scrolls.push(startScroll());});   // классы: чародейка берёт лишний свиток
   if(!S.online&&opt.gift!==false)dailyApply();   // t127: «подарок дня» из рекламы — в начале следующей партии (не в сети, не в обучении и миссиях)
-  if(COOP())coopStart();
+  if(COOP()){coopStart();if(S.tavern&&window.TAVERN)TAVERN.applyHeroBonuses();}
   else S.players.forEach(p=>{reveal(p.r,p.c);{const x=cell(p.r,p.c),inD=p.r===0?'D':p.r===N-1?'U':p.c===0?'R':'L';if(!x.arrows.includes(inD))x.arrows=['U','R','D','L'].filter(k=>k===inD||x.arrows.includes(k));}cell(p.r,p.c).visited=true;p.trail.push([p.r,p.c]);});
   S.players.forEach(p=>revealAhead(p.r,p.c,'out'));
   if(COOP())addLog('Спуск, уровень 1. Отряд стоит в зале 4×4, без оружия: меч (+2 в бою) можно найти или купить у торговца. Проходы в соседние залы отмечены стрелками. В каждом новом зале — до двух монстров и вещь или ловушка на весь отряд. Монстры, заметив отряд, идут навстречу. Где-то впереди лестница вниз.');
