@@ -1427,3 +1427,6 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 .mhead .mhtx{flex:1 1 auto;min-width:0}
 .mhead .micon2{margin-left:auto}
 .micon2[hidden]{display:none}
+
+/* t254: кнопка отмены выбора цели/клетки (прицел умений и выстрела) */
+#aimLayer .aimcancel{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;pointer-events:auto;min-height:40px;padding:6px 18px;border-radius:20px;border:1px solid var(--frame);background:rgba(8,12,26,.92);color:var(--gold);font:700 15px var(--ui,inherit);box-shadow:0 2px 10px rgba(0,0,0,.6)}
