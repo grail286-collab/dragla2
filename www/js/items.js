@@ -81,7 +81,7 @@ async function castScroll(p,id,pickTarget,pickLoot){
     p.scrolls.splice(p.scrolls.indexOf(id),1);if(p.scrollTurn===S.turnNo){abilUse(p);addLog(`${p.name}: «Быстрое чтение» — второй свиток за ход.`);}p.scrollTurn=S.turnNo;sfx(sc.snd||'useScroll');
     if(mx.hpMax==null){mx.hpMax=monHp(mx.mon);mx.hp=mx.hpMax;}
     mx.hp--;const healed=p.hp<MAXHP;if(healed)p.hp++;mx.awake=true;let t=`${m.n} теряет сердце: ${mx.hp} из ${mx.hpMax}.${healed?` ${p.name} получает +1 ♥.`:` У ${p.name} и так полное здоровье.`}`;
-    if(mx.hp<=0){const g=between(m.loot);p.gold+=g;Object.assign(mx,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,mimicOpen:false});sfx('kill');S.kills=(S.kills||0)+1;t=`${m.n} падает замертво — сердце вырвано. ${wasBoss?'Путь к лестнице свободен. ':''}${healed?`${p.name} получает +1 ♥. `:''}Добыча: +${g} золотых.`;}
+    if(mx.hp<=0){const g=tvLootGold(between(m.loot));p.gold+=g;Object.assign(mx,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,mimicOpen:false});sfx('kill');S.kills=(S.kills||0)+1;t=`${m.n} падает замертво — сердце вырвано. ${wasBoss?'Путь к лестнице свободен. ':''}${healed?`${p.name} получает +1 ♥. `:''}Добыча: +${g} золотых.`;}
     addLog(`${p.name}: «${sc.n}» на ${m.n.toLowerCase()} — ${t}`);boardDirty=true;render();
     await modal({icon:sc.icon,tone:sc.tone,title:sc.n,sub:`${p.name} → ${m.n}`,img:m.img,text:t});
     return true;}
@@ -244,7 +244,7 @@ async function cpuScroll(me){
 // Зелье здоровья: 95% — +1 ♥; 3% — выдохлось; 1% — чудесное, все сердца; 1% — ложное, отрава: −1 ♥ и пропуск хода
 async function drink(){
   const p=P();if(!p.potions||p.hp>=maxHP(p)||!alive(p))return;
-  p.potions--;
+  p.potions--;if(S&&S.tavern&&S.tavern.tr)S.tavern.tr.pot++;
   const x=RNG()*100;
   if(x<95){sfx('potion');p.hp++;addLog(`${p.name} выпил зелье: +1 ♥.`);render();return;}
   const was=busy;busy=true;
@@ -323,7 +323,7 @@ async function lairTurn(){
           await die(p,`Шум поисков разбудил дракона! Он взревел и залил логово пламенем — сгорели все герои в логове: ${names.slice(0,-1).join(', ')} и ${names[names.length-1]}. Они выбывают вместе с золотом.`,'🔥','Дракон проснулся','img/dragon_fire.jpg');
         }else await die(p,`Дракон открыл глаз… и проглотил героя вместе с мешком. ${p.name} выбывает из игры.`,'🔥','Дракон проснулся','img/dragon-awake.jpg');
       }else{
-        const gem=RNG()<0.1,g=gem?150:between([25,75]);p.gold+=g;sfx(gem?'chest':'coins');
+        const gem=RNG()<0.1,g=tvLootGold(gem?150:between([25,75]));p.gold+=g;sfx(gem?'chest':'coins');
         addLog(`${p.name} нашёл в логове ${g} золотых.`);render();
         await modal({icon:gem?'◆':'$',tone:'gold',img:gem?'img/item-gem.jpg':'img/item-treasure.jpg',title:gem?'Самоцвет!':'Сокровище',sub:'Поиск в логове',
           text:gem?`Сундучок, полный самоцветов: +150 золотых.`:`Среди костей нашёлся мешок с монетами: +${g} золотых.`});

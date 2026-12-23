@@ -176,7 +176,7 @@ function burnTick(){for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);i
   x.brn--;boardDirty=true;boardFull=true;
   if(boss&&x.hp<=1){addLog(`${n} горит, но держится на последнем сердце.`);}
   else{x.hp--;addLog(`${n} горит: −1 ♥ (${Math.max(0,x.hp)} из ${x.hpMax}).`);}
-  if(x.hp<=0){const p=S.players[x.brnBy],g=between(MONSTERS[x.mon].loot);if(p&&alive(p))p.gold+=g;S.kills=(S.kills||0)+1;sfx('kill');
+  if(x.hp<=0){const p=S.players[x.brnBy],g=tvLootGold(between(MONSTERS[x.mon].loot));if(p&&alive(p))p.gold+=g;S.kills=(S.kills||0)+1;sfx('kill');
     addLog(`${n} сгорел дотла!${p&&alive(p)?` ${p.name}: +${g} золотых.`:''}`);toast(`🔥 ${n} сгорел!`,1800);
     Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,mimicOpen:false,tag:null,elit:null,frz:null,brn:null,brnBy:null});continue;}
   if(x.brn<=0){x.brn=null;x.brnBy=null;addLog(`${n}: пламя погасло.`);}}}

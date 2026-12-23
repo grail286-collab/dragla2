@@ -384,6 +384,16 @@ async function envPhase(){
 const SCN={
   clear:{n:'Зачистка',ic:'⚔',goal:'Победить 4 монстров на этаже',lose:'отряд пал',
     feat:'Найдите и победите 4 монстров на этаже — лёгкий заказ Таверны.'},
+  scout:{n:'Разведка',ic:'🧭',goal:'Разведать залы этажа',lose:'отряд пал',
+    feat:'Откройте и осмотрите нужное число залов на этаже — победа сразу по достижении цели.'},
+  caches:{n:'Сбор тайников',ic:'💎',goal:'Найти и вскрыть 3 особых тайника',lose:'отряд пал',
+    feat:'Отыщите 3 особых тайника в разных залах этажа и вскройте их.'},
+  boss:{n:'Заказ на главаря',ic:'👑',goal:'Найти и победить главаря этажа',lose:'отряд пал',
+    feat:'В дальнем зале ждёт именной главарь со свитой. Победите его, чтобы закрыть контракт.'},
+  raid:{n:'Рейд с возвратом',ic:'⚑',goal:'Забрать реликвию и вернуться ко входу',lose:'отряд пал',
+    feat:'Дойдите до дальнего зала, заберите реликвию и вернитесь живым к выходу в стартовом зале. После взятия пойдут подкрепления!'},
+  rifts:{n:'Закрытие разломов',ic:'🌀',goal:'Закрыть 3 проклятых разлома',lose:'отряд пал',
+    feat:'Найдите 3 разлома и закройте их проверками Разума или Ловкости. Пока открыты, они мешают отряду.'},
   levers:{n:'Рычаги',ic:'⚙',goal:'Опустить оба рычага одновременно',lose:'герой пал, а лечения у отряда нет',
     feat:'Опустите 2 рычага (Сила 9) одновременно — без героя рычаг встаёт через 2 раунда.'},
   prisoner:{n:'Пленник',ic:'⛓',goal:'Освободить пленника и довести до входа',lose:'пленник погиб',
@@ -498,6 +508,11 @@ function scnStart(){
   const m=startRoomI(),b0=m*RS,c0=m*RS,corner=[[b0,c0],[b0,c0+3],[b0+3,c0+3],[b0+3,c0]];
   const free=()=>{const i=corner.findIndex(([r,c])=>!cell(r,c).so&&!cell(r,c).ev&&!cell(r,c).block&&!S.players.some(q=>q.r===r&&q.c===c));return i<0?null:corner.splice(i,1)[0];};   // t247: не в стене кольца зала 6×6
   if(id==='clear'){sc.need=(S.tavern&&S.tavern.clearNeed)||4;sc.k0=S.kills||0;}
+  else if(id==='scout'){sc.need=(S.tavern&&S.tavern.scoutNeed)||(S.depth<=2?5:6);}
+  else if(id==='caches'){sc.need=3;sc.got=0;sc.put=[2,3,4].map(n=>({k:'cache',n,lootOnly:1}));}
+  else if(id==='boss'){sc.bossIdx=(S.tavern&&S.tavern.bossIdx!=null)?S.tavern.bossIdx:(S.depth<=2?rnd(2):S.depth<=5?2+rnd(2):4+rnd(3));sc.bossPlaced=0;sc.put=[{k:'tvBoss',n:3,far:1}];}
+  else if(id==='raid'){sc.put=[{k:'pedestal',n:4,far:1,raid:1}];}
+  else if(id==='rifts'){sc.need=3;sc.got=0;sc.put=[2,3,4].map(n=>({k:'circle',n,rift:1}));}
   else if(id==='levers'){sc.need=2;sc.put=[{k:'lever',n:3},{k:'lever',n:4,far:1}];levColumn(m);}
   else if(id==='prisoner')sc.put=[{k:'prisoner',n:3,hp:2,fake:RNG()<1/6}];
   else if(id==='defend'){hallPlan(id);hallForm();sc.need=DEF_ROUNDS;sc.wacc=0;const h=S.hall;   // t191: большой зал вокруг стартового, алтарь 2×2 в центре; угол стартового зала у центра — под алтарь
@@ -511,7 +526,7 @@ function scnStart(){
   else if(id==='hunt')sc.put=[{k:'elite',n:4}];
   else if(id==='escape')sc.put=[{k:'lever',n:3,esc:1},{k:'pedestal',n:5}];
   else if(id==='cursedHalls'){sc.need=2;sc.cleansed=0;sc.put=[{k:'cursedRoom',n:2},{k:'cursedRoom',n:4}];}
-  if(['prisoner','artifact','escape','hunt'].includes(id)){const s=free()||[b0+1,c0+1];sc.home=s;if(!cell(s[0],s[1]).so)cell(s[0],s[1]).so={k:'exit'};}
+  if(['prisoner','artifact','escape','hunt','raid'].includes(id)){const s=free()||[b0+1,c0+1];sc.home=s;if(!cell(s[0],s[1]).so)cell(s[0],s[1]).so={k:'exit'};}
   if(mod==='merch'){const s=free();if(s)cell(s[0],s[1]).ev='merchP';}
   if(mod==='hole')sc.put.push({k:'hole',n:3});
   if(mod==='curse')sc.curseN=2;
@@ -545,15 +560,22 @@ function scnRoom(R,Cc,rm,spots){
     if(it.k==='lever'){x.so={k:'lever',on:0,t:0,esc:it.esc?1:0};if(!sc.lv1)sc.lv1=[R,Cc];}
     else if(it.k==='prisoner'){x.so={k:'prisoner',hp:it.hp,hpMax:it.hp,free:0,fake:it.fake?1:0};sc.at=[r,c];}
     else if(it.k==='altar'){x.so={k:'altar',hp:it.hp,hpMax:it.hp};sc.at=[r,c];}
-    else if(it.k==='circle'){x.so={k:'circle'};sc.at=[r,c];}
-    else if(it.k==='cache'){x.so={k:'cache',open:0,art:sc.cn===sc.art?1:0};sc.cn++;}
+    else if(it.k==='circle'){x.so={k:'circle',rift:it.rift?1:0};if(!it.rift)sc.at=[r,c];}
+    else if(it.k==='cache'){x.so={k:'cache',open:0,art:it.lootOnly?0:(sc.cn===sc.art?1:0),lootOnly:it.lootOnly?1:0};sc.cn++;}
     else if(it.k==='nest')x.so={k:'nest',hp:it.hp,hpMax:it.hp};
-    else if(it.k==='pedestal')x.so={k:'pedestal',art:1};
+    else if(it.k==='pedestal')x.so={k:'pedestal',art:1,raid:it.raid?1:0};
+    else if(it.k==='tvBoss'){
+      x.ev='boss';x.boss=sc.bossIdx||0;const b=bossOf(x);x.hp=b.hp;x.hpMax=b.hp;x.awake=true;x.visited=false;sc.bossPlaced=1;
+      for(let k2=0;k2<2&&spots.length;k2++){const [mr,mc]=spots.splice(rnd(spots.length),1)[0],mx=cell(mr,mc),mi=pickMon(null);
+        Object.assign(mx,{ev:'monster',mon:mi,visited:false,awake:true,from:null,hp:monHp(mi),hpMax:monHp(mi)});}
+      addLog(`👑 В зале обнаружен главарь: ${b.n} (${b.hp} ♥) со свитой!`);toast(`👑 Главарь: ${b.n}!`,2600);
+    }
     else if(it.k==='cursedRoom'){makeCursedRoom(R,Cc,rm);continue;}
     else if(it.k==='hole')x.so={k:'hole'};
     else if(it.k==='elite'){const hp=monHp(13)+3;Object.assign(x,{ev:'monster',mon:13,tag:'elite',hp,hpMax:hp,awake:true,visited:false,from:null,rest:1});
       addLog('Отряд напал на след элиты — Минотавр уходит к выходу!');toast('Элита замечена! Не дайте ей уйти к выходу.',2800);}
     if(!last)break;}
+  if(sc.id==='scout')scnCheck();
 }
 // элита этажей 5 и 8 (и такие же этажи следующих кругов): один усиленный монстр (+3 ♥, +1 к сложности боя)
 function scnEliteMon(x,rm){const sc=S.scn;if(!sc||sc.elit||![4,7].includes((S.depth-1)%10)||rm.n<3)return;
@@ -769,6 +791,11 @@ function scnCheck(){const sc=S.scn;if(!COOP()||!sc||sc.done||S.over||S.scnFail)r
   holdBreakNow();   // t254
   let win=false;
   if(sc.id==='clear')win=((S.kills||0)-(sc.k0||0))>=sc.need;
+  else if(sc.id==='scout'){const op=Object.keys(S.rooms||{}).length;win=op>=sc.need||(frontier()===0&&op>=3);}
+  else if(sc.id==='caches')win=sc.got>=sc.need;
+  else if(sc.id==='boss')win=!!sc.bossPlaced&&!bossAlive();
+  else if(sc.id==='raid')win=S.players.some(q=>q.art&&alive(q)&&inStart(q.r,q.c));
+  else if(sc.id==='rifts')win=sc.got>=sc.need;
   else if(sc.id==='levers'){const lv=scnCells('lever');win=lv.length>=2&&lv.every(([r,c])=>cell(r,c).so.on);}
   else if(sc.id==='prisoner'){if(sc.fakeOn)win=!scnCells('fake').length;else win=!!sc.rescued;}   // t191: только когда пленник дошёл до точки и исчез
   else if(sc.id==='destroy'){const a=sc.at&&cell(sc.at[0],sc.at[1]).so;win=!!(sc.at&&(!a||a.hp<=0));   // t257: только разрушением алтаря
@@ -890,6 +917,20 @@ async function scnTick(){const sc=S.scn;if(!COOP()||!sc||S.over)return;
       if(scnHpShare()<.5)scnFail('отряд потерял больше половины здоровья');}
     if(sc.id==='escape'||sc.id==='artifact'){for(const [r,c] of scnCells('artifact')){const so=cell(r,c).so;
       if(sc.id==='escape'&&so.dropT!=null&&sc.t-so.dropT>=2){cell(r,c).so=null;scnFail('артефакт потерян');}}}
+    if(sc.id==='raid'&&sc.taken&&RNG()<.6){
+      const ks=Object.keys(S.rooms||{}).filter(k=>{const [R,Cc]=k.split(',').map(Number);return !(R===startRoomI()&&Cc===startRoomI());});
+      if(ks.length){const [R,Cc]=ks[rnd(ks.length)].split(',').map(Number);const sp=roomCells(R,Cc).filter(([a,b])=>scnFreeCell(a,b));
+        const s=scnSpawn(sp,'raid',true,6+S.depth);if(s){addLog(`⚑ Погоня! На перехват выходит ${MONSTERS[s[2]].n}.`);render();}}
+    }
+    if(sc.id==='rifts'&&sc.t>0&&sc.t%2===0){
+      const openR=scnCells('circle').filter(([r,c])=>cell(r,c).so&&cell(r,c).so.rift);
+      if(openR.length){
+        const [rr,rc]=openR[rnd(openR.length)];
+        const nearH=S.players.find(q=>alive(q)&&cheb(q.r,q.c,rr,rc)<=2);
+        if(nearH){nearH.jinxTurn=1;addLog(`🌀 Разлом обдаёт ${nearH.name} тёмной волной (следующая проверка ослаблена)!`);toast(`🌀 Разлом проклял ${nearH.name}!`,2000);}
+        else{const s=scnSpawn(roomFree(rr,rc,false),null,true,5+S.depth);if(s){addLog(`🌀 Из разлома вырывается ${MONSTERS[s[2]].n}!`);render();}}
+      }
+    }
   }
   if(!S.scnFail&&!sc.done)scnCheck();
   if(!S.scnFail&&!sc.done&&sc.lim&&sc.t>=sc.lim)scnFail(T.lose==='не успели за отведённые раунды'||T.lose==='время вышло'?`не успели за ${sc.lim} ${plural(sc.lim,'раунд','раунда','раундов')}`:`прошло ${sc.lim} ${plural(sc.lim,'раунд','раунда','раундов')}`);
@@ -906,7 +947,7 @@ function scnTrapsMove(){for(const key of Object.keys(S.rooms)){const [R,Cc]=key.
 // множители фазы злодеяния: гнёзда, артефакт у отряда
 function scnSpawnAdj(){const sc=S.scn;let add=0,mul=1,cap=0;if(!COOP()||!sc)return {add,mul,cap};
   if(sc.id==='nests'&&!sc.done)mul=Math.max(0,3-sc.got)/3;
-  if((sc.id==='artifact'||sc.id==='escape')&&S.players.some(q=>q.art)){add=sc.id==='escape'?.2:.15;cap=1;}
+  if((sc.id==='artifact'||sc.id==='escape'||sc.id==='raid')&&S.players.some(q=>q.art)){add=sc.id==='escape'?.2:.15;cap=1;}
   if(sc.id==='escort'&&!sc.done)add=.1;
   return {add,mul,cap};}
 // действия сценария рядом с героем (та же клетка или соседняя в том же зале)
@@ -921,8 +962,9 @@ function scnActs(p){const sc=S.scn,out=[];if(!COOP()||!sc||!p||!alive(p)||!p.ap|
     if(so.k==='altar'&&!so.good){A('ritual','act','Провести ритуал у алтаря?',`Разум, сложность 12${roleB(p,'mage')?' · маг +1':''} · успех −1 ♥ алтарю · ${so.hp}/${so.hpMax} · действие`);
       A('strike','atk','Ударить тёмный алтарь?',`Сила, сложность 10 · успех −1 ♥ · ${so.hp}/${so.hpMax} ♥${roleB(p,'mage')?' · маг +1':''} · атака`);}
     if(so.k==='nest')A('strike','atk','Разорить гнездо?',`Сила, сложность 10 · ${so.hp}/${so.hpMax} ♥ · атака`);
-    if(so.k==='cache'&&!so.open)A('cache','act','Открыть тайник?','Может быть, артефакт здесь · действие');
-    if(so.k==='pedestal'&&so.art){const lv=scnCells('lever').some(([a,b])=>cell(a,b).so.on);if(lv)A('take','act','Взять артефакт?','За ним бросится страж · действие');}}
+    if(so.k==='cache'&&!so.open)A('cache','act',so.lootOnly?'Открыть особый тайник?':'Открыть тайник?',so.lootOnly?'Цель заказа: собрать 3 тайника · действие':'Может быть, артефакт здесь · действие');
+    if(so.k==='pedestal'&&so.art){const lv=so.raid||scnCells('lever').some(([a,b])=>cell(a,b).so.on);if(lv)A('take','act',so.raid?'Забрать реликвию?':'Взять артефакт?',so.raid?'После взятия пойдут подкрепления — бегите ко входу · действие':'За ним бросится страж · действие');}
+    if(so.k==='circle'&&so.rift){const rdc=S.depth>=7?12:11;A('riftInt','act','Закрыть разлом (Разум)?',`Разум, сложность ${rdc}${roleB(p,'mage')?' · маг +1':''} · действие`);A('riftDex','act','Перерезать узлы разлома (Ловкость)?',`Ловкость, сложность ${rdc}${roleB(p,'scout')?' · разведчик +1':''} · действие`);}}
   if(sc.curse&&!sc.uncursed&&!p.ritual&&RITUAL_CLS.includes(p.cls)&&roomAt(p.r,p.c)===S.rooms[sc.curse])out.push({a:'uncurse',cost:'act',q:'Начать ритуал снятия проклятия?',sub:`${p.cls==='mage'?'Чародейка':'Ведунья'} пропустит ${RITUAL_T} хода — и проклятие спадёт · действие`,r:p.r,c:p.c,d:{k:'scn',a:'uncurse',r:p.r,c:p.c}});   // t203
   {const rm=roomAt(p.r,p.c);if(sc.id==='cursedHalls'&&!sc.done&&rm&&rm.cursed&&!rm.ritualActive&&(p.cls==='seer'||p.cls==='mage'))out.push({a:'cursedRitual',cost:'act',q:'Начать обряд очищения зала?',sub:'3 хода · по углам появляется нежить; атака по вам сбросит обряд до 0 · действие',r:p.r,c:p.c,d:{k:'scn',a:'cursedRitual',r:p.r,c:p.c}});}
   return out.filter(a=>a.cost==='atk'?p.ap.atk>0:p.ap.act>0);}
@@ -957,11 +999,20 @@ async function scnDo(p,a){const sc=S.scn,x=cell(a.r,a.c),so=x.so;
     addLog(`${p.name} начинает ритуал снятия проклятия: ${RITUAL_T} хода пропуска.`);toast(`${p.name}: ритуал снятия проклятия (${RITUAL_T} хода)`,2600);
     await modal({icon:'☍',tone:'gold',title:'Ритуал снятия проклятия',sub:`${p.cls==='mage'?'Чародейка':'Ведунья'} · ${p.name}`,text:`${p.name} чертит круг и начинает читать очищающие слова. Следующие ${RITUAL_T} хода героиня пропускает — после них проклятие спадёт с зала.\n\nЕсли героиню ранят во время ритуала (она потеряет сердце), ритуал прервётся — его можно начать заново.`});}
   else if(a.a==='cache'){so.open=1;boardDirty=true;boardFull=true;
-    if(so.art){so.art=0;p.art=1;sfx('amulet');addLog(`${p.name} находит артефакт! Несите его ко входу.`);
+    if(S&&S.tavern&&S.tavern.tr)S.tavern.tr.chests++;
+    if(so.lootOnly){sc.got++;const g=tvLootGold(between([60,100]));p.gold+=g;sfx('chest');addLog(`${p.name} вскрывает особый тайник (${sc.got}/${sc.need}): +${g} золотых.`);
+      await modal({icon:'💎',tone:'good',title:`Тайник (${sc.got}/${sc.need})`,sub:p.name,text:`В тайнике найдены припасы и +${g} золотых.`});}
+    else if(so.art){so.art=0;p.art=1;sfx('amulet');addLog(`${p.name} находит артефакт! Несите его ко входу.`);
       await modal({icon:'✦',tone:'good',title:'Артефакт!',sub:p.name,text:'В тайнике — древний артефакт. Несите его в центральный зал, к выходу. Пока он у отряда, злодей сильнее.'});}
     else{const t=scnCells('cache').find(([r,c])=>cell(r,c).so.art);let hint='Пусто. Нужный тайник — в зале, который ещё не открыт.';
       if(t){cell(t[0],t[1]).so.hint=1;const dr=t[0]-a.r,dc=t[1]-a.c;hint=`Пусто, но на стенке нацарапан знак: артефакт — ${Math.abs(dr)>Math.abs(dc)?(dr<0?'на севере':'на юге'):(dc<0?'на западе':'на востоке')}. Нужный тайник теперь светится.`;}
       addLog(`${p.name} открывает тайник: пусто.`);await modal({icon:'?',tone:'line',title:'Тайник пуст',sub:p.name,text:hint});}}
+  else if(a.a==='riftInt'||a.a==='riftDex'){faceHero(p,a.r,a.c);const isInt=a.a==='riftInt',rdc=S.depth>=7?12:11;
+    await roll(isInt?'int':'dex',rdc,isInt?'mage':'scout','Закрытие разлома',isInt?'Сплетаешь контрзаклинание, чтобы схлопнуть проклятый разлом.':'Ловко рассекаешь силовые узлы разлома.',(r,win)=>{
+      if(!win)return 'Разлом устоял — энергия отбросила тебя назад.';
+      x.so=null;sc.got++;sfx('success');boardDirty=true;boardFull=true;
+      addLog(`🌀 ${p.name} закрывает разлом (${sc.got}/${sc.need})!`);
+      return `Разлом закрыт (${sc.got} из ${sc.need})!`;});}
   else if(a.a==='take'){so.art=0;p.art=1;sc.taken=1;sfx('amulet');boardDirty=true;boardFull=true;
     const s=scnSpawn(roomFree(a.r,a.c,false).filter(([r2,c2])=>cheb(r2,c2,a.r,a.c)>=2),'guard',true);
     addLog(`${p.name} берёт артефакт!${s?` За ним бросается страж: ${MONSTERS[s[2]].n}.`:''}`);
@@ -997,6 +1048,10 @@ function scnGoals(p){const sc=S.scn,out=[];if(!COOP()||!sc)return null;
       const cs=C('cache').filter(([r,c])=>!cell(r,c).so.open),hi=cs.filter(([r,c])=>cell(r,c).so.hint);if(hi.length)return hi;out.push(...cs);}
     else if(sc.id==='escort'){if(S.stairs){const so=sc.at&&cell(sc.at[0],sc.at[1]).so;return [S.stairs];}}
     else if(sc.id==='nests')out.push(...C('nest'));
+    else if(sc.id==='caches')out.push(...C('cache').filter(([r,c])=>!cell(r,c).so.open));
+    else if(sc.id==='boss'){const b=bossAlive();if(b)return [b];}
+    else if(sc.id==='raid'){if(p.art)return [home];const dr=C('artifact');if(dr.length)return dr;if(S.players.some(q=>q.art&&alive(q)))return [home];const pd=C('pedestal').filter(([r,c])=>cell(r,c).so.art);if(pd.length)return pd;}
+    else if(sc.id==='rifts')out.push(...C('circle').filter(([r,c])=>cell(r,c).so&&cell(r,c).so.rift));
     else if(sc.id==='hunt'){const e=C('elite');if(e.length)return e;}
     else if(sc.id==='cursedHalls'){for(const k of Object.keys(S.rooms||{})){const rm=S.rooms[k];if(rm&&rm.cursed){const [R,Cc]=k.split(',').map(Number);out.push([R*RS+1,Cc*RS+1]);}}}
     if(out.length)return out;}
@@ -1028,7 +1083,12 @@ function scnProg(){const sc=S.scn;   // t177: строка прогресса �
   let pr='';
   if(sc.done)pr=S.exitOpen?'✓ · босс повержен · к лестнице!':(()=>{const b=bossAlive();if(b){const x=cell(b[0],b[1]);return `✓ · босс ${bossOf(x).n} ${x.hp}/${x.hpMax}♥`;}return S.stairs?'✓ · к логову босса':'✓ · ищите логово босса';})()+(scnCells('hole').length&&!S.exitOpen?' · лаз ⇣':'');   // t177
   else{const lv=()=>scnCells('lever').filter(([r,c])=>cell(r,c).so.on).length;
-    pr={clear:()=>`монстры ${Math.min((S.kills||0)-(sc.k0||0),sc.need)}/${sc.need}`,levers:()=>`рычаги ${lv()}/${Math.max(2,scnCells('lever').length)}${levF()?` · колонна ${levF().up?'поднята':'опущена ✓'}`:''}`,prisoner:()=>sc.fakeOn?'убить самозванца':sc.at&&cell(sc.at[0],sc.at[1]).so&&cell(sc.at[0],sc.at[1]).so.free?(()=>{const so=cell(sc.at[0],sc.at[1]).so;return `пленник ${so.hp}♥ → точка${sc.pdist!=null?' · '+sc.pdist+' кл.':''} · ${so.fade?'исчезает':so.blk?'путь перекрыт':!prisEscorted(sc.at[0],sc.at[1])?'ждёт героев (≤3 кл.)':so.rest>0?'отдых: ещё '+so.rest+' '+plural(so.rest,'раунд','раунда','раундов'):'шаг в конце раунда'}`;})():'найти пленника',
+    pr={clear:()=>`монстры ${Math.min((S.kills||0)-(sc.k0||0),sc.need)}/${sc.need}`,
+      scout:()=>`залы ${Math.min(Object.keys(S.rooms||{}).length,sc.need)}/${sc.need}`,
+      caches:()=>`тайники ${sc.got}/${sc.need}`,
+      boss:()=>{const b=bossAlive();if(b){const x=cell(b[0],b[1]);return `главарь ${bossOf(x).n} ${x.hp}/${x.hpMax}♥`;}return sc.bossPlaced?'главарь повержен!':'найти логово главаря';},
+      raid:()=>S.players.some(q=>q.art)?'реликвия → ко входу!':'забрать реликвию',
+      rifts:()=>`разломы ${sc.got}/${sc.need}`,levers:()=>`рычаги ${lv()}/${Math.max(2,scnCells('lever').length)}${levF()?` · колонна ${levF().up?'поднята':'опущена ✓'}`:''}`,prisoner:()=>sc.fakeOn?'убить самозванца':sc.at&&cell(sc.at[0],sc.at[1]).so&&cell(sc.at[0],sc.at[1]).so.free?(()=>{const so=cell(sc.at[0],sc.at[1]).so;return `пленник ${so.hp}♥ → точка${sc.pdist!=null?' · '+sc.pdist+' кл.':''} · ${so.fade?'исчезает':so.blk?'путь перекрыт':!prisEscorted(sc.at[0],sc.at[1])?'ждёт героев (≤3 кл.)':so.rest>0?'отдых: ещё '+so.rest+' '+plural(so.rest,'раунд','раунда','раундов'):'шаг в конце раунда'}`;})():'найти пленника',
       defend:()=>{const so=sc.at&&cell(sc.at[0],sc.at[1]).so;return `алтарь ${so?so.hp:0}/${so?so.hpMax:0}♥ · ${Math.min(sc.t,sc.need)}/${sc.need}`;},
       destroy:()=>{const so=sc.at&&cell(sc.at[0],sc.at[1]).so;return so?`тёмный алтарь ${so.hp}/${so.hpMax}♥`:'найти алтарь';},
       hold:()=>sc.at?`круг ${sc.prog}/${sc.need} · срывов ${sc.fails}/3`:'найти круг',
@@ -1046,7 +1106,11 @@ function scnTaskText(prog){const sc=S.scn,T=SCN[sc.id],mod=scnMod(),L=[];
   // t243: короткий брифинг — суть в 3 строки
   L.push(T.feat);
   L.push(`Провал: ${T.lose}.${sc.lim?` Лимит: ${sc.lim} ${plural(sc.lim,'раунд','раунда','раундов')}.`:''}`);
-  L.push(`d6: ${mod.ic} ${mod.n}${mod.id!=='none'?' — '+mod.d:''}. Потом — босс у логова.`);
+  if(S.tavern&&S.tavern.order){
+    const o=S.tavern.order;
+    if(o.pack)L.push(`Стая: ${o.pack.ic} ${o.pack.n}.`);
+    if(o.bonus)L.push(`Доп. цель (+30% 🪙): ${o.bonus.ic} ${o.bonus.n} — ${o.bonus.d}.`);
+  }else L.push(`d6: ${mod.ic} ${mod.n}${mod.id!=='none'?' — '+mod.d:''}. Потом — босс у логова.`);
   if(prog){const b=bossAlive(),bx=b&&cell(b[0],b[1]);
     L.push('','— Прогресс —');
     L.push(`• Цель: ${sc.done?'выполнена ✓':scnProg()||'в процессе'}`);

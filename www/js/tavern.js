@@ -24,33 +24,78 @@
     {id:'luck',n:'Талисман удачи',ic:'☘',cost:35,rank:2,d:'+3 заряда удачи (+3 к проверкам d20)'}
   ];
   const GEAR=[
-    {id:'w_blade',slot:'weapon',n:'Закалённый клинок',ic:'⚔',cost:40,rank:1,b:{str:1},d:'+1 Сила'},
-    {id:'w_bow',slot:'weapon',n:'Изогнутый лук',ic:'➶',cost:40,rank:1,b:{dex:1},d:'+1 Ловкость'},
-    {id:'w_staff',slot:'weapon',n:'Посох рун',ic:'✎',cost:40,rank:1,b:{int:1},d:'+1 Разум'},
-    {id:'a_mail',slot:'armor',n:'Кольчуга стража',ic:'⛨',cost:45,rank:1,b:{hp:1},d:'+1 ♥ макс'},
-    {id:'m_focus',slot:'amulet',n:'Амулет мудрости',ic:'✦',cost:45,rank:1,b:{int:1},d:'+1 Разум'},
-    {id:'w_waraxe',slot:'weapon',n:'Боевой топор',ic:'🪓',cost:90,rank:2,b:{str:1,hp:1},d:'+1 Сила, +1 ♥ макс'},
-    {id:'a_cloak',slot:'armor',n:'Плащ теней',ic:'🧥',cost:85,rank:2,b:{dex:1,hp:1},d:'+1 Ловкость, +1 ♥ макс'},
-    {id:'m_heart',slot:'amulet',n:'Сердце дракона',ic:'❤',cost:95,rank:2,b:{hp:1,spi:1},d:'+1 ♥ макс, +1 Дух'},
-    {id:'w_runeblade',slot:'weapon',n:'Рунный меч',ic:'🗡',cost:140,rank:3,b:{str:2},d:'+2 Сила'},
-    {id:'m_crown',slot:'amulet',n:'Печать архимага',ic:'♛',cost:140,rank:3,b:{int:2},d:'+2 Разум'}
+    {id:'w_blade',slot:'weapon',n:'Закалённый клинок',ic:'⚔',cost:75,rank:1,b:{str:1},d:'+1 Сила'},
+    {id:'w_bow',slot:'weapon',n:'Изогнутый лук',ic:'➶',cost:75,rank:1,b:{dex:1},d:'+1 Ловкость'},
+    {id:'w_staff',slot:'weapon',n:'Посох рун',ic:'✎',cost:75,rank:1,b:{int:1},d:'+1 Разум'},
+    {id:'a_mail',slot:'armor',n:'Кольчуга стража',ic:'⛨',cost:85,rank:1,b:{hp:1},d:'+1 ♥ макс'},
+    {id:'m_focus',slot:'amulet',n:'Амулет мудрости',ic:'✦',cost:85,rank:1,b:{int:1},d:'+1 Разум'},
+    {id:'w_waraxe',slot:'weapon',n:'Боевой топор',ic:'🪓',cost:175,rank:2,b:{str:1,hp:1},d:'+1 Сила, +1 ♥ макс'},
+    {id:'a_cloak',slot:'armor',n:'Плащ теней',ic:'🧥',cost:165,rank:2,b:{dex:1,hp:1},d:'+1 Ловкость, +1 ♥ макс'},
+    {id:'m_heart',slot:'amulet',n:'Сердце дракона',ic:'❤',cost:190,rank:2,b:{hp:1,spi:1},d:'+1 ♥ макс, +1 Дух'},
+    {id:'w_runeblade',slot:'weapon',n:'Рунный меч',ic:'🗡',cost:300,rank:3,b:{str:2},d:'+2 Сила'},
+    {id:'m_crown',slot:'amulet',n:'Печать архимага',ic:'♛',cost:310,rank:3,b:{int:2},d:'+2 Разум'}
   ];
   const gearById=id=>GEAR.find(x=>x.id===id)||null;
   const consById=id=>CONS.find(x=>x.id===id)||null;
 
-  // t265: ярусы контрактов (как в Darkest Dungeon): Новичок / Ветеран / Чемпион
+  // t273: тематические стаи монстров (реальные id из MONSTERS в js/core.js)
+  const PACKS=[
+    {id:'rats',ic:'🐀',n:'Крысиные норы',mons:[0,1,2,4]},
+    {id:'undead',ic:'🦴',n:'Склеп нежити',mons:[3,6,9,11,17]},
+    {id:'cult',ic:'🔮',n:'Ковен культистов',mons:[5,8,12,16]},
+    {id:'giants',ic:'🪨',n:'Логово великанов',mons:[2,10,13,0]},
+    {id:'mire',ic:'🕷',n:'Топкое гнездо',mons:[1,4,5,12]}
+  ];
+  const ART_BY_SCN={
+    scout:'img/story-entrance.jpg',levers:'img/story-entrance.jpg',hold:'img/story-entrance.jpg',
+    clear:'img/story-corridor.jpg',raid:'img/story-hoard.jpg',prisoner:'img/story-lose.jpg',
+    boss:'img/story-kobold.jpg',hunt:'img/story-kobold.jpg',nests:'img/story-kobold.jpg',
+    caches:'img/story-hoard.jpg',artifact:'img/story-hoard.jpg',
+    rifts:'img/story-collapse.jpg',destroy:'img/story-collapse.jpg',defend:'img/story-collapse.jpg',
+    escort:'img/story-tavern.jpg'
+  };
+  function mkBonus(tierN){
+    const lim=tierN===1?12:14;
+    return pick([
+      {id:'nodown',ic:'🛡',n:'Без падений',d:'Никто не упал до 0 ♥'},
+      {id:'fast',ic:'⚡',n:'Быстрый рейд',d:`Уложиться в ≤${lim} раундов`,lim},
+      {id:'chests',ic:'💎',n:'Кладоискатель',d:'Вскрыть ≥2 сундука'},
+      {id:'nopot',ic:'🧪',n:'Без зелий',d:'Не пить зелья здоровья'}
+    ]);
+  }
+  function checkBonus(b,tr,rounds){
+    if(!b)return false;
+    if(b.id==='nodown')return (tr.down||0)===0;
+    if(b.id==='fast')return (rounds||0)<=(b.lim||12);
+    if(b.id==='chests')return (tr.chests||0)>=2;
+    if(b.id==='nopot')return (tr.pot||0)===0;
+    return false;
+  }
+
+  // t265 / t273: ярусы контрактов (Новичок / Ветеран / Чемпион) с 5 новыми миссиями
   const TIERS={
     1:{tier:1,n:'Новичок',minLvl:1,maxLvl:2,depth:[1,2],gold:[35,55],xp:[55,75],rep:30,
        pool:[{scnId:'clear',n:'Зачистка подземелья',goal:'Победить 4 монстров на этаже',clearNeed:4},
+             {scnId:'scout',n:'Разведка глубин',goal:'Осмотреть 5 залов этажа',scoutNeed:5},
+             {scnId:'caches',n:'Сбор тайников',goal:'Найти и вскрыть 3 особых тайника'},
+             {scnId:'boss',n:'Заказ на главаря',goal:'Победить главаря в дальнем зале',bossPool:[0,1]},
              {scnId:'levers',n:'Древние рычаги',goal:'Опустить 2 рычага одновременно'},
              {scnId:'prisoner',n:'Спасение пленника',goal:'Освободить пленника и вывести ко входу'}]},
     2:{tier:2,n:'Ветеран',minLvl:3,maxLvl:4,depth:[4,5],gold:[85,125],xp:[110,150],rep:60,
-       pool:[{scnId:'nests',n:'Разорение гнёзд',goal:'Разбить 3 гнезда тварей на этаже'},
+       pool:[{scnId:'scout',n:'Глубокая разведка',goal:'Осмотреть 6 залов на глубине',scoutNeed:6},
+             {scnId:'caches',n:'Тайники ветерана',goal:'Вскрыть 3 особых тайника на глубине'},
+             {scnId:'boss',n:'Охота на вожака',goal:'Одолеть главаря и его свиту',bossPool:[2,3]},
+             {scnId:'raid',n:'Рейд с возвратом',goal:'Забрать реликвию и вернуться ко входу'},
+             {scnId:'rifts',n:'Закрытие разломов',goal:'Закрыть 3 проклятых разлома'},
+             {scnId:'nests',n:'Разорение гнёзд',goal:'Разбить 3 гнезда тварей на этаже'},
              {scnId:'artifact',n:'Потерянный артефакт',goal:'Найти артефакт в тайниках и вынести ко входу'},
              {scnId:'escort',n:'Сопровождение паломника',goal:'Довести паломника живым до лестницы'},
              {scnId:'clear',n:'Большая зачистка',goal:'Победить 6 монстров на глубине',clearNeed:6}]},
     3:{tier:3,n:'Чемпион',minLvl:4,maxLvl:5,depth:[7,8],gold:[160,220],xp:[190,250],rep:100,
-       pool:[{scnId:'defend',n:'Защита алтаря',goal:'Удержать святой алтарь 10 раундов'},
+       pool:[{scnId:'boss',n:'Контракт на повелителя',goal:'Повергнуть сильнейшего главаря этажа',bossPool:[4,5,6]},
+             {scnId:'raid',n:'Отчаянный рейд',goal:'Вынести реликвию под натиском погони'},
+             {scnId:'rifts',n:'Разломы бездны',goal:'Закрыть 3 разлома на большой глубине'},
+             {scnId:'defend',n:'Защита алтаря',goal:'Удержать святой алтарь 10 раундов'},
              {scnId:'destroy',n:'Уничтожение тёмного алтаря',goal:'Разрушить тёмный алтарь (лечат шаманы и ведьмы)'},
              {scnId:'hold',n:'Удержание зала',goal:'Простоять на круге ритуала 5 раундов'},
              {scnId:'hunt',n:'Охота на элиту',goal:'Перехватить и убить элитного монстра'}]}
@@ -80,9 +125,15 @@
 
   function mkOrder(tierN,item,mul,depth){
     const T=TIERS[tierN];
+    const pk=pick(PACKS);
     return{id:`o_${tierN}_${Date.now().toString(36)}_${Math.floor(Math.random()*9999)}`,
       tier:tierN,stars:tierN,tierN:T.n,minLvl:T.minLvl,maxLvl:T.maxLvl,
       scnId:item.scnId,n:item.n,goal:item.goal,clearNeed:item.clearNeed||0,
+      scoutNeed:item.scoutNeed||0,
+      bossIdx:item.bossPool?pick(item.bossPool):null,
+      pack:{id:pk.id,ic:pk.ic,n:pk.n},
+      bonus:mkBonus(tierN),
+      art:ART_BY_SCN[item.scnId]||'img/story-tavern.jpg',
       depth:depth!=null?depth:rint(T.depth[0],T.depth[1]),
       gold:Math.round(rint(T.gold[0],T.gold[1])*mul),xp:Math.round(rint(T.xp[0],T.xp[1])*mul),rep:Math.round(T.rep*mul)};
   }
@@ -99,10 +150,13 @@
   }
 
   function migrateOrder(o){
-    if(!o||o.tier&&o.minLvl&&o.maxLvl)return o;
+    if(!o)return o;
     const t=TIERS[Math.min(3,Math.max(1,o.tier||o.stars||1))];
-    o.tier=t.tier;o.stars=t.tier;o.tierN=t.n;o.minLvl=t.minLvl;o.maxLvl=t.maxLvl;
+    if(!o.tier||!o.minLvl||!o.maxLvl){o.tier=t.tier;o.stars=t.tier;o.tierN=t.n;o.minLvl=t.minLvl;o.maxLvl=t.maxLvl;}
     if(!o.depth)o.depth=t.depth[0];
+    if(!o.pack){const pk=pick(PACKS);o.pack={id:pk.id,ic:pk.ic,n:pk.n};}
+    if(!o.bonus)o.bonus=mkBonus(o.tier);
+    if(!o.art)o.art=ART_BY_SCN[o.scnId]||'img/story-tavern.jpg';
     return o;
   }
 
@@ -272,13 +326,18 @@
       const diffCls=o.tier===1?'d1':o.tier===2?'d2':'d3';
       const mb=on?modBadges(o,tv):{h:'',m:{goldMul:1,over:0}};
       const g=Math.round(o.gold*mb.m.goldMul);
+      const art=o.art||ART_BY_SCN[o.scnId]||'img/story-tavern.jpg';
       return `<button type="button" class="tvord t${o.tier} ${on?'on':''}" data-ord="${idx}">
-        <div class="tvordtop">
+        <div class="tvordart" style="background-image:url('${art}')">
           <span class="tvstars ${diffCls}">${'★'.repeat(o.tier)} ${esc(o.tierN||'')}</span>
           <span class="tvdepth">Рек. ур. ${o.minLvl}–${o.maxLvl} · Глубина ${o.depth}</span>
         </div>
         <div class="tvordname">${esc(o.n)}</div>
         <div class="tvordgoal">${esc(o.goal)}</div>
+        <div class="tvordmeta">
+          ${o.pack?`<span class="tvpack">${o.pack.ic} ${esc(o.pack.n)}</span>`:''}
+          ${o.bonus?`<span class="tvbon">${o.bonus.ic} ${esc(o.bonus.n)} <b>+30% 🪙</b></span>`:''}
+        </div>
         <div class="tvordrew">
           <span>🪙 ${mb.m.over?`<s>+${o.gold}</s> +${g}`:`+${o.gold}`} золота</span>
           <span>⭐ +${o.xp} опыта</span>
@@ -719,6 +778,10 @@
         order:run.order,
         scnId:run.order.scnId,
         clearNeed:run.order.clearNeed||4,
+        scoutNeed:run.order.scoutNeed||0,
+        bossIdx:run.order.bossIdx!=null?run.order.bossIdx:null,
+        packMons:((PACKS.find(pk=>run.order.pack&&pk.id===run.order.pack.id)||{}).mons)||null,
+        tr:{down:0,chests:0,pot:0},
         depth:run.order.depth||1,
         partyIds:run.party.slice(),
         lvls:run.party.map(h=>(tv.heroes[h]||{}).lvl||1),
@@ -762,8 +825,12 @@
     const lvlOf=id=>{const k=partyIds.indexOf(id);return (S.tavern.lvls&&S.tavern.lvls[k])||(tv.heroes[id]||{}).lvl||1;};
     migrateOrder(ord);const mods=orderMods(ord,partyIds.map(lvlOf));   // t265
     const goldOrder=win?Math.round(ord.gold*mods.goldMul):0;
+    const tr=S.tavern.tr||{down:0,chests:0,pot:0};
+    if(S.players.some(q=>q.mode==='dead'||q.hp<=0))tr.down=Math.max(tr.down||0,1);
+    const bonOk=win&&ord.bonus&&checkBonus(ord.bonus,tr,S.scn?S.scn.t:0);
+    const goldBonus=bonOk?Math.round(goldOrder*0.3):0;
     const goldTreas=win?treasure:Math.floor(treasure*0.5);
-    const goldTotal=goldOrder+goldTreas;
+    const goldTotal=goldOrder+goldBonus+goldTreas;
     const xpGain=win?ord.xp:Math.floor(ord.xp*0.3);
     const repGain=win?Math.round(ord.rep*mods.goldMul):0;
     const oldRank=rankOf(tv.rep).cur.r;
@@ -799,6 +866,7 @@
     const rk=rankOf(tv.rep);
     const lines=[
       `<div class="tvsumrow"><span>${win?'Награда за заказ':'Награда за заказ (провал)'}${win&&mods.goldMul<1?` <em class="tvpenm">перекач −${Math.round((1-mods.goldMul)*100)}%</em>`:''}</span><b>+${goldOrder} 🪙</b></div>`,
+      ...(ord.bonus?[`<div class="tvsumrow"><span>Доп. цель: ${ord.bonus.ic} ${esc(ord.bonus.n)}${bonOk?' ✓':' (не вып.)'}</span><b>${bonOk?`+${goldBonus} 🪙`:'0 🪙'}</b></div>`]:[]),
       `<div class="tvsumrow"><span>Сокровища из подземелья${win?'':' (50%)'}</span><b>+${goldTreas} 🪙</b></div>`,
       `<div class="tvsumrow tot"><span>Итого золота</span><b>+${goldTotal} 🪙</b></div>`,
       `<div class="tvsumnote">Опыт по героям${win?'':' (30%)'}:</div>`,...perHero,
@@ -834,7 +902,7 @@
     heroBonuses,
     activeParty:()=>activeParty(load()),
     rollOrders:()=>{const tv=load();tv.orders=genOrders(tv.rep,false,tv.heroes);tv.selectedOrder=0;save();paint();return tv.orders;},   // t265
-    orderMods,TIERS,
+    orderMods,TIERS,PACKS,checkBonus,
     canLvlUp,
     XP_LVL,
     CONS,

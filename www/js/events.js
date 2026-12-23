@@ -48,7 +48,7 @@ async function koboldFight(p){
     text:'Зелёный пройдоха волочёт мешок больше себя и уже приглядывается к твоему снаряжению.\n\nПри поражении он не ранит, а утащит предмет и удерёт на соседнюю клетку. Догонишь — вернёшь.',
     roll:rollOpts([p,'int',false,1],12,wb.b+lb+cb,bonusT(wb.t,lb?'амулет':'',cb?penLabel(p):''),(r,win)=>{
       let t;
-      if(win){sfx('kill');const g=between([15,30]);p.gold+=g;t=`Кобольд повержен! В его мешке ${g} золотых.`+trophy(p,3);}
+      if(win){sfx('kill');const g=tvLootGold(between([15,30]));p.gold+=g;t=`Кобольд повержен! В его мешке ${g} золотых.`+trophy(p,3);}
       else{stolen=koboldSteal(p);t=`Кобольд выхватил ${stolen.text} и удрал!`;}
       addLog(`Кобольд-вор (${p.name}): ${t}`);return t;})});
   if(stolen){const sp=koboldSpot(p);
@@ -66,7 +66,7 @@ async function koboldChase(p,x,st){
       if(st.quest){
         if(win)S.kCaught=true;
         else{const sp=koboldSpot(p);if(sp){cell(sp[0],sp[1]).stash=st;t='Кобольд вывернулся из рук и отскочил в сторону! Лови его!';addLog(`Погоня за кобольдом (${p.name}): ${t}`);return t;}S.kLost=true;}}
-      if(win){sfx('coins');giveBack(p,st);const g=between([10,20]);p.gold+=g;t=`Попался! Ты забираешь ${st.text} и ещё ${g} золотых из его мешка.`;}
+      if(win){sfx('coins');giveBack(p,st);const g=tvLootGold(between([10,20]));p.gold+=g;t=`Попался! Ты забираешь ${st.text} и ещё ${g} золотых из его мешка.`;}
       else t='Кобольд юркнул в щель и исчез вместе с добычей.';
       addLog(`Погоня за кобольдом (${p.name}): ${t}`);return t;})});
 }
@@ -86,7 +86,7 @@ async function cultistFight(p){
     text:`Фанатик в лохмотьях с драконьей меткой поднимает светящийся посох. Он хочет, чтобы хозяин проснулся.\n\nПри поражении: ${pen}.`,
     roll:rollOpts([p,'int',aw,1],13,wb.b+lb+cb,bonusT(wb.t,lb?'амулет':'',cb?penLabel(p):''),(r,win)=>{
       let t;
-      if(win){sfx('kill');const g=between([40,60]);p.gold+=g;t=`Культист повержен! В его сумке ${g} золотых.`+trophy(p,4);
+      if(win){sfx('kill');const g=tvLootGold(between([40,60]));p.gold+=g;t=`Культист повержен! В его сумке ${g} золотых.`+trophy(p,4);
         if(RNG()<0.3){const id=randomScroll();p.scrolls=p.scrolls||[];p.scrolls.push(id);t+=` И свиток «${SCROLLS[id].n}».`;}}
       else if(aw)t=shieldSave(p)?'Проклятие ударило в щит — он раскололся, но ты цел.':`Культист проклинает тебя: ${harm(p,{dmg:1})}.`;
       else{sfx('trap');quakeShake(1);t=gong();}
@@ -107,7 +107,7 @@ async function whelpMeet(p){
     text:fight?'Дракончик мал, но зубаст.':'Топнуть, крикнуть, замахнуться — авось убежит.',
     roll:rollOpts([p,fight?'str':'dex',true,fight],fight?12:10,wb.b+lb+cb,bonusT(wb.t,lb?'амулет':'',cb?penLabel(p):''),(r,win)=>{
       let t;won=win;
-      if(win&&fight){sfx('kill');p.gold+=60;t='Дракончик повержен: +60 золотых. Но из глубины подземелья уже доносится страшный рёв…'+trophy(p,6);}
+      if(win&&fight){sfx('kill');const g=tvLootGold(60);p.gold+=g;t=`Дракончик повержен: +${g} золотых. Но из глубины подземелья уже доносится страшный рёв…`+trophy(p,6);}
       else if(win)t='Дракончик фыркнул и убежал.';
       else t=shieldSave(p)?'Дракончик вцепился в щит — щит раскололся, но ты цел.':`Дракончик кусается и удирает: ${harm(p,{dmg:1})}.`;
       addLog(`Детёныш дракона (${p.name}): ${t}`);return t;})});

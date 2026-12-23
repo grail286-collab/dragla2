@@ -234,9 +234,19 @@ function voidChance(r,c){
 // «Спуск»: на 1–2 этажах среди рядовых монстров нет пещерного тролля (огра) и минотавра — огр там босс 1-го этажа;
 // с 3-го этажа оба приходят как обычные монстры. В остальных режимах набор монстров прежний.
 const MON_OGRE=10,MON_MINO=13,MON_FIRE=14,MON_BASE=16,MON_IMPF=16,MON_SKA=17;   // t174: MON_BASE — сколько монстров было до стрелков «Спуска»   // MON_FIRE — «Огненный вождь»: в «Спуске» он не рядовой монстр, а босс (см. BOSSES)
+// t273: в походах Таверны золото подземелья ~в 4 раза ниже (обычный Спуск и Арена не тронуты)
+function tvLootGold(g){return(typeof S!=='undefined'&&S&&S.tavern)?Math.max(3,Math.round(g*0.25)):g;}
 function pickMon(r,c){
   if(r!=null&&RNG()<voidChance(r,c))return MON_VOID;
-  if(COOP()){const dp=S.depth||1,early=dp<3,ok=MONSTERS.map((m,i)=>i).filter(i=>i!==MON_VOID&&i!==MON_FIRE&&!(early&&(i===MON_OGRE||i===MON_MINO))&&!(i===MON_IMPF&&dp<3)&&!(i===MON_SKA&&dp<2));return ok[rnd(ok.length)];}
+  if(COOP()){
+    const dp=S.depth||1,early=dp<3,ok=MONSTERS.map((m,i)=>i).filter(i=>i!==MON_VOID&&i!==MON_FIRE&&!(early&&(i===MON_OGRE||i===MON_MINO))&&!(i===MON_IMPF&&dp<3)&&!(i===MON_SKA&&dp<2));
+    // t273: тематическая стая монстров заказа Таверны (80% из стаи, 20% запасной пул)
+    if(S&&S.tavern&&Array.isArray(S.tavern.packMons)&&S.tavern.packMons.length&&RNG()<0.8){
+      const pk=S.tavern.packMons.filter(i=>ok.includes(i));
+      if(pk.length)return pk[rnd(pk.length)];
+    }
+    return ok[rnd(ok.length)];
+  }
   const i=rnd(MON_BASE-1);return i>=MON_VOID?i+1:i;   // t174: стрелки «Спуска» в другие режимы не попадают
 }
 const TRAPS=[
