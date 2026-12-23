@@ -246,7 +246,7 @@ function prisCarryGood(p){if(whyCarry(p)||p.hp<3||(p.moves||0)<2)return false;co
 const DASK={key:'',turn:-1,no:new Set()};
 function daskCand(p){
   const out=[];
-  scnActs(p).forEach(a=>{if(a.a==='lever'||a.a==='cache'||a.a==='take'||a.a==='free')return;   // t219/t220: рычаг, механизмы и узник — кнопкой над объектом
+  scnActs(p).forEach(a=>{if(a.a==='lever'||a.a==='cache'||a.a==='take'||a.a==='free'||a.a==='ritual'||a.a==='uncurse'||a.a==='riftInt')return;   // t219/t280: рычаг, тайник, узник и ритуал — кнопкой над объектом
     out.push({key:'scn'+a.a+a.r+','+a.c,q:a.q,sub:a.sub,d:a.d});});   // t169: действия сценария
   // t247: вопрос «Взять пленника?» убран — достаточно кнопки с цепями над узником
   // t137: вопрос «Помочь соратнику?» убран — поднимает значок двух фигурок над павшим (paintActIcons)
@@ -264,7 +264,7 @@ function paintActIcons(p,ok){
   const L=$('actLayer');if(!L)return;
   const list=[];
   if(ok&&p){const dd=descDoor(p);
-    if(dd){const jm=jamAt(p,dd);list.push({k:jm?'jam':'door',key:(jm?'jam':'door')+dd.r+','+dd.c,a:[p.r,p.c],b:[dd.r,dd.c],h:.95,d:{k:'door'},t:jm?(doorStrong(p)?'Выбить заклинившую дверь (без проверки, действие)':`Выбить заклинившую дверь (Сила ${JAM.dc}, действие)`):'Открыть дверь (действие)'});}
+    if(dd){const lk=typeof lockedAt==='function'&&lockedAt(p,dd),jm=!lk&&jamAt(p,dd),dk=lk?'lock':jm?'jam':'door';list.push({k:dk,key:dk+dd.r+','+dd.c,a:[p.r,p.c],b:[dd.r,dd.c],h:.95,d:{k:'door'},t:lk?'Открыть запертую дверь (ключ или отмычка, действие)':jm?(doorStrong(p)?'Выбить заклинившую дверь (без проверки, действие)':`Выбить заклинившую дверь (Сила ${JAM.dc}, действие)`):'Открыть дверь (действие)'});}
     descDown(p).forEach(q=>{const i=S.players.indexOf(q),no=reviveOk(p,q)?'':'нужен Набор первой помощи';list.push({k:'revive',key:'revive'+i+(no?'x':''),a:[q.r,q.c],h:1.55,d:{k:'revive',q:i},dis:no,t:no?`Нельзя поднять ${q.name}: ${no}`:q.mode==='dead'?`Поднять: ${q.name} (действие, набор ${mkLabel(p)})`:`Поднять: ${q.name} (действие)`});});
     if(p.cls==='orc'&&!p.carry&&prisNear(p)){const w=whyCarry(p),at=S.scn.at;list.push({k:'carry',key:'carry'+(w?'x':''),a:at,h:1.45,d:{k:'carry'},dis:w,t:w?`Нельзя: ${w}`:'Взять пленника на плечи (−1 ♥)'});}   // t203
     descHelp(p).forEach(q=>{const i=S.players.indexOf(q),H=heldBy(q);list.push({k:'help',key:'help'+i,a:[q.r,q.c],h:1.55,d:{k:'help',q:i},t:`Помочь: ${q.name} — ${H.q} (${H.stn} ${H.dc}, действие)`});});}
@@ -272,13 +272,24 @@ function paintActIcons(p,ok){
   if(ok&&p){const m=p.ap&&p.ap.act>0?descMerch(p):null;
     if(m)list.push({k:'shop',key:'shop'+m.r+','+m.c,a:[m.r,m.c],h:1.75,d:{k:'shop'},t:m.kind==='P'?'Поторговать с Мухомором-зельеваром (покупка — действие)':'Поторговать с Боровиком-старьёвщиком (покупка — действие)'});
     scnActs(p).forEach(a=>{const key='scn'+a.a+a.r+','+a.c;if(DASK.no.has(key))return;
-      if(a.a==='lever'||a.a==='cache'||a.a==='take')list.push({k:'mech',key,a:[a.r,a.c],h:a.a==='lever'?1.5:1.35,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});
-      else if(a.a==='free')list.push({k:'free',key,a:[a.r,a.c],h:1.6,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});});}
+      if(a.a==='cache')list.push({k:'chest',key,a:[a.r,a.c],h:1.35,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});
+      else if(a.a==='lever'||a.a==='take')list.push({k:'mech',key,a:[a.r,a.c],h:a.a==='lever'?1.5:1.35,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});
+      else if(a.a==='free')list.push({k:'free',key,a:[a.r,a.c],h:1.6,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});
+      else if(a.a==='ritual'||a.a==='uncurse'||a.a==='riftInt')list.push({k:'ritual',key,a:[a.r,a.c],h:1.55,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});});}
+  // t280: иконка сундука над всеми видимыми неоткрытыми сундуками на 3D-поле
+  if(S&&!S.over&&$('modal').hidden&&$('mainmenu').hidden&&(!document.getElementById('tavern')||document.getElementById('tavern').hidden)){
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+      const x=cell(r,c);
+      if(x&&x.rev&&(x.ev==='chest'||(x.ev==='monster'&&x.mon===7&&!x.visited&&!x.mimicOpen))){
+        list.push({k:'chestpin',key:'cp'+r+','+c,a:[r,c],h:1.15,pin:1,t:'Сундук'});
+      }
+    }
+  }
   const key=list.map(x=>x.key).join('|');
   if(key===ACTI.key)return;
   ACTI.key=key;ACTI.list=list;L.textContent='';
-  list.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='acti';b.dataset.k=x.k;b.title=x.t;b.setAttribute('aria-label',x.t);b.style.display='none';if(x.k==='carry')b.textContent='⛓';if(x.dis){b.classList.add('dis');b.setAttribute('aria-disabled','true');}
-    b.onclick=e=>{e.stopPropagation();if(x.dis){toast(x.t,2400);return;}ACTI.key='';ACTI.list=[];L.textContent='';L.hidden=true;act('dact',x.d);};L.appendChild(b);});
+  list.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='acti';b.dataset.k=x.k;b.title=x.t;b.setAttribute('aria-label',x.t);b.style.display='none';if(x.dis){b.classList.add('dis');b.setAttribute('aria-disabled','true');}
+    if(x.pin){b.tabIndex=-1;}else{b.onclick=e=>{e.stopPropagation();if(x.dis){toast(x.t,2400);return;}ACTI.key='';ACTI.list=[];L.textContent='';L.hidden=true;act('dact',x.d);};}L.appendChild(b);});
   L.hidden=!list.length;
   if(list.length&&!ACTI.raf)ACTI.raf=requestAnimationFrame(actPlace);
 }

@@ -40,14 +40,14 @@ window.pickHero=function(o){
   const root=document.createElement('div');root.className='mmhsel';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Выбор героя');
   if(o.seat!=null&&window.SEATS&&SEATS[o.seat])root.style.setProperty('--hc',`var(${SEATS[o.seat].color})`);
   const hp=typeof MAXHP==='number'?MAXHP:3;
-  root.innerHTML=`<div class="mmhhead"><small>Выбор героя</small><b>${seatName?'Место: '+seatName:'Твой герой'}</b><span>Листай лица внизу, а модель можно крутить пальцем</span></div>
+  root.innerHTML=`<div class="mmhhead"><small>Выбор героя</small><b>${o.title||(seatName?'Место: '+seatName:'Твой герой')}</b><span>Листай лица внизу, а модель можно крутить пальцем</span></div>
     <div class="mmhstage"><canvas aria-hidden="true"></canvas><img class="mmhfb" alt="" hidden><i class="mmhspin" aria-hidden="true"></i></div>
     <div class="mmhside">
-      <div class="mmhname"><small>Выбор героя${seatName?' · '+seatName:''}</small><b class="mmhn"></b></div>
+      <div class="mmhname"><small>${o.title||('Выбор героя'+(seatName?' · '+seatName:''))}</small><b class="mmhn"></b><em class="mmhbadge" hidden></em></div>
       <div class="mmhchips" aria-label="Характеристики"></div>
       <div class="mmhabil"><b></b><span></span><small></small></div>
       <p class="mmhflav"></p><p class="mmhnote" hidden></p>
-      <div class="mmhacts"><button type="button" class="ok" data-a="ok">${o.confirm||'Выбрать'}</button><button type="button" class="bk" data-a="back">← Назад</button></div>
+      <div class="mmhacts"><button type="button" class="ok" data-a="ok">${o.confirm||'Выбрать'}</button>${o.remove?'<button type="button" class="bk mmhrem" data-a="remove">✕ Снять</button>':''}<button type="button" class="bk" data-a="back">← Назад</button></div>
     </div>
     <div class="mmhfaces" role="listbox" aria-label="Герои">${P.map((src,k)=>`<button type="button" role="option" data-k="${k}" aria-label="${(HEROSEL.info[k]||{}).cls||'Герой '+(k+1)}"><span class="mmhf"><img alt="" src="${src}"></span><small>${(HEROSEL.info[k]||{}).cls||''}</small><u aria-hidden="true">🔒</u></button>`).join('')}</div>`;
   mm.appendChild(root);
@@ -178,6 +178,7 @@ window.pickHero=function(o){
       b.title=t?(o.swap?'Занят другим местом — вы поменяетесь':'Этот герой уже занят'):'';});
     const hc=(window.HERO_CLASSES||[])[cur],HS=window.HERO_STATS||{};
     root.querySelector('.mmhn').textContent=hc?hc.cls:(info.cls||info.name);   // в заголовке — только класс (без прозвища)
+    const bd=root.querySelector('.mmhbadge');if(bd){const bt=o.badge?o.badge(cur):'';bd.textContent=bt||'';bd.hidden=!bt;}
     // характеристики (модификаторы к d20): +2 — золотом, −1 — приглушённо; общие для всех ♥/d4/зелье — мелкой строкой
     chips.innerHTML=hc?['str','dex','int','spi'].map(k=>{const v=hc.st[k]||0,S2=HS[k]||{s:k,i:'',n:k};return`<span class="${v>=2?'hi':v<0?'lo':''}" title="${S2.n}: ${v>0?'+':''}${v} к проверкам"><i>${S2.i}</i>${S2.s}<b>${v>0?'+':v<0?'−':''}${Math.abs(v)}</b></span>`;}).join(''):'';
     const ab=root.querySelector('.mmhabil');ab.hidden=!hc;
@@ -196,7 +197,7 @@ window.pickHero=function(o){
     const b=faces.querySelector(`[data-k="${k}"]`);if(b&&center!==false){try{b.scrollIntoView({inline:'center',block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}catch(e){}}
   }
   faces.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)pick(+b.dataset.k);});
-  root.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ok'&&!b.disabled)close(cur);else if(b.dataset.a==='back')close(null);});
+  root.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ok'&&!b.disabled)close(cur);else if(b.dataset.a==='remove')close('remove');else if(b.dataset.a==='back')close(null);});
   const onKey=e=>{
     if(!alive)return;
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(null);}

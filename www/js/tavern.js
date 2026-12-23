@@ -401,9 +401,9 @@
         <span>${rk.next?`Репутация ${tv.rep}/${nextRep} · награды ×${rk.cur.mul}`:`Макс. ранг · награды ×${rk.cur.mul}`}</span>
       </div>
       <div class="tvtabs" role="tablist">
-        <button type="button" role="tab" class="${TAB==='orders'?'on':''}" data-tab="orders">📜 Заказы</button>
-        <button type="button" role="tab" class="${TAB==='party'?'on':''}" data-tab="party">⚔ Отряд <em>${pIds.length}/4</em>${tv.heroes.some(h=>canLvlUp(h)||skillPtsOf(h)>0)?'<i class="tvdot"></i>':''}</button>
-        <button type="button" role="tab" class="${TAB==='shop'?'on':''}" data-tab="shop">🛒 Лавка</button>
+        <button type="button" role="tab" class="${TAB==='orders'?'on':''}" data-tab="orders"><img class="tvtabic" src="img/ui/tab-orders.webp" alt=""><span>Заказы</span></button>
+        <button type="button" role="tab" class="${TAB==='party'?'on':''}" data-tab="party"><img class="tvtabic" src="img/ui/tab-party.webp" alt=""><span>Отряд</span><em>${pIds.length}/4</em>${tv.heroes.some(h=>canLvlUp(h)||skillPtsOf(h)>0)?'<i class="tvdot"></i>':''}</button>
+        <button type="button" role="tab" class="${TAB==='shop'?'on':''}" data-tab="shop"><img class="tvtabic" src="img/ui/tab-shop.webp" alt=""><span>Лавка</span></button>
       </div>
     </div>`;
 
@@ -619,6 +619,35 @@
   function hidePop(){const p=document.getElementById('tvPop');if(p){p.hidden=true;p.innerHTML='';}}
 
   // t268: окно выбора героя в слот (0..3)
+  // t280: 3D-выбор героя для слота Таверны (переиспользует window.pickHero из js/heroselect.js)
+  async function openSlot3d(slotIdx){
+    if(typeof window.pickHero!=='function'){openSlotPop(slotIdx);return;}
+    const tv=load();
+    const curHid=tv.party[slotIdx];
+    const startId=curHid!=null?curHid:(tv.heroes.find(h=>!tv.party.includes(h.id))||tv.heroes[0]).id;
+    const k=await window.pickHero({
+      current:startId,
+      title:`Слот ${slotIdx+1} · Отряд Таверны`,
+      confirm:curHid!=null?'Выбрать героя':'Взять в отряд',
+      remove:curHid!=null,
+      swap:true,
+      taken:()=>tv.party.filter((id,i)=>id!=null&&i!==slotIdx),
+      takenBy:hid=>{const j=tv.party.indexOf(hid);return j>=0&&j!==slotIdx?`Слот ${j+1}`:'';},
+      badge:hid=>{const h=tv.heroes[hid];return h?`Ур.${h.lvl}${h.injured?' · 🩹':''}`:'';}
+    });
+    if(k==null)return;
+    if(k==='remove'){
+      tv.party[slotIdx]=null;save();paint();return;
+    }
+    if(typeof k==='number'&&k>=0&&k<8){
+      const prevSlot=tv.party.indexOf(k);
+      const displaced=tv.party[slotIdx];
+      tv.party[slotIdx]=k;
+      if(prevSlot>=0&&prevSlot!==slotIdx)tv.party[prevSlot]=displaced;
+      save();paint();
+    }
+  }
+
   function openSlotPop(slotIdx){
     const tv=load(),curId=tv.party[slotIdx];
     const rows=tv.heroes.map(h=>{
@@ -861,8 +890,8 @@
       if(b.dataset.sflt){SHOP_FLT=b.dataset.sflt;paint();return;}
       if(b.dataset.ord!=null){tv.selectedOrder=+b.dataset.ord;save();paint();return;}
 
-      // t268: слоты отряда
-      if(b.dataset.slot!=null){openSlotPop(+b.dataset.slot);return;}
+      // t280: 3D-выбор героя в слот отряда (как в Спуске), fallback на openSlotPop
+      if(b.dataset.slot!=null){openSlot3d(+b.dataset.slot);return;}
       if(b.dataset.setslot){
         const [si,hid]=b.dataset.setslot.split(':').map(Number);
         if(si>=0&&si<4&&hid>=0&&hid<8){
