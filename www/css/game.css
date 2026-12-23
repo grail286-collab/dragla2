@@ -1667,3 +1667,11 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 .tavern button.tvinvbtn{border-width:5px 6px 6px;border-image-width:5px 6px 6px;padding:2px 2px;font-size:10px;gap:2px}
 /* t270: аккуратный стиль тумблера .autotgl.on поверх каменной кнопки без зелёного прямоугольника */
 .autorow .autotgl.on{background:none;color:#8df59b;text-shadow:0 0 8px rgba(141,245,155,.55);filter:brightness(1.12) drop-shadow(0 0 6px rgba(141,245,155,.45))}
+/* t273: мини-обложки story-*.jpg, теги стаи и доп. цели на карточках заказов Таверны */
+.tvordart{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:-4px -4px 7px;padding:7px 8px;min-height:46px;border-radius:8px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 999px rgba(7,15,34,.58),inset 0 -14px 18px rgba(7,15,34,.75);border:1px solid rgba(236,198,106,.28)}
+.tvordart .tvdepth{color:#e2eeff;text-shadow:0 1px 3px #000;font-weight:700}
+.tvordmeta{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.tvpack,.tvbon{font-size:11px;font-weight:700;padding:2px 7px;border-radius:7px;line-height:1.25}
+.tvpack{background:rgba(30,58,110,.65);border:1px solid rgba(125,156,204,.4);color:#d7e7ff}
+.tvbon{background:rgba(95,70,20,.45);border:1px solid rgba(236,198,106,.5);color:#ffe7a6}
+.tvbon b{color:#8df59b;margin-left:2px}
