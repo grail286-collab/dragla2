@@ -49,8 +49,9 @@ async function bossesAct(){
   const list=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.rev&&x.ev==='boss')list.push([r,c]);}
   for(let [r,c] of list){let x=cell(r,c);if(!x.rev||x.ev!=='boss')continue;
     const b=bossOf(x),rm=roomAt(r,c);
-    if(!x.awake){if(!S.players.some(q=>alive(q)&&roomAt(q.r,q.c)===rm)&&!(coopOn()&&heroPath(r,c,scnDark()?3:BOSS_SENSE)))continue;x.awake=true;x.bt=0;addLog(`${b.n} поднимается навстречу отряду!`);toast(`${b.n} пробудился!`,2200);continue;}
+    if(!x.awake){if(!S.players.some(q=>alive(q)&&roomAt(q.r,q.c)===rm)&&!(coopOn()&&heroPath(r,c,scnDark()?3:BOSS_SENSE)))continue;x.awake=true;x.bt=0;sfx('bossWake');addLog(`${b.n} поднимается навстречу отряду!`);toast(`${b.n} пробудился!`,2200);continue;}
     if(x.frz>0){addLog(`${b.n} скован льдом.`);continue;}   // t171: «Ледяные оковы»
+    if(x.stunT>0){x.stunT--;addLog(`${b.n} оглушён и пропускает ход.`);continue;}
     if(x.stunT>0){x.stunT--;addLog(`${b.n} оглушён и не ходит${x.stunT?'':' — в следующем раунде встанет'}.`);boardDirty=true;boardFull=true;continue;}   // t247: «Натиск» орка
     if(x.iceFall){addLog(`${b.n} лежит на льду и не может встать.`);continue;}   // t235: упал на ледяной луже
     if(x.oilSk>0){x.oilSk=null;addLog(`${b.n} выбирается из масла — пропускает ход.`);boardDirty=true;continue;}   // t211
@@ -59,7 +60,7 @@ async function bossesAct(){
       addLog(`${b.n} собирает себя: ${x.hp} из ${x.hpMax} ♥.`);}
     if(b.summon&&x.bt%2===0){const sp=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const r2=r+dr,c2=c+dc;if(!(dr||dc)||!inB(r2,c2))continue;const t=cell(r2,c2);
         if(t.rev&&!t.block&&!t.swall&&!t.ev&&!t.so&&!t.stairs&&roomAt(r2,c2)===rm&&!S.players.some(q=>alive(q)&&q.r===r2&&q.c===c2))sp.push(t);}
-      if(sp.length){const t=sp[Math.floor(RNG()*sp.length)];Object.assign(t,{ev:'monster',mon:0,visited:false,awake:true,hp:monHp(0),hpMax:monHp(0)});addLog(`${b.n} зовёт крысу из щели!`);}}
+      if(sp.length){const t=sp[Math.floor(RNG()*sp.length)];Object.assign(t,{ev:'monster',mon:0,visited:false,awake:true,hp:monHp(0),hpMax:monHp(0)});sfx('monsterSpawn');addLog(`${b.n} зовёт крысу из щели!`);}}
     for(let st=0;st<(coopOn()?BOSS_SPD:1);st++){
     const pth=heroPath(r,c,1);
     if(pth&&pth.dist===1&&pth.hero.bait){await scnBaitHit(pth.hero,b,r,c);if(S.scnFail){boardDirty=true;render();return;}break;}
@@ -122,7 +123,7 @@ function faceMon(r,c,r2,c2){}
 function lookCell(r,c,ms){}        // 3D (three3d.js) переопределяет: камера к клетке на ms
 async function monstersAct(){
   await bossesAct();
-  const list=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.rev&&x.ev==='monster'&&!x.visited&&x.mon!==7&&x.tag!=='elite'&&!(x.frz>0)){if(x.stunT>0){x.stunT--;addLog(`${MONSTERS[x.mon].n} оглушён и не ходит${x.stunT?'':' — в следующем раунде встанет'}.`);boardDirty=true;boardFull=true;continue;}if(x.iceFall){addLog(`${MONSTERS[x.mon].n} лежит на льду и не может встать.`);continue;}if(x.oilSk>0){x.oilSk=null;addLog(`${MONSTERS[x.mon].n} выбирается из масла — пропускает ход.`);boardDirty=true;continue;}list.push([r,c]);}}   // t203: масло; t235: лёд
+  const list=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.rev&&x.ev==='monster'&&!x.visited&&x.mon!==7&&x.tag!=='elite'&&!(x.frz>0)){if(x.stunT>0){x.stunT--;addLog(`${MONSTERS[x.mon].n} оглушён и не ходит${x.stunT?'':' — в следующем раунде встанет'}.`);boardDirty=true;boardFull=true;continue;}if(x.iceFall){addLog(`${MONSTERS[x.mon].n} лежит на льду и не может встать.`);continue;}if(x.oilSk>0){x.oilSk=null;addLog(`${MONSTERS[x.mon].n} выбирается из масла — пропускает ход.`);boardDirty=true;continue;}if(x.pois>0&&RNG()<0.3){addLog(`${MONSTERS[x.mon].n} ослаблен ядом — пропускает ход.`);continue;}list.push([r,c]);}}   // t203: масло; t235: лёд
   for(let [r,c] of list){
     let x=cell(r,c);if(x.ev!=='monster'||x.visited)continue;
     const mi=x.mon,m=MONSTERS[mi],rm=roomAt(r,c);
@@ -163,6 +164,7 @@ async function monstersAct(){
   if(!S.scnFail)await scnElite();   // t169: элита «Охоты» идёт к выходу
   burnTick();   // t174: поджог «Огненного шара»
   frzTick();
+  if(S&&S.tavern&&window.TV_SKILLS)TV_SKILLS.monEndTick();
   boardDirty=true;render();
 }
 // t171: лёд тает — раунд монстров прошёл
@@ -171,7 +173,7 @@ function burnTick(){for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);i
   if(!isFoe(x)){x.brn=null;x.brnBy=null;continue;}
   if(typeof fireImmune==='function'&&fireImmune(x)){x.brn=null;x.brnBy=null;continue;}   // t215: огненные монстры не горят — любой источник
   const boss=x.ev==='boss',n=boss?bossOf(x).n:MONSTERS[x.mon].n;
-  if(x.frz>0){x.brn=null;x.brnBy=null;addLog(`${n}: лёд погасил пламя.`);boardDirty=true;continue;}
+  if(x.frz>0&&!x.elemCombo){x.brn=null;x.brnBy=null;addLog(`${n}: лёд погасил пламя.`);boardDirty=true;continue;}if(x.elemCombo)x.elemCombo=0;
   if(!boss&&x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}
   x.brn--;boardDirty=true;boardFull=true;
   if(boss&&x.hp<=1){addLog(`${n} горит, но держится на последнем сердце.`);}
@@ -181,4 +183,4 @@ function burnTick(){for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);i
     Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,mimicOpen:false,tag:null,elit:null,frz:null,brn:null,brnBy:null});continue;}
   if(x.brn<=0){x.brn=null;x.brnBy=null;addLog(`${n}: пламя погасло.`);}}}
 function frzTick(){for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(!x.frz)continue;
-  if(!isFoe(x)){x.frz=null;continue;}x.frz--;if(x.frz<=0){x.frz=null;addLog(`${x.ev==='boss'?bossOf(x).n:MONSTERS[x.mon].n}: лёд растаял.`);}boardDirty=true;}}
+  if(!isFoe(x)){x.frz=null;continue;}x.frz--;if(x.frz<=0){x.frz=null;sfx('shacklesBreak');addLog(`${x.ev==='boss'?bossOf(x).n:MONSTERS[x.mon].n}: лёд растаял.`);}boardDirty=true;}}

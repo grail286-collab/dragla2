@@ -30,7 +30,7 @@ function chargeTargets(p){const R=SPELL.orc,out=[];if(!p||p.r==null||!alive(p))r
   return out;}
 const MORALE_B=2;
 const spellOf=p=>{if(!coopOn()||!p)return null;const c=clsOf(p);return c&&SPELL[c.id]||null;};
-function spellTargets(p,pot){const R=spellOf(p);if(!R||!alive(p)||p.r==null||p.mode!=='out')return [];
+function spellTargets(p,pot){if(S&&S.tavern&&window.TV_SKILLS&&AIM&&AIM.tvSpec)return TV_SKILLS.targets(p,AIM.tvSpec);const R=spellOf(p);if(!R||!alive(p)||p.r==null||p.mode!=='out')return [];
   if(R.self)return [{r:p.r,c:p.c,d:0,self:true,m:{n:p.name}}];   // t174: боевой дух — без цели
   if(R.k==='aim')return shootTargets(p);   // t180: прицельный — те же цели, что у выстрела
   if(R.k==='charge')return chargeTargets(p);
@@ -58,7 +58,7 @@ function whySpell(p,core){const R=spellOf(p);if(!R)return 'умения нет';
   if(!spellTargets(p).length)return `нет цели в пределах ${R.range} клеток${R.min>1?` (ближе ${R.min} — нельзя)`:''}: стены, монстры и герои закрывают линию`;
   return '';}
 const canSpell=p=>!!(spellOf(p)&&!whySpell(p,true));
-async function spellAct(d){
+async function spellAct(d){if(d&&d.tv&&S&&S.tavern&&window.TV_SKILLS)return TV_SKILLS.cast(P(),d);
   const p=P(),R=spellOf(p);if(!coopOn()||S.phase!=='move'||busy||!R||R.k!==d.k||whySpell(p,true))return;
   if(R.k==='flask'&&d.pot&&!POT[d.pot])return;if(R.k==='shield'&&d.pot&&!GUARD_ACT[d.pot])return;
   const t=spellTargets(p,d.pot).find(x=>x.r===d.r&&x.c===d.c);if(!t)return;
@@ -77,7 +77,7 @@ async function shieldCast(p,t,R){const q=S.players[t.hi];if(!q)return;if(q!==p)f
 //   вне Спуска (нет S.rooms) — союзники не дальше 4 клеток (манхэттен).
 function moraleZone(p,q){if(q===p)return true;if(S.rooms&&typeof RS!=='undefined'){return Math.floor(q.r/RS)===Math.floor(p.r/RS)&&Math.floor(q.c/RS)===Math.floor(p.c/RS);}
   return Math.abs(q.r-p.r)+Math.abs(q.c-p.c)<=4;}
-async function moraleCast(p,R){const who=S.players.filter(q=>alive(q)&&moraleZone(p,q));who.forEach(q=>{q.mor=Math.max(q.mor||0,R.turns);});sfx('success');boardDirty=true;render();
+async function moraleCast(p,R){const who=S.players.filter(q=>alive(q)&&moraleZone(p,q));who.forEach(q=>{q.mor=Math.max(q.mor||0,R.turns);});sfx('dwarfHorn');boardDirty=true;render();
   const oth=who.filter(q=>q!==p),names=oth.map(q=>q.name).join(', ');
   addLog(oth.length?`${p.name}: «${R.n}» — в зале вдохновлены ${p.name}, ${names}: +${MORALE_B} ко всем проверкам на ${R.turns} хода.`:`${p.name}: «${R.n}» — в зале никого из отряда, вдохновлён только он сам: +${MORALE_B} ко всем проверкам на ${R.turns} хода.`);
   await modal({icon:'⚑',tone:'gold',title:R.n,sub:`Воин · ${p.name}`,
@@ -86,7 +86,7 @@ async function moraleCast(p,R){const who=S.players.filter(q=>alive(q)&&moraleZon
 async function senseCast(p,R){let n=0;
   for(let r=p.r-R.rad;r<=p.r+R.rad;r++)for(let c=p.c-R.rad;c<=p.c+R.rad;c++){if(!inB(r,c))continue;const x=cell(r,c);
     if(x.rev&&x.ev==='trap'&&!x.visited){x.visited=true;if(x.trap==null)x.trap=rnd(TRAPS.length);n++;}}
-  sfx('success');boardDirty=true;boardFull=true;render();
+  sfx('rangerSkill');boardDirty=true;boardFull=true;render();
   addLog(`${p.name}: «${R.n}» — ${n?`найдено ловушек: ${n}`:'скрытых ловушек рядом нет'}.`);
   await modal({icon:'⌖',tone:'good',iconImg:p.portrait!=null?PORTRAITS[p.portrait]:null,title:R.n,sub:`Следопыт · ${p.name}`,
     text:`${p.name} припадает к земле, слушает камень и замечает то, что другие пропустили.\n\n${n?`Раскрыто скрытых ловушек: ${n} (в ${R.rad} клетках).`:`В ${R.rad} клетках скрытых ловушек нет.`}\n\nПока Следопыт стоит рядом (соседняя клетка или та же), обезвреживание любой ловушки: +${SENSE_B}.\n\nПерезарядка: ${R.cd} ${plural(R.cd,'ход','хода','ходов')}.`});}
@@ -102,7 +102,7 @@ async function flaskCast(p,t,R){
   await modal({icon:'⚗',tone:'good',iconImg:q.portrait!=null?PORTRAITS[q.portrait]:null,title:`${R.n}: ${q.name}`,sub:`Алхимик · ${p.name}`,
     text:`${p.name} ${q===p?'залпом выпивает':'бросает соратнику'} склянку с целебным зельем — оно снимает все недуги и отрицательные эффекты.\n\n${q.name}: ${tx}.\n\nПерезарядка зелий: ${R.cd} ${plural(R.cd,'ход','хода','ходов')}.`});}
 // t180: «Натиск» — рывок по прямой (ловушки на пути срабатывают), затем бой с +3 к Силе
-async function chargeCast(p,t,R){const rm0=roomAt(p.r,p.c);addLog(`${p.name}: «${R.n}» — рывок к цели: ${t.m.n}!`);sfx('monster');
+async function chargeCast(p,t,R){const rm0=roomAt(p.r,p.c);addLog(`${p.name}: «${R.n}» — рывок к цели: ${t.m.n}!`);sfx('orcRoar');
   for(const [r,c] of t.path){p.r=r;p.c=c;newLeg(p);p.trail=[[r,c]];boardDirty=true;render();await wait(160);
     const x=cell(r,c);if(x.ev==='trap'){x.visited=true;await wait(120);await descCellTrap(p,x);if(!alive(p)||p.stun>0)return;}}
   try{follow();}catch(e){}
@@ -166,7 +166,7 @@ async function freezeCast(p,t,R){faceHero(p,t.r,t.c);
 let AIM=null,aimRaf=0;
 function aimOn(mode){const p=P(),SP=mode==='skill'?spellOf(p):mode==='shoot'?null:!rangedOf(p)&&spellOf(p);   // t180: mode — 'shoot' (дальний бой) / 'skill' (умение)
   if(mode==='skill'&&!SP){toast('У этого героя нет умения.',2000);return;}
-  if(SP){const w=whySpell(p);if(w){if(SP.k==='shield'&&canDismantle(p)){potMenu(p);return;}toast(`${SP.n}: ${w}.`,2600);return;}   // t244: Страж может открыть меню для демонтажа щита даже на КД
+  if(SP){if(S&&S.tavern&&window.TV_SKILLS){TV_SKILLS.openMenu(p);return;}const w=whySpell(p);if(w){if(SP.k==='shield'&&canDismantle(p)){potMenu(p);return;}toast(`${SP.n}: ${w}.`,2600);return;}   // t244: Страж может открыть меню для демонтажа щита даже на КД
     if(SP.self){act('shoot',{r:p.r,c:p.c,k:SP.k});return;}   // t174: боевой дух — сразу, без прицела
     if(SP.menu){potMenu(p);return;}   // t203: Алхимик — выбор из трёх зелий
     if(SP.cells){AIM={turn:S.turnNo,list:[],k:SP.k,cells:true};aimFrame(true);aimPaint();toast(`${SP.n}: нажми на свободную открытую клетку в пределах ${SP.range} клеток (подсвечены).`,2800);render();return;}   // t203: Следопыт — клетка
@@ -187,9 +187,10 @@ function aimPaint(){const L=$('aimLayer');if(!L)return;
   L.insertAdjacentHTML('beforeend','<button type="button" class="aimcancel" aria-label="Отмена выбора цели">✕ Отмена</button>');   // t254: явная отмена выбора цели/клетки
   L.querySelector('.aimcancel').onclick=e=>{e.stopPropagation();aimOff();render();toast('Выбор цели отменён — ход и перезарядка не потрачены.',1800);};
   L.querySelectorAll('.aimt').forEach(b=>b.onclick=e=>{e.stopPropagation();aimShoot(AIM&&AIM.list[+b.dataset.i]);});
+  if(AIM&&AIM.tvSpec&&window.TV_SKILLS)TV_SKILLS.paintAimExtra(L);
   if(!aimRaf)aimRaf=requestAnimationFrame(aimPlace);}
-function aimShoot(t){if(!t)return;const k=AIM&&AIM.k,pot=AIM&&AIM.pot;aimOff();act('shoot',k?(pot?{r:t.r,c:t.c,k,pot}:{r:t.r,c:t.c,k}):{r:t.r,c:t.c});}   // t171: k — заклинание (тот же a:'shoot')
-window.aimTap=(r,c)=>{if(!AIM)return false;if(AIM.cells){const t=spellTargets(P(),AIM.pot).find(x=>x.r===r&&x.c===c);if(t){aimShoot(t);render();return true;}
+function aimShoot(t){if(!t)return;if(AIM&&AIM.tv){const tv=AIM.tv,orient=AIM.orient||'h';aimOff();act('shoot',{r:t.r,c:t.c,k:'tv',tv,orient});return;}const k=AIM&&AIM.k,pot=AIM&&AIM.pot;aimOff();act('shoot',k?(pot?{r:t.r,c:t.c,k,pot}:{r:t.r,c:t.c,k}):{r:t.r,c:t.c});}   // t171: k — заклинание (тот же a:'shoot')
+window.aimTap=(r,c)=>{if(!AIM)return false;if(AIM.tvSpec&&window.TV_SKILLS)return TV_SKILLS.aimTap(r,c);if(AIM.cells){const t=spellTargets(P(),AIM.pot).find(x=>x.r===r&&x.c===c);if(t){aimShoot(t);render();return true;}
     const p=P();if(AIM.k==='sneak'||(p&&p.r===r&&p.c===c)){aimOff();render();toast('Выбор клетки отменён — ход и перезарядка не потрачены.',1800);return true;}   // t258: Следопыт — тап мимо подсвеченных клеток (или по себе) отменяет «Скрытое перемещение»
     toast(AIM.pot==='wall'?'Щит-баррикада ставится на свободную клетку в зале, в проходе или напротив него (до 3 кл.). Отмена — «✕ Отмена» или тап по своему герою.':`Слишком далеко или закрытая клетка: бросок — до ${PUD_R} клеток. Отмена — «✕ Отмена».`,2200);render();return true;}   // t203: бутыль — на любую клетку
   const t=AIM.list.find(x=>x.r===r&&x.c===c);if(t)aimShoot(t);else aimOff();render();return true;};
@@ -237,7 +238,7 @@ function potTargets(p,pot){const R=SPELL.alch;
 function pudAt(r,c){for(const u of (S.pud||[]))if(u.cells.some(q=>q[0]===r&&q[1]===c))return u;return null;}
 const pudOilAt=(r,c)=>{const u=pudAt(r,c);return u&&u.k==='oil'&&!u.fire?u:null;};
 const pudIceAt=(r,c)=>{const u=pudAt(r,c);return u&&u.k==='ice'?u:null;};
-function pudFreeze(r,c,p){const u=pudOilAt(r,c);if(!u)return false;u.k='ice';u.t=PUD_ICE_T;u.fire=0;u.by=p?S.players.indexOf(p):u.by;
+function pudFreeze(r,c,p){const u=pudOilAt(r,c);if(!u)return false;u.k='ice';u.t=PUD_ICE_T;u.fire=0;u.by=p?S.players.indexOf(p):u.by;sfx('oilFreeze');
   for(const [cr,cc] of u.cells){const x=cell(cr,cc);if(isFoe(x)){x.iceFall=1;x.oilSk=null;addLog(`${monName(x)} поскользнулся на льду и упал!`);}}
   boardDirty=true;boardFull=true;render();return true;}
 // t207 (t208u/t209u): лужа 2×2 вместо 3×3. Выбранная клетка + 3 клетки, дополняющие квадрат В СТОРОНУ ОТ бросающего (from=[r,c]) — решение Дмитрия.
@@ -257,12 +258,12 @@ function pudCells(r,c,from){const out=[],rm=roomAt(r,c);const fr=from?from[0]:r,
   return out;}
 function pudAdd(k,cells,by){const L=(S.pud||[]).map(u=>({...u,cells:u.cells.filter(q=>!cells.some(z=>z[0]===q[0]&&z[1]===q[1]))})).filter(u=>u.cells.length);
   L.push({k,cells,t:k==='oil'?PUD_OIL_T:PUD_ACID_T,fire:0,by});S.pud=L;boardDirty=true;boardFull=true;}
-function pudIgnite(r,c,p){const u=pudOilAt(r,c);if(!u)return false;u.fire=PUD_FIRE_T;u.by=S.players.indexOf(p);sfx('fire');boardDirty=true;boardFull=true;render();
+function pudIgnite(r,c,p){const u=pudOilAt(r,c);if(!u)return false;u.fire=PUD_FIRE_T;u.by=S.players.indexOf(p);sfx('oilIgnite');boardDirty=true;boardFull=true;render();
   pudBurnAll(u,p);   // t211: кто стоит в луже в момент поджога — загорается
   addLog(`Масляная лужа вспыхивает! Горит ${PUD_FIRE_T} раунда: кто в огне — −1 ♥ в конце раунда.`);toast('🔥 Масляная лужа горит!',2200);return true;}
-async function igniteCast(p,t,R){faceHero(p,t.r,t.c);if(window.shotFx)try{shotFx(p.r,p.c,t.r,t.c,true,'fire');}catch(e){}await wait(400);pudIgnite(t.r,t.c,p);
+async function igniteCast(p,t,R){faceHero(p,t.r,t.c);sfx('fireball');if(window.shotFx)try{shotFx(p.r,p.c,t.r,t.c,true,'fire');}catch(e){}await wait(400);pudIgnite(t.r,t.c,p);
   addLog(`${p.name}: «${R.n}» — в масляную лужу.`);await modal({icon:'🔥',tone:'fire',title:`${R.n}: масляная лужа`,sub:`Чародейка · ${p.name}`,text:`Огненный шар падает в масло — лужа вспыхивает целиком и горит ${PUD_FIRE_T} раунда. Кто стоит в огне — герой или монстр — теряет 1 ♥ в конце каждого раунда.\n\nПерезарядка: ${R.cd} ${plural(R.cd,'ход','хода','ходов')}.`});}
-async function throwCast(p,t,pot,R){faceHero(p,t.r,t.c);const cells=pudCells(t.r,t.c,[p.r,p.c]);if(!cells.length)return;
+async function throwCast(p,t,pot,R){faceHero(p,t.r,t.c);const cells=pudCells(t.r,t.c,[p.r,p.c]);if(!cells.length)return;sfx('alchFlask');
   if(window.shotFx)try{shotFx(p.r,p.c,t.r,t.c,true,pot);}catch(e){}await wait(450);
   pudAdd(pot,cells,S.players.indexOf(p));sfx('potion');render();
   await pudLand(pot,cells,p);   // t211: масло/кислота, упавшие на клетку с монстром или героем
@@ -290,7 +291,7 @@ async function pudStepHero(p){const u=pudAt(p.r,p.c);if(!u||!alive(p))return;
   if(u.k==='oil'&&u.fire){heroBurn(p);return;}   // t211: горящее масло — статус «горит»
   if(u.k==='oil'&&!u.fire){if(warded(p)){addLog(`${p.name} ступает в масло — камень судьбы уберёг.`);return;}p.stun=(p.stun||0)+1;p.oil=1;sfx('wall');try{buzz(60);}catch(e){}
     addLog(`${p.name} поскользнулся в масле — пропуск хода.`);toast(`${p.name} поскользнулся в масле: пропуск хода`,2200);boardDirty=true;return;}
-  if(u.k==='acid'){const t=harm(p,{dmg:1});p.acid=ACID_HERO_T;addLog(`${p.name} ступает в кислоту: ${t}, ${ACID_B} ко всем проверкам на ${ACID_HERO_T} хода.`);toast(`${p.name}: кислота −1 ♥, ${ACID_B} к проверкам`,2200);sfx('poison');boardDirty=true;
+  if(u.k==='acid'){const t=harm(p,{dmg:1});p.acid=ACID_HERO_T;addLog(`${p.name} ступает в кислоту: ${t}, ${ACID_B} ко всем проверкам на ${ACID_HERO_T} хода.`);toast(`${p.name}: кислота −1 ♥, ${ACID_B} к проверкам`,2200);sfx('acidStep');boardDirty=true;
     if(p.hp<=0&&p.mode!=='dead')await die(p,'','🧪','Без сил');}}
 // t203: поля монстра, которые идут вместе с ним при шаге/отбросе: acN — клетки кислоты, acT — сколько раундов ещё штраф, oilSk — пропуск хода (масло), cst — шаман/ведьма уже насылали порчу
 const MON_FX=['acN','acT','oilSk','cst','iceFall','_acidHit','stunT'];   // t247: stunT — оглушение «Натиска» (ходов без хода)
@@ -304,7 +305,7 @@ function pudStepMon(r,c){const u=pudAt(r,c),x=cell(r,c);if(!u||!isFoe(x))return 
   if(u.k==='oil'&&u.fire){if(!fireImmune(x)){x.brn=FIRE_BURN;x.brnBy=u.by??null;boardDirty=true;boardFull=true;}return false;}   // t211
   if(u.k==='oil'&&!u.fire){if(fireImmune(x))return false;x.oilSk=1;addLog(`${n} поскользнулся в масле — пропускает ход.`);toast(`${n} поскользнулся в масле!`,1600);boardDirty=true;boardFull=true;return true;}
   if(u.k==='acid'){   // t239: лужа сохнет по таймеру, огненные тоже получают урон
-    if(x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}x.hp--;x._acidHit=S.round;x.acN=(x.acN||0)+1;x.acT=ACID_MON_T;boardDirty=true;boardFull=true;sfx('poison');
+    if(x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}x.hp--;x._acidHit=S.round;x.acN=(x.acN||0)+1;x.acT=ACID_MON_T;boardDirty=true;boardFull=true;sfx('acidStep');
     addLog(`${n} ступает в кислоту: −1 ♥ (${Math.max(0,x.hp)} из ${x.hpMax}), ${ACID_B*x.acN} к атаке.`);
     if(x.hp<=0){const p=S.players[u.by],g=between(MONSTERS[x.mon].loot);if(p&&alive(p))p.gold+=g;S.kills=(S.kills||0)+1;sfx('kill');addLog(`${n} растворился в кислоте!${p&&alive(p)?` ${p.name}: +${g} золотых.`:''}`);
       Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,tag:null,elit:null,frz:null,brn:null,brnBy:null});monFxClear(x);return true;}}
@@ -336,9 +337,9 @@ const HEX_P=.2,MON_SHAMAN=MONSTERS.findIndex(m=>/шаман/i.test(m.n)),MON_WIT
 function monHexContact(p,mx,mi){if(!COOP()||!p||!alive(p)||!mx||mx.ev!=='monster'||mx.cst)return;if(mi!==MON_SHAMAN&&mi!==MON_WITCH)return;
   mx.cst=1;if(RNG()>=HEX_P)return;const m=MONSTERS[mi];
   if(warded(p)){addLog(`${m.n} насылает порчу на ${p.name} — камень судьбы уберёг.`);return;}
-  if(mi===MON_SHAMAN){p.sick=SICK_T;addLog(`${m.n} насылает болезнь на ${p.name}: ${SICK_B} ко всем проверкам на ${SICK_T} ходов (или до лечения).`);toast(`${p.name}: болезнь ${SICK_B} (${SICK_T} ходов)`,2600);}
-  else{p.poison=POISON_T;addLog(`${m.n} отравляет ${p.name}: ${POISON_T} хода d4 всегда 1 и ${POISON_B} ко всем проверкам (как газ).`);toast(`${p.name}: отравление ведьмы`,2600);}
-  sfx('poison');boardDirty=true;}
+  if(mi===MON_SHAMAN){p.sick=SICK_T;addLog(`${m.n} насылает болезнь на ${p.name}: ${SICK_B} ко всем проверкам на ${SICK_T} ходов (или до лечения).`);toast(`${p.name}: болезнь ${SICK_B} (${SICK_T} ходов)`,2600);sfx('shamanCurse');}
+  else{p.poison=POISON_T;addLog(`${m.n} отравляет ${p.name}: ${POISON_T} хода d4 всегда 1 и ${POISON_B} ко всем проверкам (как газ).`);toast(`${p.name}: отравление ведьмы`,2600);sfx('witchHex');}
+  boardDirty=true;}
 // меню зелий Алхимика (только на этом телефоне; выбор уходит в act('shoot',{k:'flask',pot,…}))
 // t244: Страж — Щит стража / переносной Щит-баррикада (3 ♥, КД 5, ставится в проходах, демонтируется в любой момент за 0 ОД)
 const GUARD_ACT={
@@ -439,7 +440,7 @@ function aimPot(pot){potMenuClose();const p=P(),SP=spellOf(p);if(!SP||!SP.menu)r
 function sneakOk(p,r,c){const x=cell(r,c);if(!x||!x.rev||x.block||x.col||x.swall||scnSolid(x)||x.ev||x.stairs||x.stairsHid)return false;return !S.players.some(q=>q!==p&&(alive(q)||q.mode==='dead')&&q.r===r&&q.c===c);}
 function sneakTargets(p){const R=SPELL.ranger,out=[];for(let r=p.r-R.range;r<=p.r+R.range;r++)for(let c=p.c-R.range;c<=p.c+R.range;c++){if(!inB(r,c)||(r===p.r&&c===p.c))continue;
   if(sneakOk(p,r,c))out.push({r,c,d:cheb(p.r,p.c,r,c),cellT:true,m:{n:'клетка'}});}return out;}
-async function sneakCast(p,t,R){const r0=p.r,c0=p.c,rm0=roomAt(r0,c0);sfx('step');
+async function sneakCast(p,t,R){const r0=p.r,c0=p.c,rm0=roomAt(r0,c0);sfx('rangerSkill');
   if(window.sneakFx)try{sneakFx(S.players.indexOf(p),r0,c0,t.r,t.c);}catch(e){}
   p.r=t.r;p.c=t.c;newLeg(p);p.trail=[[t.r,t.c]];boardDirty=true;boardFull=true;render();try{follow();}catch(e){}
   addLog(`${p.name}: «${R.n}» — бесшумно переходит на ${cheb(r0,c0,t.r,t.c)} кл.`);await wait(450);

@@ -331,6 +331,7 @@ function dailyApply(){
 addEventListener('adready',()=>{try{if(window.__mmPaint)__mmPaint();if(S&&!S.over&&S.cur>=0&&!busy)render();}catch(e){}});
 
 async function die(p,text,icon,title,img){
+  if(S&&S.tavern&&window.TV_SKILLS&&await TV_SKILLS.phoenixSave(p))return;
   buzz([200,80,300]);
   const sc=await adSecond(p,text,icon,title,img);   // t127: «Второй шанс» за ролик (только павший живой игрок)
   if(sc==='ok')return;

@@ -41,7 +41,7 @@ window.pickHero=function(o){
   if(o.seat!=null&&window.SEATS&&SEATS[o.seat])root.style.setProperty('--hc',`var(${SEATS[o.seat].color})`);
   const hp=typeof MAXHP==='number'?MAXHP:3;
   root.innerHTML=`<div class="mmhhead"><small>Выбор героя</small><b>${o.title||(seatName?'Место: '+seatName:'Твой герой')}</b><span>Листай лица внизу, а модель можно крутить пальцем</span></div>
-    <div class="mmhstage"><canvas aria-hidden="true"></canvas><img class="mmhfb" alt="" hidden><i class="mmhspin" aria-hidden="true"></i></div>
+    <div class="mmhstage"><canvas aria-hidden="true"></canvas><img class="mmhfb" alt="" hidden><i class="mmhspin" aria-hidden="true"></i><div class="mmhlocktag" hidden></div></div>
     <div class="mmhside">
       <div class="mmhname"><small>${o.title||('Выбор героя'+(seatName?' · '+seatName:''))}</small><b class="mmhn"></b><em class="mmhbadge" hidden></em></div>
       <div class="mmhchips" aria-label="Характеристики"></div>
@@ -171,11 +171,13 @@ window.pickHero=function(o){
   stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
   // ---------- интерфейс ----------
   function takenSet(){try{return o.taken?new Set(o.taken()):new Set();}catch(e){return new Set();}}
+  function lockOf(k){try{return typeof o.locked==='function'?o.locked(k):null;}catch(e){return null;}}
+  const okDefLabel=o.confirm||'Выбрать';
   function paint(){
-    const tk=takenSet(),info=HEROSEL.info[cur]||{name:'Герой '+(cur+1),cls:'',txt:''};
-    faces.querySelectorAll('button').forEach(b=>{const k=+b.dataset.k,t=tk.has(k)&&k!==o.current;
-      b.classList.toggle('on',k===cur);b.classList.toggle('taken',t);b.classList.toggle('lock',t&&!o.swap);b.setAttribute('aria-selected',k===cur);b.tabIndex=k===cur?0:-1;
-      b.title=t?(o.swap?'Занят другим местом — вы поменяетесь':'Этот герой уже занят'):'';});
+    const tk=takenSet(),info=HEROSEL.info[cur]||{name:'Герой '+(cur+1),cls:'',txt:''},lkCur=lockOf(cur);
+    faces.querySelectorAll('button').forEach(b=>{const k=+b.dataset.k,t=tk.has(k)&&k!==o.current,lk=lockOf(k);
+      b.classList.toggle('on',k===cur);b.classList.toggle('taken',t);b.classList.toggle('lock',(t&&!o.swap)||!!lk);b.classList.toggle('tvlock',!!lk);b.setAttribute('aria-selected',k===cur);b.tabIndex=k===cur?0:-1;
+      b.title=lk?(lk.badge||'Герой закрыт'):(t?(o.swap?'Занят другим местом — вы поменяетесь':'Этот герой уже занят'):'');});
     const hc=(window.HERO_CLASSES||[])[cur],HS=window.HERO_STATS||{};
     root.querySelector('.mmhn').textContent=hc?hc.cls:(info.cls||info.name);   // в заголовке — только класс (без прозвища)
     const bd=root.querySelector('.mmhbadge');if(bd){const bt=o.badge?o.badge(cur):'';bd.textContent=bt||'';bd.hidden=!bt;}
@@ -184,12 +186,20 @@ window.pickHero=function(o){
     const ab=root.querySelector('.mmhabil');ab.hidden=!hc;
     if(hc){ab.querySelector('b').textContent=`${hc.ai} ${hc.an}`;ab.querySelector('span').textContent=`${hc.adP||hc.ad}.`;ab.querySelector('small').textContent=`У всех героев: ${'♥'.repeat(hp)} · шаг d4 · ✚1 зелье`;}
     layout();root.querySelector('.mmhflav').textContent=info.txt;
-    const nt=root.querySelector('.mmhnote'),isT=tk.has(cur)&&cur!==o.current;
-    if(isT&&o.swap){nt.hidden=false;const who=o.takenBy?o.takenBy(cur):'';nt.textContent=who?`Сейчас этот герой у места «${who}» — вы поменяетесь местами.`:'Этот герой уже у другого места — вы поменяетесь местами.';}
-    else if(isT){nt.hidden=false;nt.textContent='Этого героя уже выбрал другой игрок.';}
-    else nt.hidden=true;
-    okb.disabled=isT&&!o.swap;
-    root.classList.toggle('mmhtaken',isT);
+    const nt=root.querySelector('.mmhnote'),lt=root.querySelector('.mmhlocktag'),isT=tk.has(cur)&&cur!==o.current;
+    if(lkCur){
+      nt.hidden=false;nt.textContent=lkCur.note||`Закрыто · ${lkCur.badge||''}`;
+      if(lt){lt.hidden=false;lt.textContent=`🔒 ${lkCur.badge||'Закрыто'}`;}
+      okb.textContent=`🔒 Нанять (${lkCur.cost} 🪙)`;okb.disabled=false;
+    }else{
+      if(lt)lt.hidden=true;
+      okb.textContent=okDefLabel;
+      if(isT&&o.swap){nt.hidden=false;const who=o.takenBy?o.takenBy(cur):'';nt.textContent=who?`Сейчас этот герой у места «${who}» — вы поменяетесь местами.`:'Этот герой уже у другого места — вы поменяетесь местами.';}
+      else if(isT){nt.hidden=false;nt.textContent='Этого героя уже выбрал другой игрок.';}
+      else nt.hidden=true;
+      okb.disabled=isT&&!o.swap;
+    }
+    root.classList.toggle('mmhtaken',isT);root.classList.toggle('mmhlocked',!!lkCur);
   }
   function pick(k,center){
     if(k<0||k>=P.length)return;
@@ -197,13 +207,13 @@ window.pickHero=function(o){
     const b=faces.querySelector(`[data-k="${k}"]`);if(b&&center!==false){try{b.scrollIntoView({inline:'center',block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}catch(e){}}
   }
   faces.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)pick(+b.dataset.k);});
-  root.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ok'&&!b.disabled)close(cur);else if(b.dataset.a==='remove')close('remove');else if(b.dataset.a==='back')close(null);});
+  root.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ok'&&!b.disabled){const lk=lockOf(cur);close(lk?{hire:cur}:cur);}else if(b.dataset.a==='remove')close('remove');else if(b.dataset.a==='back')close(null);});
   const onKey=e=>{
     if(!alive)return;
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(null);}
     else if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();pick((cur+1)%P.length);}
     else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();pick((cur+P.length-1)%P.length);}
-    else if(e.key==='Enter'&&!(e.target&&e.target.closest&&e.target.closest('[data-a=back]'))){if(!okb.disabled){e.preventDefault();e.stopPropagation();close(cur);}}
+    else if(e.key==='Enter'&&!(e.target&&e.target.closest&&e.target.closest('[data-a=back]'))){if(!okb.disabled){e.preventDefault();e.stopPropagation();const lk=lockOf(cur);close(lk?{hire:cur}:cur);}}
   };
   document.addEventListener('keydown',onKey,true);
   const onVis=()=>{if(visible())startLoop();else stopLoop();};

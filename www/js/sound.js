@@ -6,7 +6,18 @@ const SFX={shot:'sfx/wind_fast.mp3',shroom:'sfx/mushroom.mp3',shield:'sfx/armor_
   coins:'sfx/bag_of_coins.mp3',chest:'sfx/chest.mp3',sword:'sfx/old_sword.mp3',sleep:'sfx/sleep_bomb.mp3',
   escape:'sfx/hero_escape_from_dungeon.mp3',fail:'sfx/test_fail.mp3',success:'sfx/test_succes.mp3',
   monster:'sfx/find_the_monster.mp3',trap:'sfx/find_the_trap.mp3',kill:'sfx/kill_the_monster.mp3',step:'sfx/step_of_hero.mp3',
-  map:'sfx/map.mp3',hunt:'sfx/hunter_begin_hunt.mp3',btn:'sfx/button.mp3',dice:'sfx/dice_down.mp3',fireOut:'sfx/fire_out.mp3',lair:'sfx/meet_the_dragonlair.mp3',allLose:'sfx/then_all_lose.mp3',eaten:'sfx/eat_by_the_dragon.mp3'};
+  map:'sfx/map.mp3',hunt:'sfx/hunter_begin_hunt.mp3',btn:'sfx/button.mp3',dice:'sfx/dice_down.mp3',fireOut:'sfx/fire_out.mp3',lair:'sfx/meet_the_dragonlair.mp3',allLose:'sfx/then_all_lose.mp3',eaten:'sfx/eat_by_the_dragon.mp3',
+  // t284: 25 новых звуковых эффектов (ASCII-имена в sfx/)
+  lockedDoor:'sfx/locked_door.mp3',alchFlask:'sfx/alch_flask.mp3',oilFreeze:'sfx/oil_freeze.mp3',acidStep:'sfx/acid_step.mp3',
+  roomOpen1:'sfx/room_open_1.mp3',roomOpen2:'sfx/room_open_2.mp3',searchOk:'sfx/search_ok.mp3',
+  fireball1:'sfx/fireball_1.mp3',fireball2:'sfx/fireball_2.mp3',bossWake:'sfx/boss_wake.mp3',monsterSpawn:'sfx/monster_spawn.mp3',
+  ritual1:'sfx/ritual_1.mp3',ritual2:'sfx/ritual_2.mp3',orcRoar:'sfx/orc_roar.mp3',lever:'sfx/lever.mp3',
+  shacklesBreak:'sfx/shackles_break.mp3',rangerSkill:'sfx/ranger_skill.mp3',shamanCurse:'sfx/shaman_curse.mp3',witchHex:'sfx/witch_hex.mp3',
+  oilIgnite:'sfx/oil_ignite.mp3',shotXbow:'sfx/shot_xbow.mp3',shotBow:'sfx/shot_bow.mp3',dwarfHorn:'sfx/dwarf_horn.mp3',
+  tavernWin:'sfx/tavern_win.mp3',tavernFail:'sfx/tavern_fail.mp3'};
+const SFX_GROUP={roomOpen:['roomOpen1','roomOpen2'],fireball:['fireball1','fireball2'],ritual:['ritual1','ritual2']};
+const SFX_ALIAS={locked_door:'lockedDoor',alch_flask:'alchFlask',oil_freeze:'oilFreeze',acid_step:'acidStep',room_open:'roomOpen',room_open_1:'roomOpen1',room_open_2:'roomOpen2',search_ok:'searchOk',fireball_1:'fireball1',fireball_2:'fireball2',boss_wake:'bossWake',monster_spawn:'monsterSpawn',ritual_1:'ritual1',ritual_2:'ritual2',orc_roar:'orcRoar',shackles_break:'shacklesBreak',ranger_skill:'rangerSkill',shaman_curse:'shamanCurse',witch_hex:'witchHex',oil_ignite:'oilIgnite',shot_xbow:'shotXbow',shot_bow:'shotBow',dwarf_horn:'dwarfHorn',tavern_win:'tavernWin',tavern_fail:'tavernFail'};
+const _sfxLast={};
 // звук, который играет при появлении окна находки
 const FIND_SFX={ammo:'sword',cache:'coins',ghost:'potion',mantle:'shield',cloak:'teleport',shield:'shield',pick:'sword',silver:'sword',key:'key',scroll:'findScroll',stone:'stone',map:'map',gold:'coins',chest:'chest',potion:'potion',haste:'speed',amulet:'amulet',sword:'sword',bomb:'sleep'};
 // громкость 0–100; 0 = выключено (старые настройки «вкл/выкл» переносятся)
@@ -49,11 +60,16 @@ function sbufWarm(){if(!AC||sbufWarm.done)return;sbufWarm.done=true;
   const q=['btn','dice','step','monster','trap','coins','success','fail','kill','chest'].map(k=>SFX[k]).filter(Boolean);
   const next=()=>{const u=q.shift();if(u)sbufLoad(u).then(()=>setTimeout(next,60));};next();}
 function sfx(name){
-  if(!soundOn||!SFX[name]||window.__adHold)return;   // t127: на время ролика звуки игры молчат
-  if(sbufPlay(SFX[name],1))return;   // t135
-  try{let a=sfxCache[name];if(!a){a=sfxCache[name]=new Audio(SFX[name]);a.preload='auto';}
+  let k=SFX_ALIAS[name]||name;
+  if(SFX_GROUP[k]){const g=SFX_GROUP[k];k=g[Math.floor(Math.random()*g.length)];}
+  if(typeof window.__sfxHook==='function'){try{window.__sfxHook(k,name);}catch(e){}}
+  if(!soundOn||!SFX[k]||window.__adHold)return;   // t127: на время ролика звуки игры молчат
+  const now=Date.now();if(_sfxLast[k]&&now-_sfxLast[k]<120)return;_sfxLast[k]=now;   // t284: без спама за один тик
+  if(sbufPlay(SFX[k],1))return;   // t135
+  try{let a=sfxCache[k];if(!a){a=sfxCache[k]=new Audio(SFX[k]);a.preload='auto';}
     aVol(a,'sfx',1);a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}
 }
+window.playSfx=sfx;window.SFX=SFX;
 // звуки: самые частые — сразу, остальные — фоном по одному, чтобы не забивать сеть на старте
 {const first=['btn','dice','step','monster','trap','coins','success','fail','kill','chest'];
  const pre=k=>{if(window.AudioContext||window.webkitAudioContext)return;   // t135: с Web Audio элементы <audio> заранее не нужны

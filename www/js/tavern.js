@@ -8,6 +8,72 @@
   const KEY='dl_tavern_v1';
   const MAX_LVL=12;
   const XP_LVL=[0,80,180,310,470,660,890,1160,1480,1850,2280,2780];   // t279: уровни 1..12, спокойный темп XP
+  // t286: комбо-система постепенного открытия героев (ТОЛЬКО в Таверне)
+  // Индексы HERO_CLASSES: 0=guard, 1=archer, 2=mage, 3=seer, 4=alch, 5=ranger, 6=warrior, 7=orc
+  const STARTER_HEROES=[0,1,4,6];   // Страж, Лучница, Алхимик, Воин
+  const UNLOCK_ORDER=[
+    {id:7,cls:'orc',rank:2,cost:80,role:'Ярость, натиск и сокрушительные удары в ближнем бою'},
+    {id:5,cls:'ranger',rank:3,cost:100,role:'Скрытность, арбалет, яд и поиск тайных путей'},
+    {id:2,cls:'mage',rank:4,cost:120,role:'Огненная магия, очаг исцеления и Феникс-хранитель'},
+    {id:3,cls:'seer',rank:5,cost:140,role:'Ледяной контроль, шипы и зимние баффы отряда'}
+  ];
+  const UNLOCK_MAP=Object.fromEntries(UNLOCK_ORDER.map(u=>[u.id,u]));
+  function isUnlocked(tv,hid){
+    if(STARTER_HEROES.includes(hid))return true;
+    return Array.isArray(tv&&tv.unlocked)&&tv.unlocked.includes(hid);
+  }
+  function ensureUnlocked(tv){
+    const set=new Set(STARTER_HEROES);
+    const hadArr=Array.isArray(tv.unlocked);
+    if(hadArr)tv.unlocked.forEach(id=>{if(typeof id==='number'&&id>=0&&id<8)set.add(id);});
+    const rk=rankOf(tv.rep||0).cur.r;
+    for(const u of UNLOCK_ORDER){if(u.rank<=rk)set.add(u.id);}
+    // мягкая миграция старых сохранений: герои в отряде или с прогрессом остаются открытыми
+    (tv.party||[]).forEach(id=>{if(typeof id==='number'&&id>=0&&id<8)set.add(id);});
+    (tv.heroes||[]).forEach(h=>{
+      if(!h)return;
+      const hasProgress=(h.xp>0)||(h.lvl>1)||(h.ups&&h.ups.length>0)||heroGearCount(h)>0||(Array.isArray(h.skills)&&h.skills.length>1);
+      if(hasProgress)set.add(h.id);
+    });
+    tv.unlocked=[...set].sort((a,b)=>a-b);
+    return tv.unlocked;
+  }
+  function sanitizeParty(tv){
+    tv.party=normalizeParty(tv.party).map(id=>(id!=null&&isUnlocked(tv,id))?id:null);
+  }
+  function unlockHero(tv,hid){
+    if(!Array.isArray(tv.unlocked))tv.unlocked=STARTER_HEROES.slice();
+    if(tv.unlocked.includes(hid))return false;
+    tv.unlocked.push(hid);tv.unlocked.sort((a,b)=>a-b);return true;
+  }
+  function syncRankUnlocks(tv){
+    const rk=rankOf(tv.rep||0).cur.r,added=[];
+    for(const u of UNLOCK_ORDER){if(u.rank<=rk&&!isUnlocked(tv,u.id)){if(unlockHero(tv,u.id))added.push(u);}}
+    return added;
+  }
+  function unlockNextLocked(tv){
+    ensureUnlocked(tv);
+    const next=UNLOCK_ORDER.find(u=>!isUnlocked(tv,u.id));
+    if(!next)return null;
+    unlockHero(tv,next.id);
+    return next;
+  }
+  function hireHero(hid,slotIdx){
+    const tv=load(),u=UNLOCK_MAP[hid];
+    if(!u)return{ok:false,why:'already'};
+    if(isUnlocked(tv,hid))return{ok:false,why:'already'};
+    if(tv.gold<u.cost)return{ok:false,why:'gold',need:u.cost,have:tv.gold};
+    tv.gold-=u.cost;
+    unlockHero(tv,hid);
+    if(typeof slotIdx==='number'&&slotIdx>=0&&slotIdx<4&&tv.party[slotIdx]==null&&!tv.party.includes(hid)){
+      tv.party[slotIdx]=hid;
+    }
+    save();
+    if(typeof sfx==='function')sfx('searchOk');
+    paint();
+    return{ok:true,hero:u};
+  }
+
   const RANKS=[
     {r:1,n:'Новичок гильдии',rep:0,mul:1},
     {r:2,n:'Искатель',rep:100,mul:1.25},
@@ -279,7 +345,7 @@
     }
     return{
       v:1,gold:50,rep:0,runs:0,wins:0,
-      party:[0,1,null,null],selectedOrder:0,
+      party:[0,1,null,null],unlocked:STARTER_HEROES.slice(),selectedOrder:0,
       heroes,bag:[],
       cons:{potion:1,medkit:1,haste:0,lockpick:0,luck:0},
       orders:genOrders(0,true,heroes)
@@ -317,6 +383,7 @@
           if(!Array.isArray(v.orders)||v.orders.length!==3)v.orders=genOrders(v.rep||0,true,v.heroes);
           v.orders.forEach(migrateOrder);   // t265
           if(typeof v.selectedOrder!=='number'||v.selectedOrder<0||v.selectedOrder>2)v.selectedOrder=0;
+          ensureUnlocked(v);sanitizeParty(v);
           TV=v;return TV;
         }
       }
@@ -532,6 +599,17 @@
       :`<div class="tvpoolbar muted">🎒 Общая сумка расходников пуста — купите припасы в «Лавке».</div>`)
       +(gCnt?`<div class="tvpoolbar">⚔ Снаряжения в пуле: <b>${gCnt}</b> — наденьте через «Инвентарь» под героем.</div>`:'');
 
+    const lockedList=UNLOCK_ORDER.filter(u=>!isUnlocked(tv,u.id));
+    const lockedHtml=lockedList.length?`<div class="tvpsummary tvlockbox">
+      <div class="tvpshead">Новые герои Таверны (открыто ${8-lockedList.length}/8) · тап — нанять</div>
+      <div class="tvlockgrid">${lockedList.map(u=>{
+        const c=HERO_CLASSES[u.id],can=tv.gold>=u.cost;
+        return `<button type="button" class="tvlockcard ${can?'can':''}" data-hirepop="${u.id}">
+          <span class="tvlockav"><img src="${PORTRAITS[u.id]}" alt=""><i>🔒</i></span>
+          <span class="tvlockinf"><b>${esc(c.cls)}</b><small>Ранг ${u.rank} · ${u.cost} 🪙</small></span>
+        </button>`;
+      }).join('')}</div>
+    </div>`:'';
     return `<div class="tvsec">Активный отряд (${pIds.length}/4) · тап на слот — выбрать героя</div>
       <div class="tvslots">${slotsHtml}</div>
       ${quickHtml}
@@ -539,6 +617,7 @@
         <div class="tvpshead">Состав отряда · отдыхающие герои лечат травмы</div>
         ${partyRows}
       </div>
+      ${lockedHtml}
       ${poolSummary}`;
   }
 
@@ -620,11 +699,33 @@
 
   // t268: окно выбора героя в слот (0..3)
   // t280: 3D-выбор героя для слота Таверны (переиспользует window.pickHero из js/heroselect.js)
+  function openHirePop(hid,slotIdx){
+    const tv=load(),u=UNLOCK_MAP[hid],c=HERO_CLASSES[hid];
+    if(!u||!c||isUnlocked(tv,hid))return;
+    const can=tv.gold>=u.cost;
+    showPop(`<div class="tvpophd">
+        <div class="tvpoptit">🔒 Нанять героя</div>
+        <button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="tvhirebox">
+        <img class="tvhireav" src="${PORTRAITS[hid]}" alt="">
+        <div class="tvhireinf">
+          <b>${esc(c.cls)}</b>
+          <p class="tvhirerole">${esc(u.role)}</p>
+          <p class="tvhirecond">Бесплатно на <b>Ранге ${u.rank}</b> или за спасение пленника.</p>
+        </div>
+      </div>
+      <div class="tvpoprow">
+        <button type="button" class="tvupbtn" data-hire="${hid}${slotIdx!=null?':'+slotIdx:''}" ${can?'':'disabled'}>${can?`Нанять за ${u.cost} 🪙`:`Нужно ${u.cost} 🪙`}</button>
+        <button type="button" class="tvpopx" data-pop="close">Закрыть</button>
+      </div>`,false);
+  }
+
   async function openSlot3d(slotIdx){
     if(typeof window.pickHero!=='function'){openSlotPop(slotIdx);return;}
     const tv=load();
     const curHid=tv.party[slotIdx];
-    const startId=curHid!=null?curHid:(tv.heroes.find(h=>!tv.party.includes(h.id))||tv.heroes[0]).id;
+    const startId=(curHid!=null&&isUnlocked(tv,curHid))?curHid:(tv.heroes.find(h=>isUnlocked(tv,h.id)&&!tv.party.includes(h.id))||tv.heroes[0]).id;
     const k=await window.pickHero({
       current:startId,
       title:`Слот ${slotIdx+1} · Отряд Таверны`,
@@ -633,13 +734,18 @@
       swap:true,
       taken:()=>tv.party.filter((id,i)=>id!=null&&i!==slotIdx),
       takenBy:hid=>{const j=tv.party.indexOf(hid);return j>=0&&j!==slotIdx?`Слот ${j+1}`:'';},
-      badge:hid=>{const h=tv.heroes[hid];return h?`Ур.${h.lvl}${h.injured?' · 🩹':''}`:'';}
+      badge:hid=>{const u=UNLOCK_MAP[hid];if(u&&!isUnlocked(tv,hid))return `🔒 Ранг ${u.rank} · ${u.cost} 🪙`;const h=tv.heroes[hid];return h?`Ур.${h.lvl}${h.injured?' · 🩹':''}`:'';},
+      locked:hid=>{const u=UNLOCK_MAP[hid];if(!u||isUnlocked(tv,hid))return null;return{rank:u.rank,cost:u.cost,badge:`Ранг ${u.rank} · ${u.cost} 🪙`,note:`Закрыто · бесплатно на Ранге ${u.rank} или за спасение пленника.`};}
     });
     if(k==null)return;
+    if(k&&typeof k==='object'&&typeof k.hire==='number'){
+      openHirePop(k.hire,slotIdx);return;
+    }
     if(k==='remove'){
       tv.party[slotIdx]=null;save();paint();return;
     }
     if(typeof k==='number'&&k>=0&&k<8){
+      if(!isUnlocked(tv,k)){openHirePop(k,slotIdx);return;}
       const prevSlot=tv.party.indexOf(k);
       const displaced=tv.party[slotIdx];
       tv.party[slotIdx]=k;
@@ -652,6 +758,18 @@
     const tv=load(),curId=tv.party[slotIdx];
     const rows=tv.heroes.map(h=>{
       const c=HERO_CLASSES[h.id],b=heroBonuses(h);
+      const locked=!isUnlocked(tv,h.id),u=UNLOCK_MAP[h.id];
+      if(locked&&u){
+        return `<div class="tvpickrow locked">
+          <button type="button" class="tvpickmain" data-hirepop="${h.id}:${slotIdx}">
+            <img src="${PORTRAITS[h.id]}" alt="">
+            <div class="tvpickinf">
+              <div class="tvpicknm"><b>🔒 ${esc(c.cls)}</b><span class="tvtag">Ранг ${u.rank} · ${u.cost} 🪙</span></div>
+              <div class="tvpickst">Бесплатно на Ранге ${u.rank} или за спасение пленника</div>
+            </div>
+          </button>
+        </div>`;
+      }
       const inSlot=tv.party.indexOf(h.id);
       const isCur=inSlot===slotIdx;
       const lvlReady=canLvlUp(h);
@@ -892,9 +1010,22 @@
 
       // t280: 3D-выбор героя в слот отряда (как в Спуске), fallback на openSlotPop
       if(b.dataset.slot!=null){openSlot3d(+b.dataset.slot);return;}
+      if(b.dataset.hirepop){
+        const parts=b.dataset.hirepop.split(':');
+        openHirePop(+parts[0],parts[1]!=null?+parts[1]:null);
+        return;
+      }
+      if(b.dataset.hire){
+        const parts=b.dataset.hire.split(':'),hid=+parts[0],si=parts[1]!=null?+parts[1]:null;
+        const res=hireHero(hid,si);
+        if(res.ok){hidePop();toast(`🎉 Новый герой в Таверне: ${HERO_CLASSES[hid].cls}!`,2600);}
+        else if(res.why==='gold'){toast(`Нужно ${res.need} 🪙 (есть ${res.have} 🪙)`,2200);}
+        return;
+      }
       if(b.dataset.setslot){
         const [si,hid]=b.dataset.setslot.split(':').map(Number);
         if(si>=0&&si<4&&hid>=0&&hid<8){
+          if(!isUnlocked(tv,hid)){openHirePop(hid,si);return;}
           const prevSlot=tv.party.indexOf(hid);
           const displaced=tv.party[si];
           tv.party[si]=hid;
@@ -1107,6 +1238,8 @@
 
     tv.gold+=goldTotal;tv.rep+=repGain;tv.runs=(tv.runs||0)+1;if(win)tv.wins=(tv.wins||0)+1;
     const newRank=rankOf(tv.rep).cur.r;
+    const rankUnlocked=syncRankUnlocks(tv);
+    const prisUnlocked=(win&&ord&&ord.scnId==='prisoner')?unlockNextLocked(tv):null;
 
     const injuredNames=[],healedNames=[],lvlNames=[],perHero=[];
     S.players.forEach(q=>{
@@ -1132,7 +1265,7 @@
     tv.selectedOrder=0;
     save();
 
-    if(typeof sfx==='function')sfx(win?'success':'allLose');
+    if(typeof sfx==='function')sfx(win?'tavernWin':'tavernFail');
     const rk=rankOf(tv.rep);
     const lines=[
       `<div class="tvsumrow"><span>${win?'Награда за заказ':'Награда за заказ (провал)'}${win&&mods.goldMul<1?` <em class="tvpenm">перекач −${Math.round((1-mods.goldMul)*100)}%</em>`:''}</span><b>+${goldOrder} 🪙</b></div>`,
@@ -1143,6 +1276,8 @@
       `<div class="tvsumrow"><span>Ранг гильдии</span><b>${rk.cur.r} · ${esc(rk.cur.n)}${repGain?` (+${repGain})`:''}</b></div>`
     ];
     if(newRank>oldRank)lines.push(`<p class="tvsumnote good">🎉 Новый ранг гильдии: ${newRank}! В Лавке открылись новые товары.</p>`);
+    if(rankUnlocked.length)lines.push(`<p class="tvsumnote good">✨ Новый герой в Таверне: ${esc(rankUnlocked.map(u=>HERO_CLASSES[u.id].cls).join(', '))}!</p>`);
+    if(prisUnlocked)lines.push(`<p class="tvsumnote good">🤝 Спасённый пленник присоединился к отряду: ${esc(HERO_CLASSES[prisUnlocked.id].cls)}!</p>`);
     if(lvlNames.length)lines.push(`<p class="tvsumnote good">⬆ Готовы к повышению уровня: ${esc(lvlNames.join(', '))}.</p>`);
     if(injuredNames.length)lines.push(`<p class="tvsumnote bad">🩹 Получили травму (−1 ♥): ${esc(injuredNames.join(', '))}. Вылечите в Таверне или дайте отдохнуть 1 поход.</p>`);
     if(healedNames.length)lines.push(`<p class="tvsumnote">💚 Отдохнули и выздоровели в Таверне: ${esc(healedNames.join(', '))}.</p>`);
@@ -1179,6 +1314,7 @@
     skillPtsOf,
     openSkillPop,
     CONS,
-    GEAR
+    GEAR,
+    STARTER_HEROES,UNLOCK_ORDER,isUnlocked:hid=>isUnlocked(load(),hid),hireHero,openHirePop,syncRankUnlocks:()=>{const tv=load();const r=syncRankUnlocks(tv);save();return r;},unlockNextLocked:()=>{const tv=load();const r=unlockNextLocked(tv);save();return r;}
   };
 })();

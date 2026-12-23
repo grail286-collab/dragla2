@@ -10,7 +10,7 @@ function paintAP(){
   const k=S.dph||'hero';
   if(dphKey!==k){dphKey=k;ph.className='dphase '+k;ph.innerHTML=`${DPH[k]} <i>${['hero','mon','env'].map(x=>x===k?'●':'○').join('')}</i>`;ph.hidden=false;void ph.offsetWidth;ph.classList.add('pop');try{if(coachCur)coachPlace();}catch(e){}}
   const mv=k==='hero'&&S.phase==='move'&&p&&p.ap;
-  if(mv){const a=p.ap,h=`ОД <b>${p.moves+a.atk+a.act}</b>/${a.mv0+2} · шаги <b>${p.moves}</b> · <span class="${a.atk?'':'used'}">⚔${a.atk}</span> · <span class="${a.act?'':'used'}">✋${a.act}</span>`;
+  if(mv){const a=p.ap,mvC=+p.moves||0,atk=+a.atk||0,act=+a.act||0,mv0=Number.isFinite(+a.mv0)?+a.mv0:Math.max(1,mvC),cur=mvC+atk+act,mx=Math.max(cur,mv0+2),h=`ОД <b>${cur}</b>/${mx} · шаги <b>${mvC}</b> · <span class="${atk?'':'used'}">⚔${atk}</span> · <span class="${act?'':'used'}">✋${act}</span>`;
     if(chip.innerHTML!==h)chip.innerHTML=h;chip.hidden=false;}
   else chip.hidden=true;
   const mine=mv&&isLocal(p)&&!p.cpu&&!lockedTurn();
@@ -194,7 +194,9 @@ function stopHeart(){if(heartTimer){clearInterval(heartTimer);heartTimer=null;}}
 function harm(p,h){if(typeof interruptCursedRitual==='function'&&h&&h.dmg)interruptCursedRitual(p);
   if(h.dmg)buzz(120*h.dmg);
   const parts=[];
-  if(h.dmg&&shielded(p))parts.push('щит Стража принял удар — сердца целы');   // t174
+  const _tvBlk=(h.dmg&&S&&S.tavern&&window.TV_SKILLS)?TV_SKILLS.blockDmg(p):'';
+  if(_tvBlk)parts.push(_tvBlk);
+  else if(h.dmg&&shielded(p))parts.push('щит Стража принял удар — сердца целы');   // t174
   else if(h.dmg){p.hp-=h.dmg;if(p.hp<=0&&S&&S.tavern&&S.tavern.tr)S.tavern.tr.down++;parts.push(`−${h.dmg} ♥`);}
   if(h.steal&&p.gold>0){const l=Math.ceil(p.gold*h.steal);p.gold-=l;parts.push(`−${l} золотых`);}
   if(h.skip){if(warded(p))parts.push('камень судьбы уберёг от оцепенения');else{p.stun+=h.skip;parts.push(h.skip>1?`пропуск ${h.skip} ходов`:'пропуск хода');}}
@@ -228,7 +230,7 @@ async function ammoFind(p,cache){
     await mod(A.ic,A.img,A.n,`${p.name} нашёл ${what}. Это не для его оружия, поэтому отряд делится: ${what} уходят ${who} ${q.name}. У неё/него теперь ${q.ammo}.`.replace('У неё/него',id==='archer'?'У неё':'У него'));}
   render();}
 async function resolve(ev,p){
-  const good=(icon,title,text)=>{addLog(text);sfx(FIND_SFX[ev]);return modal({icon,tone:'good',img:ev==='key'?'img/key.jpg':`img/item-${ev}.jpg`,title,sub:'Находка',text,buttons:[{label:'Забрать',cls:'primary'}]});};
+  const good=(icon,title,text)=>{addLog(text);sfx(ev==='chest'?'searchOk':FIND_SFX[ev]);return modal({icon,tone:'good',img:ev==='key'?'img/key.jpg':`img/item-${ev}.jpg`,title,sub:'Находка',text,buttons:[{label:'Забрать',cls:'primary'}]});};
   const luckB=()=>p.luck>0?3:0,cuB=curseB(p);
   switch(ev){
     case'gold':{const g=tvLootGold(between([15,40]));p.gold+=g;await good('$','Кошель',`В луже лежит потёртый кошель: +${g} золотых.`);break;}
@@ -300,9 +302,10 @@ async function resolve(ev,p){
       if(coop&&!S.monObj&&(mx.elit||mx.tag==='elite'))m={...m,n:`${m.n} (элита)`};   // t169
       if(coop&&scnK()&&m.dmg&&RNG()<.12*scnK())m={...m,dmg:m.dmg+1};   // t169: после 10-го этажа удар монстра иногда сильнее
       const hpLine=coop?`\n\nЗдоровье: ${'♥'.repeat(mx.hp)}${'♡'.repeat(mx.hpMax-mx.hp)} (${mx.hp} из ${mx.hpMax}). Удар: 1 ♥ и ещё по 1 за каждые ${DMG_STEP} очка сверх сложности; 20 на кубике — сразу наповал.`:'';
-      const dc=COOP()?m.dc-3+Math.min(4,Math.floor((S.depth-1)/2))+scnDcAdj(mx):m.dc+Math.round(2*(1-dist(p.r,p.c)/(N-1)));
-      const sB=coop?scnAtkB(p):0,wb=weaponB(p,m),chB=coop&&p.chargeB?p.chargeB:0,b=wb.b+luckB()+cuB+sB+chB;   // t180: «Натиск» +3
-      const bt=[wb.t,luckB()?'амулет':'',cuB?penLabel(p):'',sB?'проклятый зал −1':'',chB?'натиск +'+chB:''].filter(Boolean).join(', ');
+      const _tvM=(coop&&S&&S.tavern&&window.TV_SKILLS)?TV_SKILLS.combatMods(p,mx):{atkB:0,dcRed:0,tags:[]};
+      const dc=Math.max(4,(COOP()?m.dc-3+Math.min(4,Math.floor((S.depth-1)/2))+scnDcAdj(mx):m.dc+Math.round(2*(1-dist(p.r,p.c)/(N-1))))-_tvM.dcRed);
+      const sB=coop?scnAtkB(p):0,wb=weaponB(p,m),chB=coop&&p.chargeB?p.chargeB:0,b=wb.b+luckB()+cuB+sB+chB+_tvM.atkB;   // t180: «Натиск» +3
+      const bt=[wb.t,luckB()?'амулет':'',cuB?penLabel(p):'',sB?'проклятый зал −1':'',chB?'натиск +'+chB:'',..._tvM.tags].filter(Boolean).join(', ');
       const pen=[m.dmg?`−${m.dmg} ♥`:'',m.steal?`потеря ${m.steal*100}% золота`:'',m.skip?'пропуск хода':'',m.rot?`трупный яд — ${m.rot} хода на 1 шаг меньше`:'',m.hex?'ведьма утащит предмет из сумки':'',m.burn?`ожог на ${m.burn} хода (−3 к d20 в бою, +1 к d4)`:'',m.voidTp?`телепорт на случайную клетку в радиусе ${m.voidTp}`:''].filter(Boolean).join(', ');
       if(typeof interruptCursedRitual==='function'&&S.monCell&&S.dph==='mon')interruptCursedRitual(p);
       // t247: без художественного текста; в окне — аватарка героя, на которого нападает монстр
@@ -311,13 +314,14 @@ async function resolve(ev,p){
         roll:{st:monStat(m),pl:p,guard:!!m.dmg,combat:1,dc,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{
           if(p.luck>0)p.luck--;
           let t;
-          if(win&&coop){const T=tot!=null?tot:r+b,dmg=r===20?mx.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/DMG_STEP)-(m.armor||0));mx.hp=Math.max(0,mx.hp-dmg);   // t131: сила героя и «Ярость» входят в удар
+          if(win&&coop){const T=tot!=null?tot:r+b,dmg=r===20?mx.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/DMG_STEP)-(m.armor||0));mx.hp=Math.max(0,mx.hp-dmg);if(S&&S.tavern&&window.TV_SKILLS)TV_SKILLS.onMeleeHit(p,mx);   // t131+t282
             if(mx.hp>0){sfx('success');t=`Удар: −${dmg} ♥ монстру. ${m.n} ещё держится — ${mx.hp} из ${mx.hpMax}. Добейте его!`;addLog(`${p.name} ранил: ${m.n} (${mx.hp}/${mx.hpMax}).`);return t;}}
           if(win){sfx('kill');S.kills=(S.kills||0)+1;const g=tvLootGold(between(m.loot));p.gold+=g;t=`${coop?(m.boss?'Босс повержен! В его логове раскрывается лестница вниз. ':'Монстр повержен! '):'Победа! '}Трофей: +${g} золотых.`+trophy(p,m.dc-8);
             if(m.brew){p.potions++;t+=' В котле ведьмы нашлось зелье здоровья ✚.';}
             if(m.win)t+=' '+m.win;}
           else if(coop&&(mx.frz>0||mx.iceFall||mx.stunT>0))t=mx.iceFall?`${m.n} лежит на льду и не может ответить — сердца целы.`:mx.stunT>0?`${m.n} оглушён и не может ответить — сердца целы.`:`${m.n} скован льдом и не может ответить — сердца целы.`;   // t171, t235
-          else t=shieldSave(p)?`${m.n} бьёт изо всех сил — щит принял удар и раскололся. Ты цел!`:`${m.n} ${m.how||'ранил героя'}: ${harm(p,m)}.`;
+          else if(shieldSave(p)){t=`${m.n} бьёт изо всех сил — щит принял удар и раскололся. Ты цел!`;}
+          else{const _hp0=p.hp;t=`${m.n} ${m.how||'ранил героя'}: ${harm(p,m)}.`;if(coop&&S&&S.tavern&&window.TV_SKILLS&&p.hp<_hp0)TV_SKILLS.onMeleeHurt(p,mx,mc,false);}
           addLog(`${m.n}: ${t}`);return t;}}});
       if(p.voidTp){const rad=p.voidTp;p.voidTp=0;if(!coop&&p.hp>0&&alive(p))await voidTeleport(p,m,rad);}
       if(coop&&!S.monObj&&mx.hp>0)try{monHexContact(p,mx,mx.mon);}catch(e){}   // t203: шаман/ведьма — порча при первом контакте
@@ -499,7 +503,7 @@ async function shootAct(d){
 async function rangedShot(p,t,R0){
   const R=R0||rangedOf(p),x=cell(t.r,t.c),boss=x.ev==='boss',m=t.m,fire=R.k==='fire';   // t171: R0 — «Огненный шар» Чародейки
   if(!boss&&x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}
-  x.awake=true;sfx('shot');faceHero(p,t.r,t.c);faceMon(t.r,t.c,p.r,p.c);   /* t191 */
+  x.awake=true;sfx(fire?'fireball':(p.cls==='ranger'?'shotXbow':'shotBow'));faceHero(p,t.r,t.c);faceMon(t.r,t.c,p.r,p.c);   /* t191/t284 */
   const dc=m.dc-3+Math.min(4,Math.floor((S.depth-1)/2))+scnDcAdj(x),luck=p.luck>0?3:0,cuB=curseB(p),burn=p.burnTurn?-3:0,sB=scnAtkB(p),b=R.b+luck+cuB+burn+sB;
   const bt=[R.b?`${R.w} +${R.b}`:'',luck?'амулет':'',cuB?penLabel(p):'',burn?'ожог −3':'',sB?'проклятый зал −1':''].filter(Boolean).join(', ');
   const hpLine=`\n\nЗдоровье: ${'♥'.repeat(x.hp)}${'♡'.repeat(Math.max(0,x.hpMax-x.hp))} (${x.hp} из ${x.hpMax}). Попадание: 1 ♥ и ещё по 1 за каждые ${DMG_STEP} очка сверх сложности; 20 на кубике — наповал.`;
@@ -510,7 +514,7 @@ async function rangedShot(p,t,R0){
       if(p.luck>0)p.luck--;
       let s;
       if(!win){s=`Промах. ${m.n} заметил ${fire?'чародейку':'стрелка'}.`;addLog(`${p.name}: ${fire?'огненный шар':'выстрел'} мимо — ${m.n}.`);return s;}
-      hit=true;const T=tot!=null?tot:r+b,dmg=r===20?x.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/DMG_STEP)-(m.armor||0))+(R.aim?1:0);x.hp=Math.max(0,x.hp-dmg);   // t180: прицельный — на 1 ♥ больше (минимум 2)
+      hit=true;const T=tot!=null?tot:r+b,dmg=r===20?x.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/DMG_STEP)-(m.armor||0))+(R.aim?1:0);x.hp=Math.max(0,x.hp-dmg);if(S&&S.tavern&&window.TV_SKILLS)TV_SKILLS.onRangedHit(p,t,dmg);   // t180: прицельный — на 1 ♥ больше (минимум 2)
       const wasFrz=!!(x.frz>0);
       if(fire&&wasFrz)x.frz=null;   // t235: огненный шар по замороженному — наносит урон, снимает заморозку, НЕ поджигает
       const brn=x.hp>0&&fire&&R.burn&&!wasFrz&&!(typeof fireImmune==='function'&&fireImmune(x));   // t211: огненные монстры не горят; t235: оттаивающий не загорается

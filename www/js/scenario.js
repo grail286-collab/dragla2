@@ -124,7 +124,7 @@ async function descAction(k,d={}){
   const p=P();if(!p.ap||!alive(p)||(k!=='scn'&&k!=='carry'&&p.ap.act<1))return;
   busy=true;let did=false;
   try{
-    if(k==='door'&&lockedAt(p,descDoor(p))){const dd=descDoor(p),gx=cell(p.r,p.c);   // t237: запертая дверь — выбить нельзя, только ключом (100%) или отмычкой
+    if(k==='door'&&lockedAt(p,descDoor(p))){const dd=descDoor(p),gx=cell(p.r,p.c);sfx('lockedDoor');   // t237/t284: запертая дверь
       const hasK=(p.lockKey||0)>0,hasP=(p.lockpick||0)>0,ch=lockpickChance(p);
       const btns=[];
       if(hasK)btns.push({label:`Открыть ключом 🔑 (100%)`,cls:'primary',value:'key'});
@@ -143,7 +143,7 @@ async function descAction(k,d={}){
       else if(v==='pick'&&p.lockpick>0){p.ap.act--;p.lockpick--;did=true;const ok=RNG()*100<ch;
         if(ok){gx.locked=null;sfx('door');revealRoomAt(dd.r,dd.c,OPP[dd.d]);boardFull=true;boardDirty=true;
           addLog(`${p.name} взламывает запертую дверь отмычкой (шанс ${ch}% — успех)!`);toast(`🗝 Замок взломан (${ch}%)!`,2400);render();follow();await wait(350);}
-        else{sfx('wall');addLog(`${p.name} пытается взломать запертую дверь отмычкой (шанс ${ch}% — неудача, отмычка сломалась).`);toast(`🗝 Отмычка сломалась (шанс был ${ch}%)`,2400);render();}}
+        else{sfx('lockedDoor');addLog(`${p.name} пытается взломать запертую дверь отмычкой (шанс ${ch}% — неудача, отмычка сломалась).`);toast(`🗝 Отмычка сломалась (шанс был ${ch}%)`,2400);render();}}
       else{busy=false;return;}}
     else if(k==='door'&&jamAt(p,descDoor(p))){const dd=descDoor(p),gx=cell(p.r,p.c);p.ap.act--;did=true;   // t171: заклинившая дверь — только силой
       const rb=roleB(p,'warrior'),b=(p.luck>0?3:0)+curseB(p)+rb;let okd=false;sfx('door');
@@ -380,7 +380,7 @@ async function envPhase(){
       const key=rms.some(m=>m.pd<Infinity)?'pd':'md',best=Math.min(...rms.map(m=>m[key]));
       for(const m of rms)if(m[key]===best)spots=spots.concat(m.cs);}
     if(spots.length){const [r,c]=spots[Math.floor(RNG()*spots.length)],x=cell(r,c),mi=pickMon(null);
-      Object.assign(x,{ev:'monster',mon:mi,visited:false,awake:true,from:null});x.hpMax=monHp(mi);x.hp=x.hpMax;news++;
+      Object.assign(x,{ev:'monster',mon:mi,visited:false,awake:true,from:null});x.hpMax=monHp(mi);x.hp=x.hpMax;news++;sfx('monsterSpawn');
       lookCell(r,c,2200);
       addLog(`Фаза злодеяния: из темноты выползает ${MONSTERS[mi].n}.`);toast(`Из темноты выползает ${MONSTERS[mi].n}!`,2200);boardDirty=true;boardFull=true;render();await wait(900);}
   }
@@ -786,7 +786,7 @@ function scnSpawn(spots,tag,awake,cap,forceMon){const sc=S.scn;
   if(n>=(cap||5+S.depth)||!spots.length)return null;
   const [r,c]=spots[Math.floor(RNG()*spots.length)],x=cell(r,c),mi=forceMon!=null?forceMon:pickMon(null);
   Object.assign(x,{ev:'monster',mon:mi,visited:false,awake:!!awake,from:null,tag:tag||null});x.hpMax=monHp(mi);x.hp=x.hpMax;
-  boardDirty=true;boardFull=true;return [r,c,mi];}
+  sfx('monsterSpawn');boardDirty=true;boardFull=true;return [r,c,mi];}
 const roomCells=(R,Cc)=>{const o=[];for(let i=0;i<RS;i++)for(let j=0;j<RS;j++)o.push([R*RS+i,Cc*RS+j]);return o;};
 // свободные клетки зала (без героев), кроме проходов
 const roomFree=(r,c,gates)=>roomCells(Math.floor(r/RS),Math.floor(c/RS)).filter(([a,b])=>scnFreeCell(a,b)&&(gates||!isGate(a,b)));
@@ -984,14 +984,14 @@ async function scnDo(p,a){const sc=S.scn,x=cell(a.r,a.c),so=x.so;
     roll:{st,pl:p,dc,bonus:(role?roleB(p,role):0)+curseB(p)+(a.cost==='atk'?scnAtkB(p):0),bonusText:[role&&roleB(p,role)?ROLE_N[role]+' +1':'',curseB(p)?penLabel(p):'',a.cost==='atk'&&scnAtkB(p)?'проклятый зал −1':''].filter(Boolean).join(', '),forced:p.jinxTurn?1:0,outcome:res}});
   if(a.a==='lever')await roll('str',9,'warrior','Рычаг','Ржавый рычаг поддаётся с трудом. Без героя рядом он через 2 раунда вернётся на место.',(r,win)=>{
     if(!win){addLog(`${p.name} тянет рычаг — заело.`);return 'Рычаг заело. Попробуй в следующем ходу.';}
-    so.on=1;so.t=S.players.filter(alive).length<2?5:2;sfx('door');boardDirty=true;boardFull=true;
+    so.on=1;so.t=S.players.filter(alive).length<2?5:2;sfx('lever');boardDirty=true;boardFull=true;
     const n=scnCells('lever').filter(([a2,b2])=>cell(a2,b2).so.on).length;addLog(`${p.name} опускает рычаг (${so.esc?'хранилище открыто':n+' из 2'}).`);
     return so.esc?'Где-то с грохотом открылось хранилище артефакта.':`Рычаг опущен: ${n} из 2.${n<2?' Второй — в другом конце уровня. Не отходи, пока его не опустят!':''}`;});
   else if(a.a==='free')await roll('dex',11,'priest','Кандалы пленника','Старый замок на кандалах. Пленник едва держится на ногах.',(r,win)=>{
     if(!win){addLog(`${p.name} возится с кандалами — не выходит.`);return 'Замок не поддался.';}
     if(so.fake){const hp=monHp(9)+1;x.so=null;Object.assign(x,{ev:'monster',mon:9,tag:'fake',hp,hpMax:hp,awake:true,visited:false,from:null});sc.fakeOn=1;sc.at=null;sfx('monster');boardDirty=true;boardFull=true;
       addLog('Пленник оказался вампиром в чужом обличье!');return 'Кандалы падают — и «пленник» скалит клыки! Это вампир. Убейте самозванца, чтобы открыть лестницу.';}
-    so.free=1;{const pp=prisPath(a.r,a.c);sc.pd0=pp?pp.dist:null;}sfx('success');boardDirty=true;boardFull=true;addLog(`${p.name} освобождает пленника. Ведите его ко входу!`);return 'Пленник свободен и пойдёт за ближайшим героем. Доведите его до входного зала.';});
+    so.free=1;{const pp=prisPath(a.r,a.c);sc.pd0=pp?pp.dist:null;}sfx('shacklesBreak');boardDirty=true;boardFull=true;addLog(`${p.name} освобождает пленника. Ведите его ко входу!`);return 'Пленник свободен и пойдёт за ближайшим героем. Доведите его до входного зала.';});
   else if(a.a==='strike'){faceHero(p,a.r,a.c);const isA=so.k==='altar',role=isA?'mage':null;
     await roll('str',10+scnK(),role,isA?'Тёмный алтарь':'Гнездо',isA?'Бей в трещины камня. Любой успех: −1 ♥ алтарю (маг +1 к броску).':'Разорить кладку яиц. Успех: −2 ♥ гнезду, 20 — сразу.',(r,win)=>{
       if(!win)return 'Удар соскользнул.';const dmg=isA?1:(r===20?so.hp:2);   // t257: тёмный алтарь — любой успех −1 ♥
@@ -1000,18 +1000,18 @@ async function scnDo(p,a){const sc=S.scn,x=cell(a.r,a.c),so=x.so;
       if(!isA){x.so=null;sc.got++;addLog(`${p.name} разоряет гнездо (${sc.got} из 3).`);return `Гнездо разорено: ${sc.got} из 3.`;}
       addLog(`${p.name} раскалывает тёмный алтарь!`);return 'Алтарь раскололся!';});}
   else if(a.a==='ritual')await roll('int',12+scnK(),'mage','Ритуал у алтаря','Слова очищения, по одному слогу за раз. Любой успех: −1 ♥ алтарю.',(r,win)=>{
-    if(!win)return 'Слова сбились — алтарь устоял.';so.hp=Math.max(0,so.hp-1);sfx('success');boardDirty=true;boardFull=true;
+    if(!win)return 'Слова сбились — алтарь устоял.';so.hp=Math.max(0,so.hp-1);sfx('ritual');boardDirty=true;boardFull=true;
     if(so.hp>0){addLog(`${p.name} читает слова очищения: тёмный алтарь −1 ♥ (${so.hp}/${so.hpMax}).`);return `Алтарь −1 ♥. Осталось ${so.hp} из ${so.hpMax}.`;}
     addLog(`${p.name} очищает тёмный алтарь — он рассыпается!`);return 'Алтарь рассыпался!';});
-  else if(a.a==='cursedRitual'){const rm=roomAt(p.r,p.c);if(rm&&rm.cursed&&!rm.ritualActive){rm.ritualActive=true;rm.ritualBy=S.players.indexOf(p);rm.cursedProg=0;p.cursedRitual=rkey(Math.floor(p.r/RS),Math.floor(p.c/RS));sfx('success');boardDirty=true;boardFull=true;render();
+  else if(a.a==='cursedRitual'){const rm=roomAt(p.r,p.c);if(rm&&rm.cursed&&!rm.ritualActive){rm.ritualActive=true;rm.ritualBy=S.players.indexOf(p);rm.cursedProg=0;p.cursedRitual=rkey(Math.floor(p.r/RS),Math.floor(p.c/RS));sfx('ritual');boardDirty=true;boardFull=true;render();
     addLog(`🩸 ${p.name} начинает обряд очищения проклятого зала (0/3)!`);toast(`🩸 ${p.name}: обряд очищения (0/3)`,2600);
     await modal({icon:'🩸',tone:'fire',title:'Обряд очищения зала',sub:`${p.cls==='mage'?'Чародейка':'Ведунья'} · ${p.name}`,text:`${p.name} начинает 3-ходовый обряд снятия проклятия с зала 4×4.\n\nКаждый ход с углов зала будут появляться скелеты, зомби и призраки. Защищайте заклинателя: если его атакуют, обряд сбросится до 0!`});}}
-  else if(a.a==='uncurse'){p.ritual={room:sc.curse,hp:p.hp};p.stun=(p.stun||0)+RITUAL_T;sfx('success');boardDirty=true;render();   // t203: ритуал — 2 пропущенных хода
+  else if(a.a==='uncurse'){p.ritual={room:sc.curse,hp:p.hp};p.stun=(p.stun||0)+RITUAL_T;sfx('ritual');boardDirty=true;render();   // t203/t284: ритуал — 2 пропущенных хода
     addLog(`${p.name} начинает ритуал снятия проклятия: ${RITUAL_T} хода пропуска.`);toast(`${p.name}: ритуал снятия проклятия (${RITUAL_T} хода)`,2600);
     await modal({icon:'☍',tone:'gold',title:'Ритуал снятия проклятия',sub:`${p.cls==='mage'?'Чародейка':'Ведунья'} · ${p.name}`,text:`${p.name} чертит круг и начинает читать очищающие слова. Следующие ${RITUAL_T} хода героиня пропускает — после них проклятие спадёт с зала.\n\nЕсли героиню ранят во время ритуала (она потеряет сердце), ритуал прервётся — его можно начать заново.`});}
   else if(a.a==='cache'){so.open=1;boardDirty=true;boardFull=true;
     if(S&&S.tavern&&S.tavern.tr)S.tavern.tr.chests++;
-    if(so.lootOnly){sc.got++;const g=tvLootGold(between([60,100]));p.gold+=g;sfx('chest');addLog(`${p.name} вскрывает особый тайник (${sc.got}/${sc.need}): +${g} золотых.`);
+    if(so.lootOnly){sc.got++;const g=tvLootGold(between([60,100]));p.gold+=g;sfx('searchOk');addLog(`${p.name} вскрывает особый тайник (${sc.got}/${sc.need}): +${g} золотых.`);
       await modal({icon:'💎',tone:'good',title:`Тайник (${sc.got}/${sc.need})`,sub:p.name,text:`В тайнике найдены припасы и +${g} золотых.`});}
     else if(so.art){so.art=0;p.art=1;sfx('amulet');addLog(`${p.name} находит артефакт! Несите его ко входу.`);
       await modal({icon:'✦',tone:'good',title:'Артефакт!',sub:p.name,text:'В тайнике — древний артефакт. Несите его в центральный зал, к выходу. Пока он у отряда, злодей сильнее.'});}
@@ -1021,7 +1021,7 @@ async function scnDo(p,a){const sc=S.scn,x=cell(a.r,a.c),so=x.so;
   else if(a.a==='riftInt'||a.a==='riftDex'){faceHero(p,a.r,a.c);const isInt=a.a==='riftInt',rdc=S.depth>=7?12:11;
     await roll(isInt?'int':'dex',rdc,isInt?'mage':'scout','Закрытие разлома',isInt?'Сплетаешь контрзаклинание, чтобы схлопнуть проклятый разлом.':'Ловко рассекаешь силовые узлы разлома.',(r,win)=>{
       if(!win)return 'Разлом устоял — энергия отбросила тебя назад.';
-      x.so=null;sc.got++;sfx('success');boardDirty=true;boardFull=true;
+      x.so=null;sc.got++;sfx('ritual');boardDirty=true;boardFull=true;
       addLog(`🌀 ${p.name} закрывает разлом (${sc.got}/${sc.need})!`);
       return `Разлом закрыт (${sc.got} из ${sc.need})!`;});}
   else if(a.a==='take'){so.art=0;p.art=1;sc.taken=1;sfx('amulet');boardDirty=true;boardFull=true;

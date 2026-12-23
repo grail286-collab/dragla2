@@ -123,7 +123,7 @@ function lootProp(p){const x=cell(p.r,p.c);if(!x||!x.wd||x.wd.searched)return nu
   x.wd.searched=true;
   const nm={crates:'ящики',cab:'шкаф',barrel:'бочку',barrel2:'бочки'}[k];
   const res=lootPropRoll(k,p,RNG(),RNG());
-  if(res&&res.found){sfx(res.item==='gold'?'coins':'potion');addLog(`${p.name} обыскивает ${nm}: найдено — ${res.txt}!`);toast(`Обыск: ${res.txt}!`,2400);boardDirty=true;render();}
+  if(res&&res.found){sfx('searchOk');addLog(`${p.name} обыскивает ${nm}: найдено — ${res.txt}!`);toast(`Обыск: ${res.txt}!`,2400);boardDirty=true;render();}
   else{addLog(`${p.name} обыскивает ${nm}: пусто.`);}
   return res;
 }
@@ -232,7 +232,7 @@ function hallShrink6(){const h=S.hall;if(!h)return;
 function revealRoomAt(r,c,from){if(!inB(r,c))return;const R=Math.floor(r/RS),Cc=Math.floor(c/RS);if(S.rooms[rkey(R,Cc)])return;
   // откуда вошли: если клетка — середина стороны, вход с этой стороны
   let f=null;if(from)for(const d of ['U','R','D','L']){const [gr,gc]=roomGate(R,Cc,d);if(gr===r&&gc===c&&d===from)f=d;}
-  genRoom(R,Cc,f||null,false);boardDirty=true;}
+  genRoom(R,Cc,f||null,false);boardDirty=true;if(S&&S.phase&&S.phase!=='intro'&&typeof sfx==='function')sfx('roomOpen');}
 // Ловушки «Спуска» срабатывают не больше 1 раза. Обезвредить можно только 4 вида (TRAP_DIS): сеть под потолком,
 // шипы из стены, отравленные дротики, ядовитый газ. Остальные обезвредить нельзя.
 // Ловушка зала: когда в зал первым входит кто-то из отряда —

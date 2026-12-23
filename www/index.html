@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache">
-<script>window.BUILD="t280";</script>
+<script>window.BUILD="t286";</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,interactive-widget=resizes-visual">
 <title>Логово дракона 3D</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="css/game.css?v=t280">   <!-- t184: стили игры (были здесь inline) -->
+<link rel="stylesheet" href="css/game.css?v=t286">   <!-- t184: стили игры (были здесь inline) -->
 <!-- Заставка студии при каждом запуске: белый экран, логотип 514+lab плавно появляется и исчезает, затем белый фон тает и открывается игра.
      Игра, 3D и загрузка ресурсов идут под заставкой параллельно; если загрузка дольше — после заставки виден обычный загрузчик игры.
      Тап по заставке — пропустить. При prefers-reduced-motion — короче и без плавности. -->
@@ -159,37 +159,38 @@
   </div>
 </div>
 
-<script src="js/vkads.js?v=t280"></script>   <!-- t184: реклама ВКонтакте (VK Bridge) -->
+<script src="js/vkads.js?v=t286"></script>   <!-- t184: реклама ВКонтакте (VK Bridge) -->
 
 <!-- t184: основной код игры разнесён по js/*.js (порядок важен: как в прежнем inline-скрипте) -->
-<script src="js/core.js?v=t280"></script>
-<script src="js/modes.js?v=t280"></script>
-<script src="js/ui.js?v=t280"></script>
-<script src="js/net.js?v=t280"></script>
-<script src="js/turn.js?v=t280"></script>
-<script src="js/descent.js?v=t280"></script>
-<script src="js/monsters.js?v=t280"></script>
-<script src="js/scenario.js?v=t280"></script>
-<script src="js/combat.js?v=t280"></script>
-<script src="js/skills.js?v=t280"></script>
-<script src="js/events.js?v=t280"></script>
-<script src="js/hunters.js?v=t280"></script>
-<script src="js/ai.js?v=t280"></script>
-<script src="js/sound.js?v=t280"></script>
-<script src="js/items.js?v=t280"></script>
-<script src="js/board.js?v=t280"></script>
-<script src="js/hud.js?v=t280"></script>
-<script src="js/skilltree.js?v=t280"></script>
-<script src="js/tavern.js?v=t280"></script>
-<script src="js/main.js?v=t280"></script>
+<script src="js/core.js?v=t286"></script>
+<script src="js/modes.js?v=t286"></script>
+<script src="js/ui.js?v=t286"></script>
+<script src="js/net.js?v=t286"></script>
+<script src="js/turn.js?v=t286"></script>
+<script src="js/descent.js?v=t286"></script>
+<script src="js/monsters.js?v=t286"></script>
+<script src="js/scenario.js?v=t286"></script>
+<script src="js/combat.js?v=t286"></script>
+<script src="js/skills.js?v=t286"></script>
+<script src="js/tavern_skills.js?v=t286"></script>
+<script src="js/events.js?v=t286"></script>
+<script src="js/hunters.js?v=t286"></script>
+<script src="js/ai.js?v=t286"></script>
+<script src="js/sound.js?v=t286"></script>
+<script src="js/items.js?v=t286"></script>
+<script src="js/board.js?v=t286"></script>
+<script src="js/hud.js?v=t286"></script>
+<script src="js/skilltree.js?v=t286"></script>
+<script src="js/tavern.js?v=t286"></script>
+<script src="js/main.js?v=t286"></script>
 <script>
 /* t123: проверка, что рамка поля (img/frame3.webp) доступна; иначе — запасная CSS-рамка (html.nof3) */
 (function(){var i=new Image();i.onerror=function(){document.documentElement.classList.add('nof3');try{console.warn('frame3.webp не загрузился — запасная рамка');}catch(e){}};i.src='img/frame3.webp?v=t123';})();
 </script>
-<script src="lib/three.min.js?v=t280"></script>
-<script src="assets.js?v=t280"></script>
-<script src="three3d.js?v=t280"></script>
-<script src="die3d.js?v=t280"></script>
+<script src="lib/three.min.js?v=t286"></script>
+<script src="assets.js?v=t286"></script>
+<script src="three3d.js?v=t286"></script>
+<script src="die3d.js?v=t286"></script>
 <!-- PORTRAIT (t158): игра — только в портрете. На сенсорных устройствах в альбомной ориентации — заглушка «Поверните телефон»; игра под ней не сбрасывается. ПК с мышью не блокируется. -->
 <style>
 #rotate{display:none}
@@ -211,5 +212,5 @@
   document.addEventListener('webkitfullscreenchange',function(){lock();});
   try{if(matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)addEventListener('pointerdown',lock,{once:true});}catch(e){}})();
 </script>
-<script src="js/heroselect.js?v=t280"></script>   <!-- t184: экран выбора героя (fx3) -->
-<script src="js/menufire.js?v=t280"></script>   <!-- t184: пламя главного меню -->
+<script src="js/heroselect.js?v=t286"></script>   <!-- t184: экран выбора героя (fx3) -->
+<script src="js/menufire.js?v=t286"></script>   <!-- t184: пламя главного меню -->

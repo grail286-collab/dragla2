@@ -134,6 +134,7 @@ function startTurn(){
   p.acidTurn=(p.acid||0)>0;if(p.acidTurn)p.acid--;   // t203: кислота (−2)
   p.psnTurn=(p.poison||0)>0;if(p.psnTurn){p.poison--;addLog(`${p.name} отравлен газом: d4 = 1, ${POISON_B} ко всем проверкам${p.poison?'':' (последний ход)'}.`);}   // t171
   if(p.spCd>0)p.spCd--;   // t171: перезарядка заклинания Чародейки / Ведуньи
+  if(S&&S.tavern&&window.TV_SKILLS)TV_SKILLS.onHeroTurnStart(p);
   S.players.forEach(q=>{if(q.shBy===S.cur){q.shBy=null;if(q!==p)addLog(`${q.name}: щит Стража опущен.`);}});   // t174: щит держится до начала хода Стража
   p.morTurn=(p.mor||0)>0;if(p.morTurn)p.mor--;   // t174: боевой дух
   p.ghost=0;
@@ -363,7 +364,8 @@ async function move(o){
     }
   }
   if(COOP()&&alive(p)&&typeof lootProp==='function')lootProp(p);   // t237: обыск ящиков, шкафов и бочек
-  if(!rescuedIce&&COOP()&&alive(p)&&S.pud&&S.pud.length&&typeof pudStepHero==='function')await pudStepHero(p);   // t203: масло / кислота; t235: лёд
+  if(!rescuedIce&&COOP()&&alive(p)&&S.pud&&S.pud.length&&typeof pudStepHero==='function')await pudStepHero(p);
+  if(S&&S.tavern&&window.TV_SKILLS)TV_SKILLS.onHeroStep(p);   // t203: масло / кислота; t235: лёд
   if(COOP()&&alive(p)&&cell(p.r,p.c).so&&cell(p.r,p.c).so.k==='hole'&&scnOpen()){await scnHole(p);busy=false;nextTurn();return;}
   if(COOP()&&alive(p)&&cell(p.r,p.c).stairs&&cell(p.r,p.c).ev!=='boss'&&!scnOpen()&&isLocal(p)&&!p.cpu)toast('Лестница запечатана: сначала цель уровня.',2600);
   if(COOP()&&alive(p)&&cell(p.r,p.c).stairs&&cell(p.r,p.c).ev!=='boss'&&scnOpen()){await descend(p);busy=false;nextTurn();return;}
