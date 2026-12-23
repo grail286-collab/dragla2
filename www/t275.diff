@@ -1,0 +1,749 @@
+--- a/index.html
++++ b/index.html
+@@ -1,12 +1,12 @@
+ <!doctype html>
+ <html lang="ru"><head><meta charset="utf-8">
+ <meta http-equiv="Cache-Control" content="no-cache">
+-<script>window.BUILD="t273";</script>
++<script>window.BUILD="t275";</script>
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,interactive-widget=resizes-visual">
+ <title>Логово дракона 3D</title>
+ <meta name="claude:viewport-fit-sides" content="cover">
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+-<link rel="stylesheet" href="css/game.css?v=t273">   <!-- t184: стили игры (были здесь inline) -->
++<link rel="stylesheet" href="css/game.css?v=t275">   <!-- t184: стили игры (были здесь inline) -->
+ <!-- Заставка студии при каждом запуске: белый экран, логотип 514+lab плавно появляется и исчезает, затем белый фон тает и открывается игра.
+      Игра, 3D и загрузка ресурсов идут под заставкой параллельно; если загрузка дольше — после заставки виден обычный загрузчик игры.
+      Тап по заставке — пропустить. При prefers-reduced-motion — короче и без плавности. -->
+@@ -159,36 +159,37 @@
+   </div>
+ </div>
+ 
+-<script src="js/vkads.js?v=t273"></script>   <!-- t184: реклама ВКонтакте (VK Bridge) -->
++<script src="js/vkads.js?v=t275"></script>   <!-- t184: реклама ВКонтакте (VK Bridge) -->
+ 
+ <!-- t184: основной код игры разнесён по js/*.js (порядок важен: как в прежнем inline-скрипте) -->
+-<script src="js/core.js?v=t273"></script>
+-<script src="js/modes.js?v=t273"></script>
+-<script src="js/ui.js?v=t273"></script>
+-<script src="js/net.js?v=t273"></script>
+-<script src="js/turn.js?v=t273"></script>
+-<script src="js/descent.js?v=t273"></script>
+-<script src="js/monsters.js?v=t273"></script>
+-<script src="js/scenario.js?v=t273"></script>
+-<script src="js/combat.js?v=t273"></script>
+-<script src="js/skills.js?v=t273"></script>
+-<script src="js/events.js?v=t273"></script>
+-<script src="js/hunters.js?v=t273"></script>
+-<script src="js/ai.js?v=t273"></script>
+-<script src="js/sound.js?v=t273"></script>
+-<script src="js/items.js?v=t273"></script>
+-<script src="js/board.js?v=t273"></script>
+-<script src="js/hud.js?v=t273"></script>
+-<script src="js/tavern.js?v=t273"></script>
+-<script src="js/main.js?v=t273"></script>
++<script src="js/core.js?v=t275"></script>
++<script src="js/modes.js?v=t275"></script>
++<script src="js/ui.js?v=t275"></script>
++<script src="js/net.js?v=t275"></script>
++<script src="js/turn.js?v=t275"></script>
++<script src="js/descent.js?v=t275"></script>
++<script src="js/monsters.js?v=t275"></script>
++<script src="js/scenario.js?v=t275"></script>
++<script src="js/combat.js?v=t275"></script>
++<script src="js/skills.js?v=t275"></script>
++<script src="js/events.js?v=t275"></script>
++<script src="js/hunters.js?v=t275"></script>
++<script src="js/ai.js?v=t275"></script>
++<script src="js/sound.js?v=t275"></script>
++<script src="js/items.js?v=t275"></script>
++<script src="js/board.js?v=t275"></script>
++<script src="js/hud.js?v=t275"></script>
++<script src="js/skilltree.js?v=t275"></script>
++<script src="js/tavern.js?v=t275"></script>
++<script src="js/main.js?v=t275"></script>
+ <script>
+ /* t123: проверка, что рамка поля (img/frame3.webp) доступна; иначе — запасная CSS-рамка (html.nof3) */
+ (function(){var i=new Image();i.onerror=function(){document.documentElement.classList.add('nof3');try{console.warn('frame3.webp не загрузился — запасная рамка');}catch(e){}};i.src='img/frame3.webp?v=t123';})();
+ </script>
+-<script src="lib/three.min.js?v=t273"></script>
+-<script src="assets.js?v=t273"></script>
+-<script src="three3d.js?v=t273"></script>
+-<script src="die3d.js?v=t273"></script>
++<script src="lib/three.min.js?v=t275"></script>
++<script src="assets.js?v=t275"></script>
++<script src="three3d.js?v=t275"></script>
++<script src="die3d.js?v=t275"></script>
+ <!-- PORTRAIT (t158): игра — только в портрете. На сенсорных устройствах в альбомной ориентации — заглушка «Поверните телефон»; игра под ней не сбрасывается. ПК с мышью не блокируется. -->
+ <style>
+ #rotate{display:none}
+@@ -210,5 +211,5 @@
+   document.addEventListener('webkitfullscreenchange',function(){lock();});
+   try{if(matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)addEventListener('pointerdown',lock,{once:true});}catch(e){}})();
+ </script>
+-<script src="js/heroselect.js?v=t273"></script>   <!-- t184: экран выбора героя (fx3) -->
+-<script src="js/menufire.js?v=t273"></script>   <!-- t184: пламя главного меню -->
++<script src="js/heroselect.js?v=t275"></script>   <!-- t184: экран выбора героя (fx3) -->
++<script src="js/menufire.js?v=t275"></script>   <!-- t184: пламя главного меню -->
+
+--- a/css/game.css
++++ b/css/game.css
+@@ -1675,3 +1675,69 @@
+ .tvpack{background:rgba(30,58,110,.65);border:1px solid rgba(125,156,204,.4);color:#d7e7ff}
+ .tvbon{background:rgba(95,70,20,.45);border:1px solid rgba(236,198,106,.5);color:#ffe7a6}
+ .tvbon b{color:#8df59b;margin-left:2px}
++
++/* ===== t275: круглые иконки предметов, редкость 1..5, фильтры Лавки и дерево умений ===== */
++.tvgimg{width:42px;height:42px;border-radius:50%;object-fit:contain;flex:none;background:rgba(7,16,36,.7);border:2px solid #7f8ea6;box-sizing:border-box}
++.tvgimg.sm{width:34px;height:34px}
++.tvgimg.xs{width:24px;height:24px;border-width:1.5px}
++.tvgimg.rar-1{border-color:#9aa8bf}
++.tvgimg.rar-2{border-color:#5fd36e;box-shadow:0 0 7px rgba(95,211,110,.35)}
++.tvgimg.rar-3{border-color:#4fa8ff;box-shadow:0 0 8px rgba(79,168,255,.4)}
++.tvgimg.rar-4{border-color:#c478ff;box-shadow:0 0 9px rgba(196,120,255,.45)}
++.tvgimg.rar-5{border-color:#ffd659;box-shadow:0 0 11px rgba(255,214,89,.6)}
++.rar-t-1{color:#eef4ff!important}.rar-t-2{color:#8ef59c!important}.rar-t-3{color:#84c5ff!important}.rar-t-4{color:#dba6ff!important}.rar-t-5{color:#ffe07d!important}
++.rar-b-1{color:#9aa8bf!important}.rar-b-2{color:#6de07c!important}.rar-b-3{color:#68b7ff!important}.rar-b-4{color:#cf8fff!important}.rar-b-5{color:#ffd659!important}
++.tvitem.rar-row-4,.tvinvslot.rar-row-4{border-color:rgba(196,120,255,.55)}
++.tvitem.rar-row-5,.tvinvslot.rar-row-5{border-color:rgba(255,214,89,.75);background:linear-gradient(180deg,#243f74,#122245)}
++
++/* Горизонтальная лента 8 фильтров-чипов в Лавке (без переполнения 390px) */
++.tvcatbar{flex:none;display:flex;gap:5px;padding:6px 8px;overflow-x:auto;-webkit-overflow-scrolling:touch;background:rgba(7,16,36,.55);border-bottom:1px solid rgba(125,156,204,.22);scrollbar-width:none}
++.tvcatbar::-webkit-scrollbar{display:none}
++.tavern .tvcatbar button{flex:none;min-height:28px;padding:3px 10px;border-radius:14px;border:1px solid var(--frame-in);border-image:none;background:#0d1f42;color:#b8cbe6;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
++.tavern .tvcatbar button.on{border-color:var(--gold);background:linear-gradient(180deg,#254d91,#132b59);color:#fff6dc;box-shadow:0 0 8px rgba(236,198,106,.3)}
++
++.tvinvslhd{display:flex;align-items:center;gap:4px;margin-bottom:2px}
++.tavern button.tvskbtn{position:relative;width:100%;min-height:30px;border-width:5px 6px 6px;border-image-width:5px 6px 6px;padding:2px 2px;border-radius:9px;color:#e6f0ff;font-size:10px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;box-sizing:border-box}
++.tavern button.tvskbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
++.tavern button.tvskbtn em{position:absolute;top:-5px;right:-3px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#2b5ca8;border:1px solid #88beff;color:#fff;font-style:normal;font-size:9.5px;font-weight:900;display:flex;align-items:center;justify-content:center}
++.tavern button.tvskbtn.glow{color:#ffe07d;filter:drop-shadow(0 0 6px rgba(255,214,89,.55))}
++.tavern button.tvskbtn.glow em{background:var(--gold);border-color:#fff2bd;color:#140c00;animation:tvPulse 1.4s ease-in-out infinite}
++.tavern button.tvskbtn.empty,.tavern button.tvskbtn:disabled{opacity:.38;cursor:default}
++.tavern button.tvskbtn.inline{width:auto;padding:4px 10px;font-size:11.5px;gap:5px;min-height:32px}
++.tavern button.tvskbtn.inline em{position:static;margin-left:2px}
++.tvslotup.sk{background:linear-gradient(180deg,#7cc4ff,#2b64b8);color:#fff}
++@keyframes tvPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
++
++/* Дерево умений (попап) */
++.tvskwrap{display:flex;flex-direction:column;gap:7px;min-height:0;flex:1;overflow:hidden}
++.tvskbody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:7px;padding-right:2px}
++.tvskrow{padding:7px 7px 8px;border-radius:10px;border:1px solid var(--frame-in);background:rgba(8,18,40,.72)}
++.tvskrow.ready{border-color:rgba(255,214,89,.65);background:rgba(24,48,92,.72)}
++.tvskrowhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11px}
++.tvskrowhd b{color:var(--gold);text-transform:uppercase;letter-spacing:.03em}
++.tvskrowhd span{color:#b8cbe6;font-weight:700}
++.tvskrow.ready .tvskrowhd span{color:#ffe07d}
++.tvskgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
++.tavern button.tvsknode{border-image:none;border:1.5px solid var(--frame-in);border-radius:10px;background:linear-gradient(180deg,#152e5c,#0b1b38);padding:6px 4px 5px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;min-width:0;text-align:center;min-height:0}
++.tavern button.tvsknode.avail{border-color:rgba(255,214,89,.55);background:linear-gradient(180deg,#1e407d,#0f244c)}
++.tavern button.tvsknode.picked{border-color:var(--gold);background:linear-gradient(180deg,#2a5496,#143060);box-shadow:0 0 10px rgba(255,214,89,.35)}
++.tavern button.tvsknode.locked,.tavern button.tvsknode.dim{opacity:.55;filter:saturate(.6)}
++.tavern button.tvsknode.sel{outline:2px solid #fff2bd;outline-offset:-1px;opacity:1;filter:none}
++.tvskicw{position:relative;width:48px;height:48px}
++.tvskicw img{width:48px;height:48px;border-radius:50%;object-fit:contain;display:block}
++.tvskchk,.tvsklk{position:absolute;right:-3px;bottom:-2px;width:18px;height:18px;border-radius:50%;font-style:normal;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center}
++.tvskchk{background:var(--gold);color:#140c00;box-shadow:0 0 5px #ffd34a}
++.tvsklk{background:rgba(7,16,36,.9);border:1px solid var(--frame-in);color:#b8cbe6}
++.tvsknode b{width:100%;font-size:10.5px;line-height:1.15;color:#fff6dc;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
++.tvsknode small{font-size:9.5px;color:#a8c1e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
++
++.tvskdet{flex:none;padding:8px 10px;border-radius:10px;border:1px solid var(--gold-lo);background:rgba(10,23,51,.92);display:flex;flex-direction:column;gap:5px}
++.tvskdethd{display:flex;align-items:center;gap:8px}
++.tvskdethd img{width:38px;height:38px;border-radius:50%;flex:none;object-fit:contain}
++.tvskdethd b{display:block;font-size:13.5px;color:#fff6dc}
++.tvskdethd small{display:block;font-size:11px;color:var(--muted)}
++.tvsoon{font-style:normal;color:#9fc6ff;padding:0 5px;border-radius:6px;background:rgba(79,168,255,.18);border:1px solid rgba(79,168,255,.35)}
++.tvskdet p{margin:0;font-size:11.5px;line-height:1.35;color:#d0dff5}
++.tvskpickbtn{width:100%;min-height:36px;font-size:13.5px;font-weight:800}
++.tvskstate{font-size:11.5px;font-weight:700;color:var(--muted);text-align:center}
++.tvskstate.ok{color:#8df59b}
+
+--- a/js/tavern.js
++++ b/js/tavern.js
+@@ -6,7 +6,8 @@
+    - Связка со «Спуском» и автосохранение в localStorage (dl_tavern_v1) */
+ (function(){
+   const KEY='dl_tavern_v1';
+-  const XP_LVL=[0,100,250,450,700];   // пороги для уровней 1→2, 2→3, 3→4, 4→5
++  const MAX_LVL=10;
++  const XP_LVL=[0,100,220,380,580,820,1120,1480,1900,2400];   // t275: уровни 1..10 (навыки на 3, 6 и 9 ур.)
+   const RANKS=[
+     {r:1,n:'Новичок гильдии',rep:0,mul:1},
+     {r:2,n:'Искатель',rep:100,mul:1.25},
+@@ -16,26 +17,118 @@
+   ];
+   const HEAL_COST=30;
+   const SLOT_N={weapon:'Оружие',armor:'Броня',amulet:'Амулет'};
++  const RAR_N={1:'Обычный',2:'Необычный',3:'Редкий',4:'Эпический',5:'Легендарный'};
++  const SHOP_CATS=[
++    {id:'cons',n:'Расходники'},
++    {id:'sword',n:'Мечи'},
++    {id:'axe',n:'Топоры'},
++    {id:'bow',n:'Луки'},
++    {id:'xbow',n:'Арбалеты'},
++    {id:'staff',n:'Посохи'},
++    {id:'armor',n:'Броня'},
++    {id:'amulet',n:'Амулеты'}
++  ];
+   const CONS=[
+-    {id:'potion',n:'Зелье здоровья',ic:'✚',cost:15,rank:1,d:'+1 зелье в поход (восстанавливает 1 ♥)'},
+-    {id:'medkit',n:'Набор первой помощи',ic:'🩹',cost:25,rank:1,d:'+2 заряда поднятия павших союзников'},
+-    {id:'haste',n:'Зелье скорости',ic:'»',cost:20,rank:1,d:'+1 зелье скорости в сумку на поход'},
+-    {id:'lockpick',n:'Отмычка',ic:'🗝',cost:20,rank:1,d:'+1 отмычка для закрытых дверей и сундуков'},
+-    {id:'luck',n:'Талисман удачи',ic:'☘',cost:35,rank:2,d:'+3 заряда удачи (+3 к проверкам d20)'}
++    {id:'potion',n:'Зелье здоровья',ic:'✚',img:'img/gear/pot_3.webp',cost:15,rank:1,d:'+1 зелье в поход (восстанавливает 1 ♥)'},
++    {id:'medkit',n:'Набор первой помощи',ic:'🩹',img:'img/gear/medkit.webp',cost:25,rank:1,d:'+2 заряда поднятия павших союзников'},
++    {id:'haste',n:'Зелье скорости',ic:'»',img:'img/gear/pot_4.webp',cost:20,rank:1,d:'+1 зелье скорости в сумку на поход'},
++    {id:'lockpick',n:'Отмычка',ic:'🗝',img:'img/gear/lockpick.webp',cost:20,rank:1,d:'+1 отмычка для закрытых дверей и сундуков'},
++    {id:'luck',n:'Талисман удачи',ic:'☘',img:'img/gear/pot_9.webp',cost:35,rank:2,d:'+3 заряда удачи (+3 к проверкам d20)'}
+   ];
++  // t275: 7 категорий снаряжения × 9 предметов (63 предмета) с редкостью 1..5
++  function mkGearRow(cat, slot, ic, specs){
++    return specs.map((sp, idx) => ({
++      id:`${cat}_${idx+1}`, cat, slot, ic,
++      img:`img/gear/${cat}_${idx+1}.webp`,
++      n:sp[0], rar:sp[1], rank:sp[2], cost:sp[3], b:sp[4], d:sp[5]
++    }));
++  }
+   const GEAR=[
+-    {id:'w_blade',slot:'weapon',n:'Закалённый клинок',ic:'⚔',cost:75,rank:1,b:{str:1},d:'+1 Сила'},
+-    {id:'w_bow',slot:'weapon',n:'Изогнутый лук',ic:'➶',cost:75,rank:1,b:{dex:1},d:'+1 Ловкость'},
+-    {id:'w_staff',slot:'weapon',n:'Посох рун',ic:'✎',cost:75,rank:1,b:{int:1},d:'+1 Разум'},
+-    {id:'a_mail',slot:'armor',n:'Кольчуга стража',ic:'⛨',cost:85,rank:1,b:{hp:1},d:'+1 ♥ макс'},
+-    {id:'m_focus',slot:'amulet',n:'Амулет мудрости',ic:'✦',cost:85,rank:1,b:{int:1},d:'+1 Разум'},
+-    {id:'w_waraxe',slot:'weapon',n:'Боевой топор',ic:'🪓',cost:175,rank:2,b:{str:1,hp:1},d:'+1 Сила, +1 ♥ макс'},
+-    {id:'a_cloak',slot:'armor',n:'Плащ теней',ic:'🧥',cost:165,rank:2,b:{dex:1,hp:1},d:'+1 Ловкость, +1 ♥ макс'},
+-    {id:'m_heart',slot:'amulet',n:'Сердце дракона',ic:'❤',cost:190,rank:2,b:{hp:1,spi:1},d:'+1 ♥ макс, +1 Дух'},
+-    {id:'w_runeblade',slot:'weapon',n:'Рунный меч',ic:'🗡',cost:300,rank:3,b:{str:2},d:'+2 Сила'},
+-    {id:'m_crown',slot:'amulet',n:'Печать архимага',ic:'♛',cost:310,rank:3,b:{int:2},d:'+2 Разум'}
++    ...mkGearRow('sword','weapon','⚔',[
++      ['Железный клинок',1,1,65,{str:1},'+1 Сила'],
++      ['Закалённый меч',1,1,80,{str:1},'+1 Сила'],
++      ['Золочёный гладий',2,1,115,{str:1,spi:1},'+1 Сила, +1 Дух'],
++      ['Рыцарский полуторник',2,2,140,{str:1,hp:1},'+1 Сила, +1 ♥ макс'],
++      ['Ледяной рунный меч',3,2,185,{str:2},'+2 Сила'],
++      ['Клинок рассвета',3,3,225,{str:2,spi:1},'+2 Сила, +1 Дух'],
++      ['Меч пустоты',4,3,300,{str:2,dex:1},'+2 Сила, +1 Ловкость'],
++      ['Пламенный фламберг',4,4,350,{str:2,hp:1},'+2 Сила, +1 ♥ макс'],
++      ['Меч Двух Стихий',5,5,480,{str:3,hp:1},'+3 Сила, +1 ♥ макс']
++    ]),
++    ...mkGearRow('axe','weapon','🪓',[
++      ['Железный топор',1,1,65,{str:1},'+1 Сила'],
++      ['Секира дровосека',1,1,80,{str:1},'+1 Сила'],
++      ['Кованая боевая секира',2,1,120,{str:1,hp:1},'+1 Сила, +1 ♥ макс'],
++      ['Кровавый тесак',2,2,145,{str:1,spi:1},'+1 Сила, +1 Дух'],
++      ['Секира вечной мерзлоты',3,2,190,{str:2},'+2 Сила'],
++      ['Магмовый колун',3,3,230,{str:2,hp:1},'+2 Сила, +1 ♥ макс'],
++      ['Ядовитая секира болот',4,3,305,{str:2,dex:1},'+2 Сила, +1 Ловкость'],
++      ['Аметистовый крушитель',4,4,355,{str:3},'+3 Сила'],
++      ['Рунная секира титана',5,5,495,{str:3,hp:1},'+3 Сила, +1 ♥ макс']
++    ]),
++    ...mkGearRow('bow','weapon','➶',[
++      ['Охотничий лук',1,1,65,{dex:1},'+1 Ловкость'],
++      ['Изогнутый лук',1,1,80,{dex:1},'+1 Ловкость'],
++      ['Лук лесной гадюки',2,1,115,{dex:1,int:1},'+1 Ловкость, +1 Разум'],
++      ['Багровый боевой лук',2,2,140,{dex:1,str:1},'+1 Ловкость, +1 Сила'],
++      ['Теневой лук',3,2,185,{dex:2},'+2 Ловкость'],
++      ['Солнечный длинный лук',3,3,225,{dex:2,spi:1},'+2 Ловкость, +1 Дух'],
++      ['Лук северного ветра',4,3,300,{dex:2,int:1},'+2 Ловкость, +1 Разум'],
++      ['Огненный лук феникса',4,4,350,{dex:3},'+3 Ловкость'],
++      ['Звёздный лук дракона',5,5,485,{dex:3,spi:1},'+3 Ловкость, +1 Дух']
++    ]),
++    ...mkGearRow('xbow','weapon','🏹',[
++      ['Простой самострел',1,1,65,{dex:1},'+1 Ловкость'],
++      ['Стальной арбалет',1,1,80,{dex:1},'+1 Ловкость'],
++      ['Гвардейский арбалет',2,1,120,{dex:1,str:1},'+1 Ловкость, +1 Сила'],
++      ['Кровавый арбалет',2,2,145,{dex:1,hp:1},'+1 Ловкость, +1 ♥ макс'],
++      ['Морозный самострел',3,2,190,{dex:2},'+2 Ловкость'],
++      ['Золотой арбалет следопыта',3,3,230,{dex:2,int:1},'+2 Ловкость, +1 Разум'],
++      ['Арбалет сумрака',4,3,310,{dex:2,spi:1},'+2 Ловкость, +1 Дух'],
++      ['Ядовитый арбалет',4,4,355,{dex:3},'+3 Ловкость'],
++      ['Рунный осадный арбалет',5,5,500,{dex:3,str:1},'+3 Ловкость, +1 Сила']
++    ]),
++    ...mkGearRow('staff','weapon','✎',[
++      ['Дубовый посох',1,1,65,{int:1},'+1 Разум'],
++      ['Сапфировый посох рун',1,1,80,{int:1},'+1 Разум'],
++      ['Рубиновый скипетр',2,1,115,{int:1,spi:1},'+1 Разум, +1 Дух'],
++      ['Звёздный жезл',2,2,140,{int:1,hp:1},'+1 Разум, +1 ♥ макс'],
++      ['Посох изумрудной рощи',3,2,185,{int:2},'+2 Разум'],
++      ['Посох тайной магии',3,3,225,{int:2,spi:1},'+2 Разум, +1 Дух'],
++      ['Кристалл вечной зимы',4,3,305,{int:2,dex:1},'+2 Разум, +1 Ловкость'],
++      ['Факел пироманта',4,4,355,{int:3},'+3 Разум'],
++      ['Жезл Архимага',5,5,510,{int:3,spi:1},'+3 Разум, +1 Дух']
++    ]),
++    ...mkGearRow('armor','armor','⛨',[
++      ['Кожаный доспех',1,1,70,{hp:1},'+1 ♥ макс'],
++      ['Кольчуга стража',1,1,85,{hp:1},'+1 ♥ макс'],
++      ['Стальные латы',2,1,125,{hp:1,str:1},'+1 ♥ макс, +1 Сила'],
++      ['Золочёная кираса',2,2,145,{hp:1,spi:1},'+1 ♥ макс, +1 Дух'],
++      ['Багровая броня теней',3,2,195,{hp:1,dex:1},'+1 ♥ макс, +1 Ловкость'],
++      ['Ледяные латы',3,3,230,{hp:2},'+2 ♥ макс'],
++      ['Чешуя изумрудного змея',4,3,310,{hp:2,dex:1},'+2 ♥ макс, +1 Ловкость'],
++      ['Доспех паладина',4,4,360,{hp:2,str:1},'+2 ♥ макс, +1 Сила'],
++      ['Обсидиановая броня бездны',5,5,520,{hp:2,str:1,spi:1},'+2 ♥ макс, +1 Сила, +1 Дух']
++    ]),
++    ...mkGearRow('amulet','amulet','✦',[
++      ['Золотой медальон',1,1,70,{spi:1},'+1 Дух'],
++      ['Сердце дракона',1,1,85,{hp:1},'+1 ♥ макс'],
++      ['Амулет мудрости',2,1,115,{int:1,spi:1},'+1 Разум, +1 Дух'],
++      ['Лист жизни',2,2,140,{hp:1,dex:1},'+1 ♥ макс, +1 Ловкость'],
++      ['Око пустоты',3,2,190,{int:2},'+2 Разум'],
++      ['Печать солнца',3,3,225,{spi:2},'+2 Дух'],
++      ['Талисман некроманта',4,3,300,{int:2,hp:1},'+2 Разум, +1 ♥ макс'],
++      ['Искра феникса',4,4,350,{hp:2,spi:1},'+2 ♥ макс, +1 Дух'],
++      ['Крылатый герб архимага',5,5,500,{int:2,spi:2},'+2 Разум, +2 Дух']
++    ])
+   ];
+-  const gearById=id=>GEAR.find(x=>x.id===id)||null;
++  const LEGACY_GEAR_MAP={
++    w_blade:'sword_2',w_bow:'bow_2',w_staff:'staff_2',
++    a_mail:'armor_2',m_focus:'amulet_3',w_waraxe:'axe_3',
++    a_cloak:'armor_5',m_heart:'amulet_2',w_runeblade:'sword_5',m_crown:'amulet_6'
++  };
++  const mapGearId=id=>LEGACY_GEAR_MAP[id]||id;
++  const gearById=id=>GEAR.find(x=>x.id===mapGearId(id))||null;
+   const consById=id=>CONS.find(x=>x.id===id)||null;
+ 
+   // t273: тематические стаи монстров (реальные id из MONSTERS в js/core.js)
+@@ -74,14 +167,14 @@
+ 
+   // t265 / t273: ярусы контрактов (Новичок / Ветеран / Чемпион) с 5 новыми миссиями
+   const TIERS={
+-    1:{tier:1,n:'Новичок',minLvl:1,maxLvl:2,depth:[1,2],gold:[35,55],xp:[55,75],rep:30,
++    1:{tier:1,n:'Новичок',minLvl:1,maxLvl:3,depth:[1,2],gold:[35,55],xp:[55,75],rep:30,
+        pool:[{scnId:'clear',n:'Зачистка подземелья',goal:'Победить 4 монстров на этаже',clearNeed:4},
+              {scnId:'scout',n:'Разведка глубин',goal:'Осмотреть 5 залов этажа',scoutNeed:5},
+              {scnId:'caches',n:'Сбор тайников',goal:'Найти и вскрыть 3 особых тайника'},
+              {scnId:'boss',n:'Заказ на главаря',goal:'Победить главаря в дальнем зале',bossPool:[0,1]},
+              {scnId:'levers',n:'Древние рычаги',goal:'Опустить 2 рычага одновременно'},
+              {scnId:'prisoner',n:'Спасение пленника',goal:'Освободить пленника и вывести ко входу'}]},
+-    2:{tier:2,n:'Ветеран',minLvl:3,maxLvl:4,depth:[4,5],gold:[85,125],xp:[110,150],rep:60,
++    2:{tier:2,n:'Ветеран',minLvl:4,maxLvl:6,depth:[4,5],gold:[85,125],xp:[110,150],rep:60,
+        pool:[{scnId:'scout',n:'Глубокая разведка',goal:'Осмотреть 6 залов на глубине',scoutNeed:6},
+              {scnId:'caches',n:'Тайники ветерана',goal:'Вскрыть 3 особых тайника на глубине'},
+              {scnId:'boss',n:'Охота на вожака',goal:'Одолеть главаря и его свиту',bossPool:[2,3]},
+@@ -91,7 +184,7 @@
+              {scnId:'artifact',n:'Потерянный артефакт',goal:'Найти артефакт в тайниках и вынести ко входу'},
+              {scnId:'escort',n:'Сопровождение паломника',goal:'Довести паломника живым до лестницы'},
+              {scnId:'clear',n:'Большая зачистка',goal:'Победить 6 монстров на глубине',clearNeed:6}]},
+-    3:{tier:3,n:'Чемпион',minLvl:4,maxLvl:5,depth:[7,8],gold:[160,220],xp:[190,250],rep:100,
++    3:{tier:3,n:'Чемпион',minLvl:7,maxLvl:10,depth:[7,8],gold:[160,220],xp:[190,250],rep:100,
+        pool:[{scnId:'boss',n:'Контракт на повелителя',goal:'Повергнуть сильнейшего главаря этажа',bossPool:[4,5,6]},
+              {scnId:'raid',n:'Отчаянный рейд',goal:'Вынести реликвию под натиском погони'},
+              {scnId:'rifts',n:'Разломы бездны',goal:'Закрыть 3 разлома на большой глубине'},
+@@ -103,8 +196,8 @@
+   const POOLS={1:TIERS[1].pool,2:TIERS[2].pool,3:TIERS[3].pool};
+ 
+   // t265: штраф за перекач. over = ур. героя − maxLvl заказа
+-  const xpMulFor=(lvl,o)=>{const ov=lvl-(o.maxLvl||5);return ov>=2?0.15:ov===1?0.5:1;};
+-  const goldPenFor=(lvl,o)=>{const ov=lvl-(o.maxLvl||5);return ov>=2?0.75:ov===1?0.40:0;};
++  const xpMulFor=(lvl,o)=>{const ov=lvl-(o.maxLvl||MAX_LVL);return ov>=2?0.15:ov===1?0.5:1;};
++  const goldPenFor=(lvl,o)=>{const ov=lvl-(o.maxLvl||MAX_LVL);return ov>=2?0.75:ov===1?0.40:0;};
+   function orderMods(o,lvls){
+     if(!o||!lvls.length)return{goldMul:1,xpMuls:[],over:0,under:[],maxXpPen:0};
+     const pens=lvls.map(l=>goldPenFor(l,o)),goldMul=1-pens.reduce((a,b)=>a+b,0)/lvls.length;
+@@ -141,7 +234,7 @@
+   function genOrders(rep,firstBoard,heroes){
+     const mul=rankOf(rep).cur.mul;
+     const mx=Math.max(1,...((heroes||[]).map(h=>h.lvl||1)));
+-    if(mx<=2){
++    if(mx<=3){
+       const a=mkOrder(1,firstBoard?TIERS[1].pool[0]:pick(TIERS[1].pool),mul,1);
+       const rest=TIERS[1].pool.filter(x=>x.scnId!==a.scnId);
+       return[a,mkOrder(1,pick(rest),mul,2),mkOrder(2,pick(TIERS[2].pool),mul)];
+@@ -152,7 +245,7 @@
+   function migrateOrder(o){
+     if(!o)return o;
+     const t=TIERS[Math.min(3,Math.max(1,o.tier||o.stars||1))];
+-    if(!o.tier||!o.minLvl||!o.maxLvl){o.tier=t.tier;o.stars=t.tier;o.tierN=t.n;o.minLvl=t.minLvl;o.maxLvl=t.maxLvl;}
++    o.tier=t.tier;o.stars=t.tier;o.tierN=t.n;o.minLvl=t.minLvl;o.maxLvl=t.maxLvl;
+     if(!o.depth)o.depth=t.depth[0];
+     if(!o.pack){const pk=pick(PACKS);o.pack={id:pk.id,ic:pk.ic,n:pk.n};}
+     if(!o.bonus)o.bonus=mkBonus(o.tier);
+@@ -180,7 +273,7 @@
+ 
+   function defaultState(){
+     const heroes=[];
+-    for(let i=0;i<8;i++)heroes.push({id:i,xp:0,lvl:1,ups:[],injured:false,eq:{weapon:null,armor:null,amulet:null},bag:{}});
++    for(let i=0;i<8;i++)heroes.push({id:i,xp:0,lvl:1,ups:[],skills:[],injured:false,eq:{weapon:null,armor:null,amulet:null},bag:{}});
+     return{
+       v:1,gold:50,rep:0,runs:0,wins:0,
+       party:[0,1,null,null],selectedOrder:0,
+@@ -190,7 +283,7 @@
+     };
+   }
+ 
+-  let TV=null,TAB='orders',SHOP_FLT='all',OPEN_RES=null;
++  let TV=null,TAB='orders',SHOP_FLT='cons',OPEN_RES=null;
+ 
+   function load(){
+     if(TV)return TV;
+@@ -203,8 +296,11 @@
+           if(!Array.isArray(v.bag))v.bag=[];
+           v.cons=Object.assign(emptyCons(),v.cons||{});
+           let migBag=false;
++          v.bag=v.bag.map(mapGearId).filter(id=>!!gearById(id));   // t275: миграция старых id предметов
+           v.heroes.forEach(h=>{
++            if(!Array.isArray(h.skills))h.skills=[];   // t275: выбранные умения дерева
+             if(!h.eq||typeof h.eq!=='object')h.eq={weapon:null,armor:null,amulet:null};
++            for(const sl of ['weapon','armor','amulet']){if(h.eq[sl])h.eq[sl]=mapGearId(h.eq[sl]);}
+             // t270: переносим личные расходники из t268 обратно в общую сумку группы
+             if(h.bag&&typeof h.bag==='object'){
+               for(const [k,cnt] of Object.entries(h.bag)){
+@@ -248,7 +344,11 @@
+   }
+ 
+   function canLvlUp(h){
+-    return h.lvl<5&&h.xp>=XP_LVL[h.lvl];
++    return h.lvl<MAX_LVL&&h.xp>=XP_LVL[h.lvl];
++  }
++  function skillPtsOf(h){
++    if(!h||!window.SKILL_TREE||!HERO_CLASSES[h.id])return 0;
++    return window.SKILL_TREE.pendingTiers(HERO_CLASSES[h.id].id,h.lvl,h.skills||[]).length;
+   }
+ 
+   function baseSkillCd(heroId){
+@@ -290,7 +390,7 @@
+       </div>
+       <div class="tvtabs" role="tablist">
+         <button type="button" role="tab" class="${TAB==='orders'?'on':''}" data-tab="orders">📜 Заказы</button>
+-        <button type="button" role="tab" class="${TAB==='party'?'on':''}" data-tab="party">⚔ Отряд <em>${pIds.length}/4</em>${tv.heroes.some(canLvlUp)?'<i class="tvdot"></i>':''}</button>
++        <button type="button" role="tab" class="${TAB==='party'?'on':''}" data-tab="party">⚔ Отряд <em>${pIds.length}/4</em>${tv.heroes.some(h=>canLvlUp(h)||skillPtsOf(h)>0)?'<i class="tvdot"></i>':''}</button>
+         <button type="button" role="tab" class="${TAB==='shop'?'on':''}" data-tab="shop">🛒 Лавка</button>
+       </div>
+     </div>`;
+@@ -364,19 +464,20 @@
+             <span class="tvslotadd">Выбрать</span>
+           </button>
+           <button type="button" class="tvinvbtn empty" disabled>🎒<span>—</span></button>
++          <button type="button" class="tvskbtn empty" disabled>🌟<span>—</span></button>
+         </div>`;
+       }
+       const h=tv.heroes[hid],c=HERO_CLASSES[h.id],b=heroBonuses(h);
+-      const lvlReady=canLvlUp(h);
+-      const nextXp=h.lvl<5?XP_LVL[h.lvl]:null,curXpBase=XP_LVL[h.lvl-1]||0;
++      const lvlReady=canLvlUp(h),skPts=skillPtsOf(h);
++      const nextXp=h.lvl<MAX_LVL?XP_LVL[h.lvl]:null,curXpBase=XP_LVL[h.lvl-1]||0;
+       const xpPct=nextXp?Math.min(100,Math.max(0,Math.round(((h.xp-curXpBase)/(nextXp-curXpBase))*100))):100;
+-      const eqCnt=heroGearCount(h);
++      const eqCnt=heroGearCount(h),skCnt=(h.skills||[]).length;
+       return `<div class="tvslotcol">
+-        <button type="button" class="tvslot on ${lvlReady?'lvlup':''}" data-slot="${idx}" aria-label="Слот ${idx+1}: ${esc(c.cls)}">
++        <button type="button" class="tvslot on ${lvlReady||skPts?'lvlup':''}" data-slot="${idx}" aria-label="Слот ${idx+1}: ${esc(c.cls)}">
+           <div class="tvslotav">
+             <img src="${PORTRAITS[h.id]}" alt="">
+             <span class="tvslotlvl">Ур.${h.lvl}</span>
+-            ${lvlReady?'<span class="tvslotup" title="Готов уровень">⬆</span>':''}
++            ${lvlReady?'<span class="tvslotup" title="Готов уровень">⬆</span>':skPts?'<span class="tvslotup sk" title="Доступен выбор навыка">🌟</span>':''}
+             ${h.injured?'<span class="tvslotinj" title="Травма −1 ♥">🩹</span>':''}
+           </div>
+           <div class="tvslotnm">${esc(c.cls)}</div>
+@@ -386,14 +487,19 @@
+         <button type="button" class="tvinvbtn" data-inv="${h.id}" aria-label="Инвентарь: ${esc(c.cls)}">
+           🎒<span>Инвентарь</span><em>${eqCnt}/3</em>
+         </button>
++        <button type="button" class="tvskbtn ${skPts?'glow':''}" data-skills="${h.id}" aria-label="Навыки: ${esc(c.cls)}">
++          🌟<span>Навыки</span><em>${skPts?`+${skPts}`:`${skCnt}/3`}</em>
++        </button>
+       </div>`;
+     }).join('');
+ 
+     // компактная сводка отряда, быстрые действия (уровень / лечение) и общий пул
+     const lvlHeroes=tv.heroes.filter(canLvlUp);
++    const skHeroes=tv.heroes.filter(h=>skillPtsOf(h)>0);
+     const injHeroes=tv.heroes.filter(h=>h.injured);
+-    const quickHtml=(lvlHeroes.length||injHeroes.length)?`<div class="tvpacts">
++    const quickHtml=(lvlHeroes.length||skHeroes.length||injHeroes.length)?`<div class="tvpacts">
+       ${lvlHeroes.map(h=>`<button type="button" class="tvupbtn" data-lvl="${h.id}">⬆ ${esc(HERO_CLASSES[h.id].cls)} (ур. ${h.lvl+1})</button>`).join('')}
++      ${skHeroes.map(h=>`<button type="button" class="tvupbtn sk" data-skills="${h.id}">🌟 ${esc(HERO_CLASSES[h.id].cls)}: навык!</button>`).join('')}
+       ${injHeroes.map(h=>`<button type="button" class="tvhealbtn" data-heal="${h.id}" ${tv.gold<HEAL_COST?'disabled':''}>🩹 ${esc(HERO_CLASSES[h.id].cls)} (${HEAL_COST} 🪙)</button>`).join('')}
+     </div>`:'';
+ 
+@@ -424,36 +530,43 @@
+       ${poolSummary}`;
+   }
+ 
+-  // t268: вкладка «Лавка» — без выбора героев, 2 части: верх витрина / низ общий пул группы
++  // t275: вкладка «Лавка» — 8 фильтров-чипов, круглые .webp иконки, редкость 1..5, верх витрина / низ общий пул
+   function paintShop(tv){
+     const rk=rankOf(tv.rep).cur.r;
+-    const consHtml=CONS.map(it=>{
+-      const lock=it.rank>rk,cnt=(tv.cons&&tv.cons[it.id])||0;
+-      return `<div class="tvitem ${lock?'lock':''}">
+-        <div class="tvitic">${it.ic}</div>
+-        <div class="tvitinf"><b>${esc(it.n)}</b>${cnt?` <em>в пуле: ×${cnt}</em>`:''}<small>${esc(it.d)}</small></div>
+-        <button type="button" class="tvbuy" data-buyc="${it.id}" ${lock||tv.gold<it.cost?'disabled':''}>${lock?`Ранг ${it.rank}`:`${it.cost} 🪙`}</button>
+-      </div>`;
+-    }).join('');
+-    const gearHtml=GEAR.map(it=>{
+-      const lock=it.rank>rk;
+-      const inPool=tv.bag.filter(x=>x===it.id).length;
+-      return `<div class="tvitem ${lock?'lock':''}">
+-        <div class="tvitic">${it.ic}</div>
+-        <div class="tvitinf"><b>${esc(it.n)}</b> <em>${SLOT_N[it.slot]}${inPool?` · в пуле ×${inPool}`:''}</em><small>${esc(it.d)}</small></div>
+-        <button type="button" class="tvbuy" data-buyg="${it.id}" ${lock||tv.gold<it.cost?'disabled':''}>${lock?`Ранг ${it.rank}`:`${it.cost} 🪙`}</button>
+-      </div>`;
+-    }).join('');
+-
++    const chips=SHOP_CATS.map(c=>`<button type="button" class="${SHOP_FLT===c.id?'on':''}" data-sflt="${c.id}">${esc(c.n)}</button>`).join('');
+     let vitrine='';
+-    if(SHOP_FLT==='all'||SHOP_FLT==='cons')vitrine+=`<div class="tvsubsec">Расходники</div><div class="tvlist">${consHtml}</div>`;
+-    if(SHOP_FLT==='all'||SHOP_FLT==='gear')vitrine+=`<div class="tvsubsec">Постоянное снаряжение</div><div class="tvlist">${gearHtml}</div>`;
++    if(SHOP_FLT==='cons'){
++      const consHtml=CONS.map(it=>{
++        const lock=it.rank>rk,cnt=(tv.cons&&tv.cons[it.id])||0;
++        return `<div class="tvitem ${lock?'lock':''}">
++          <img class="tvgimg rar-1" src="${it.img}" alt="">
++          <div class="tvitinf"><b>${esc(it.n)}</b>${cnt?` <em>в пуле: ×${cnt}</em>`:''}<small>${esc(it.d)}</small></div>
++          <button type="button" class="tvbuy" data-buyc="${it.id}" ${lock||tv.gold<it.cost?'disabled':''}>${lock?`Ранг ${it.rank}`:`${it.cost} 🪙`}</button>
++        </div>`;
++      }).join('');
++      vitrine=`<div class="tvlist">${consHtml}</div>`;
++    }else{
++      const list=GEAR.filter(g=>g.cat===SHOP_FLT);
++      const gearHtml=list.map(it=>{
++        const lock=it.rank>rk;
++        const inPool=tv.bag.filter(x=>x===it.id).length;
++        return `<div class="tvitem rar-row-${it.rar} ${lock?'lock':''}">
++          <img class="tvgimg rar-${it.rar}" src="${it.img}" alt="">
++          <div class="tvitinf">
++            <b class="rar-t-${it.rar}">${esc(it.n)}</b>
++            <em class="rar-b-${it.rar}">${RAR_N[it.rar]}</em>${inPool?` <em>×${inPool}</em>`:''}
++            <small>${esc(it.d)}${lock?` · Ранг ${it.rank}`:''}</small>
++          </div>
++          <button type="button" class="tvbuy" data-buyg="${it.id}" ${lock||tv.gold<it.cost?'disabled':''}>${lock?`Ранг ${it.rank}`:`${it.cost} 🪙`}</button>
++        </div>`;
++      }).join('');
++      vitrine=`<div class="tvlist">${gearHtml}</div>`;
++    }
+ 
+-    // нижняя часть: общий пул группы
+     const poolConsRows=CONS.filter(it=>(tv.cons[it.id]||0)>0).map(it=>{
+       const cnt=tv.cons[it.id],sell=Math.floor(it.cost/2);
+       return `<div class="tvpoolit">
+-        <span class="tvpoolic">${it.ic}</span>
++        <img class="tvgimg sm rar-1" src="${it.img}" alt="">
+         <div class="tvpoolinf"><b>${esc(it.n)} <em>×${cnt}</em></b><small>${esc(it.d)}</small></div>
+         <button type="button" class="sell" data-sellc="${it.id}" title="Продать 1 шт.">+${sell} 🪙</button>
+       </div>`;
+@@ -462,8 +575,8 @@
+       const it=gearById(id);if(!it)return'';
+       const sell=Math.floor(it.cost/2);
+       return `<div class="tvpoolit">
+-        <span class="tvpoolic">${it.ic}</span>
+-        <div class="tvpoolinf"><b>${esc(it.n)}</b><small>${SLOT_N[it.slot]} · ${esc(it.d)}</small></div>
++        <img class="tvgimg sm rar-${it.rar}" src="${it.img}" alt="">
++        <div class="tvpoolinf"><b class="rar-t-${it.rar}">${esc(it.n)}</b><small>${SLOT_N[it.slot]} · ${RAR_N[it.rar]} · ${esc(it.d)}</small></div>
+         <button type="button" class="sell" data-bagsell="${idx}" title="Продать предмет">+${sell} 🪙</button>
+       </div>`;
+     }).join('');
+@@ -473,14 +586,8 @@
+       :`<div class="tvpoolempty">Общий пул пока пуст. Купленные вещи появятся здесь — раздайте их героям в «Отряде».</div>`;
+ 
+     return `<div class="tvshop-top">
+-        <div class="tvpane-hd">
+-          <span>Витрина лавки</span>
+-          <div class="tvflt">
+-            <button type="button" class="${SHOP_FLT==='all'?'on':''}" data-sflt="all">Всё</button>
+-            <button type="button" class="${SHOP_FLT==='cons'?'on':''}" data-sflt="cons">Расх.</button>
+-            <button type="button" class="${SHOP_FLT==='gear'?'on':''}" data-sflt="gear">Снар.</button>
+-          </div>
+-        </div>
++        <div class="tvpane-hd"><span>Витрина лавки</span><em>Ранг ${rk}</em></div>
++        <div class="tvcatbar">${chips}</div>
+         <div class="tvshop-scroll">${vitrine}</div>
+       </div>
+       <div class="tvshop-bot">
+@@ -507,7 +614,7 @@
+       const inSlot=tv.party.indexOf(h.id);
+       const isCur=inSlot===slotIdx;
+       const lvlReady=canLvlUp(h);
+-      const nextXp=h.lvl<5?XP_LVL[h.lvl]:null;
++      const nextXp=h.lvl<MAX_LVL?XP_LVL[h.lvl]:null;
+       const stTxt=['str','dex','int'].map(k=>`${STATS[k].s} ${fmtStat((c.st[k]||0)+(b.st[k]||0))}`).join(' · ');
+       return `<div class="tvpickrow ${isCur?'cur':inSlot>=0?'busy':''}">
+         <button type="button" class="tvpickmain" data-setslot="${slotIdx}:${h.id}">
+@@ -549,11 +656,13 @@
+       return `<span class="${b.st[k]>0?'up':''}">${STATS[k].s} <b>${fmtStat(v)}</b></span>`;
+     }).join('');
+ 
++    const skPts=skillPtsOf(h);
+     const eqHtml=['weapon','armor','amulet'].map(sl=>{
+       const id=h.eq&&h.eq[sl],it=id?gearById(id):null;
+       return it
+-        ?`<button type="button" class="tvinvslot on" data-invun="${h.id}:${sl}" title="Снять в общий пул">
+-            <small>${SLOT_N[sl]}</small><b>${it.ic} ${esc(it.n)}</b><em>${esc(it.d)} · ✕</em>
++        ?`<button type="button" class="tvinvslot on rar-row-${it.rar}" data-invun="${h.id}:${sl}" title="Снять в общий пул">
++            <div class="tvinvslhd"><img class="tvgimg xs rar-${it.rar}" src="${it.img}" alt=""><small>${SLOT_N[sl]}</small></div>
++            <b class="rar-t-${it.rar}">${esc(it.n)}</b><em>${esc(it.d)} · ✕</em>
+           </button>`
+         :`<div class="tvinvslot"><small>${SLOT_N[sl]}</small><span>Пусто</span></div>`;
+     }).join('');
+@@ -561,8 +670,8 @@
+     const poolGear=tv.bag.map((id,idx)=>{
+       const it=gearById(id);if(!it)return'';
+       return `<div class="tvinvrow">
+-        <span class="tvpoolic">${it.ic}</span>
+-        <div class="tvpoolinf"><b>${esc(it.n)}</b><small>${SLOT_N[it.slot]} · ${esc(it.d)}</small></div>
++        <img class="tvgimg sm rar-${it.rar}" src="${it.img}" alt="">
++        <div class="tvpoolinf"><b class="rar-t-${it.rar}">${esc(it.n)}</b><small>${SLOT_N[it.slot]} · ${RAR_N[it.rar]} · ${esc(it.d)}</small></div>
+         <button type="button" class="tvinvact" data-inveq="${h.id}:${idx}">Надеть</button>
+       </div>`;
+     }).join('');
+@@ -578,10 +687,11 @@
+           <button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button>
+         </div>
+         <div class="tvhstats">${stHtml}</div>
+-        ${lvlReady||h.injured?`<div class="tvhbtns" style="margin-top:6px">
++        <div class="tvhbtns" style="margin-top:6px">
++          <button type="button" class="tvskbtn inline ${skPts?'glow':''}" data-skills="${h.id}">🌟 Навыки (${(h.skills||[]).length}/3)${skPts?` · +${skPts}`:''}</button>
+           ${lvlReady?`<button type="button" class="tvupbtn" data-lvl="${h.id}">⬆ Уровень!</button>`:''}
+           ${h.injured?`<button type="button" class="tvhealbtn" data-heal="${h.id}" data-reinv="${h.id}" ${tv.gold<HEAL_COST?'disabled':''}>🩹 Лечить (${HEAL_COST} 🪙)</button>`:''}
+-        </div>`:''}
++        </div>
+         <div class="tvsubsec">Снаряжение героя (тап — снять в пул)</div>
+         <div class="tvinv-eq">${eqHtml}</div>
+       </div>
+@@ -593,6 +703,81 @@
+     </div>`,true);
+   }
+ 
++  // t275: окно «Дерево умений» (3 ступени: ур. 3 / ур. 6 / ур. 9, выбор 1 из 3)
++  function openSkillPop(hid, previewId){
++    const tv=load(),h=tv.heroes[hid];if(!h||!window.SKILL_TREE)return;
++    const c=HERO_CLASSES[h.id],nodes=window.SKILL_TREE.forHero(c.id);
++    const chosen=new Set(h.skills||[]);
++    const pend=window.SKILL_TREE.pendingTiers(c.id,h.lvl,h.skills||[]);
++    const tiers=[1,2,3];
++    // выберем какой узел показать в деталях внизу
++    let sel=previewId?nodes.find(x=>x.id===previewId):null;
++    if(!sel&&pend.length)sel=nodes.find(x=>x.tier===pend[0]);
++    if(!sel)sel=nodes.find(x=>chosen.has(x.id))||nodes[0];
++
++    const rowsHtml=tiers.map(t=>{
++      const reqLvl=window.SKILL_TREE.LVLS[t-1];
++      const unlocked=h.lvl>=reqLvl;
++      const pickedNode=window.SKILL_TREE.chosenForTier(c.id,h.skills||[],t);
++      const tNodes=nodes.filter(x=>x.tier===t);
++      const stLbl=pickedNode?'✓ Выбрано':unlocked?'Выберите 1 из 3':`🔒 Откроется на ур. ${reqLvl}`;
++      return `<div class="tvskrow ${unlocked&&!pickedNode?'ready':''}">
++        <div class="tvskrowhd"><b>Ступень ${['I','II','III'][t-1]} · ур. ${reqLvl}</b><span>${stLbl}</span></div>
++        <div class="tvskgrid">${tNodes.map(sk=>{
++          const isPicked=chosen.has(sk.id);
++          const isAvail=unlocked&&!pickedNode;
++          const isSel=sel&&sel.id===sk.id;
++          const cls=isPicked?'picked':isAvail?'avail':!unlocked?'locked':'dim';
++          return `<button type="button" class="tvsknode ${cls} ${isSel?'sel':''}" data-skprev="${h.id}:${sk.id}">
++            <div class="tvskicw">
++              <img src="${sk.icon}" alt="">
++              ${isPicked?'<i class="tvskchk">✓</i>':!unlocked?'<i class="tvsklk">🔒</i>':''}
++            </div>
++            <b>${esc(sk.name)}</b>
++            <small>${esc(sk.short)}</small>
++          </button>`;
++        }).join('')}</div>
++      </div>`;
++    }).join('');
++
++    let detHtml='';
++    if(sel){
++      const reqLvl=window.SKILL_TREE.LVLS[sel.tier-1];
++      const unlocked=h.lvl>=reqLvl;
++      const pickedInTier=window.SKILL_TREE.chosenForTier(c.id,h.skills||[],sel.tier);
++      const isPicked=chosen.has(sel.id);
++      const canPick=unlocked&&!pickedInTier;
++      detHtml=`<div class="tvskdet">
++        <div class="tvskdethd">
++          <img src="${sel.icon}" alt="">
++          <div>
++            <b>${esc(sel.name)}</b>
++            <small>Ступень ${['I','II','III'][sel.tier-1]} (ур. ${reqLvl})${sel.stage2?' · <em class="tvsoon">эффект скоро</em>':''}</small>
++          </div>
++        </div>
++        <p>${esc(sel.desc)}</p>
++        ${canPick?`<button type="button" class="primary tvskpickbtn" data-picksk="${h.id}:${sel.id}">✓ Выбрать умение</button>`:
++          isPicked?`<div class="tvskstate ok">✓ Умение изучено</div>`:
++          !unlocked?`<div class="tvskstate">Откроется на ${reqLvl} уровне (сейчас ур. ${h.lvl})</div>`:
++          `<div class="tvskstate">На этой ступени уже выбрано: ${esc(pickedInTier.name)}</div>`}
++      </div>`;
++    }
++
++    showPop(`<div class="tvskwrap">
++      <div class="tvpophd">
++        <div class="tvinvh">
++          <img src="${PORTRAITS[h.id]}" alt="">
++          <div><b>${esc(c.cls)} · Навыки</b> <span class="tvlvl">Ур.${h.lvl}</span>
++          <small>${pend.length?`Доступно очков выбора: ${pend.length}`:`Изучено: ${(h.skills||[]).length} из 3`}</small></div>
++        </div>
++        <button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button>
++      </div>
++      <div class="tvskbody">${rowsHtml}</div>
++      ${detHtml}
++      <button type="button" class="tvpopx" data-pop="close">Готово</button>
++    </div>`,true);
++  }
++
+   function openLvlPop(heroId){
+     const tv=load(),h=tv.heroes[heroId];if(!h||!canLvlUp(h))return;
+     const c=HERO_CLASSES[h.id],cdOk=canTakeCdUp(h);
+@@ -628,7 +813,12 @@
+           if(k==='cd'&&!canTakeCdUp(h))return;
+           h.lvl++;h.ups.push(k);save();hidePop();paint();
+           if(typeof sfx==='function')sfx('success');
+-          toast(`${HERO_CLASSES[h.id].cls} достиг уровня ${h.lvl}!`,2200);
++          if(skillPtsOf(h)>0){
++            toast(`${HERO_CLASSES[h.id].cls}: уровень ${h.lvl}! Выберите новое умение.`,2600);
++            openSkillPop(h.id);
++          }else{
++            toast(`${HERO_CLASSES[h.id].cls} достиг уровня ${h.lvl}!`,2200);
++          }
+         }
+         return;
+       }
+@@ -675,6 +865,21 @@
+       }
+ 
+ 
++      if(b.dataset.skills!=null){openSkillPop(+b.dataset.skills);return;}
++      if(b.dataset.skprev){const [hid,sid]=b.dataset.skprev.split(':');openSkillPop(+hid,sid);return;}
++      if(b.dataset.picksk){
++        const [hid,sid]=b.dataset.picksk.split(':'),h=tv.heroes[+hid];
++        if(h&&window.SKILL_TREE){
++          const c=HERO_CLASSES[h.id],sk=window.SKILL_TREE.byId(c.id,sid);
++          if(sk&&h.lvl>=window.SKILL_TREE.LVLS[sk.tier-1]&&!window.SKILL_TREE.chosenForTier(c.id,h.skills||[],sk.tier)){
++            if(!Array.isArray(h.skills))h.skills=[];
++            h.skills.push(sk.id);save();paint();openSkillPop(h.id,sk.id);
++            if(typeof sfx==='function')sfx('success');
++            toast(`${c.cls} изучает: ${sk.name}!`,2200);
++          }
++        }
++        return;
++      }
+       if(b.dataset.lvl!=null){openLvlPop(+b.dataset.lvl);return;}
+       if(b.dataset.heal!=null){
+         const hid=+b.dataset.heal,h=tv.heroes[hid];
+@@ -785,6 +990,7 @@
+         depth:run.order.depth||1,
+         partyIds:run.party.slice(),
+         lvls:run.party.map(h=>(tv.heroes[h]||{}).lvl||1),
++        skills:Object.fromEntries(run.party.map(hid=>[hid,((tv.heroes[hid]||{}).skills||[]).slice()])),
+         pool
+       }
+     });
+@@ -904,7 +1110,10 @@
+     rollOrders:()=>{const tv=load();tv.orders=genOrders(tv.rep,false,tv.heroes);tv.selectedOrder=0;save();paint();return tv.orders;},   // t265
+     orderMods,TIERS,PACKS,checkBonus,
+     canLvlUp,
++    MAX_LVL,
+     XP_LVL,
++    skillPtsOf,
++    openSkillPop,
+     CONS,
+     GEAR
+   };
+
+# New files added in t275:
+# - js/skilltree.js (8 heroes x 3 tiers x 3 skills = 72 nodes)
+# - img/skills/*.webp (17 transparent 128x128 skill icons)
+# - img/gear/*.webp (72 transparent 128x128 gear/potion icons + 5 consumable icons: lockpick, medkit, torch, ration, bandage)
