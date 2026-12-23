@@ -1,0 +1,300 @@
+--- a/index.html
++++ b/index.html
+@@ -1,12 +1,12 @@
+ <!doctype html>
+ <html lang="ru"><head><meta charset="utf-8">
+ <meta http-equiv="Cache-Control" content="no-cache">
+-<script>window.BUILD="t279";</script>
++<script>window.BUILD="t280";</script>
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,interactive-widget=resizes-visual">
+ <title>Логово дракона 3D</title>
+ <meta name="claude:viewport-fit-sides" content="cover">
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+-<link rel="stylesheet" href="css/game.css?v=t279">   <!-- t184: стили игры (были здесь inline) -->
++<link rel="stylesheet" href="css/game.css?v=t280">   <!-- t184: стили игры (были здесь inline) -->
+ <!-- Заставка студии при каждом запуске: белый экран, логотип 514+lab плавно появляется и исчезает, затем белый фон тает и открывается игра.
+      Игра, 3D и загрузка ресурсов идут под заставкой параллельно; если загрузка дольше — после заставки виден обычный загрузчик игры.
+      Тап по заставке — пропустить. При prefers-reduced-motion — короче и без плавности. -->
+@@ -159,37 +159,37 @@
+   </div>
+ </div>
+ 
+-<script src="js/vkads.js?v=t279"></script>   <!-- t184: реклама ВКонтакте (VK Bridge) -->
++<script src="js/vkads.js?v=t280"></script>   <!-- t184: реклама ВКонтакте (VK Bridge) -->
+ 
+ <!-- t184: основной код игры разнесён по js/*.js (порядок важен: как в прежнем inline-скрипте) -->
+-<script src="js/core.js?v=t279"></script>
+-<script src="js/modes.js?v=t279"></script>
+-<script src="js/ui.js?v=t279"></script>
+-<script src="js/net.js?v=t279"></script>
+-<script src="js/turn.js?v=t279"></script>
+-<script src="js/descent.js?v=t279"></script>
+-<script src="js/monsters.js?v=t279"></script>
+-<script src="js/scenario.js?v=t279"></script>
+-<script src="js/combat.js?v=t279"></script>
+-<script src="js/skills.js?v=t279"></script>
+-<script src="js/events.js?v=t279"></script>
+-<script src="js/hunters.js?v=t279"></script>
+-<script src="js/ai.js?v=t279"></script>
+-<script src="js/sound.js?v=t279"></script>
+-<script src="js/items.js?v=t279"></script>
+-<script src="js/board.js?v=t279"></script>
+-<script src="js/hud.js?v=t279"></script>
+-<script src="js/skilltree.js?v=t279"></script>
+-<script src="js/tavern.js?v=t279"></script>
+-<script src="js/main.js?v=t279"></script>
++<script src="js/core.js?v=t280"></script>
++<script src="js/modes.js?v=t280"></script>
++<script src="js/ui.js?v=t280"></script>
++<script src="js/net.js?v=t280"></script>
++<script src="js/turn.js?v=t280"></script>
++<script src="js/descent.js?v=t280"></script>
++<script src="js/monsters.js?v=t280"></script>
++<script src="js/scenario.js?v=t280"></script>
++<script src="js/combat.js?v=t280"></script>
++<script src="js/skills.js?v=t280"></script>
++<script src="js/events.js?v=t280"></script>
++<script src="js/hunters.js?v=t280"></script>
++<script src="js/ai.js?v=t280"></script>
++<script src="js/sound.js?v=t280"></script>
++<script src="js/items.js?v=t280"></script>
++<script src="js/board.js?v=t280"></script>
++<script src="js/hud.js?v=t280"></script>
++<script src="js/skilltree.js?v=t280"></script>
++<script src="js/tavern.js?v=t280"></script>
++<script src="js/main.js?v=t280"></script>
+ <script>
+ /* t123: проверка, что рамка поля (img/frame3.webp) доступна; иначе — запасная CSS-рамка (html.nof3) */
+ (function(){var i=new Image();i.onerror=function(){document.documentElement.classList.add('nof3');try{console.warn('frame3.webp не загрузился — запасная рамка');}catch(e){}};i.src='img/frame3.webp?v=t123';})();
+ </script>
+-<script src="lib/three.min.js?v=t279"></script>
+-<script src="assets.js?v=t279"></script>
+-<script src="three3d.js?v=t279"></script>
+-<script src="die3d.js?v=t279"></script>
++<script src="lib/three.min.js?v=t280"></script>
++<script src="assets.js?v=t280"></script>
++<script src="three3d.js?v=t280"></script>
++<script src="die3d.js?v=t280"></script>
+ <!-- PORTRAIT (t158): игра — только в портрете. На сенсорных устройствах в альбомной ориентации — заглушка «Поверните телефон»; игра под ней не сбрасывается. ПК с мышью не блокируется. -->
+ <style>
+ #rotate{display:none}
+@@ -211,5 +211,5 @@
+   document.addEventListener('webkitfullscreenchange',function(){lock();});
+   try{if(matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)addEventListener('pointerdown',lock,{once:true});}catch(e){}})();
+ </script>
+-<script src="js/heroselect.js?v=t279"></script>   <!-- t184: экран выбора героя (fx3) -->
+-<script src="js/menufire.js?v=t279"></script>   <!-- t184: пламя главного меню -->
++<script src="js/heroselect.js?v=t280"></script>   <!-- t184: экран выбора героя (fx3) -->
++<script src="js/menufire.js?v=t280"></script>   <!-- t184: пламя главного меню -->
+
+--- a/css/game.css
++++ b/css/game.css
+@@ -1756,3 +1756,53 @@
+ .tvskreq{font-size:11px;font-weight:700;color:#ffb997;padding:2px 7px;border-radius:6px;background:rgba(120,45,30,.28);border:1px solid rgba(255,155,115,.35)}
+ .tvskreq.ok{color:#8df59b;background:rgba(30,95,55,.28);border-color:rgba(141,245,155,.35)}
+ .tvbase{font-style:normal;color:#8df59b;padding:0 5px;border-radius:6px;background:rgba(95,211,110,.16);border:1px solid rgba(95,211,110,.35)}
++
++/* ===== t280: пергаментные заказы, новые иконки вкладок Таверны, 3D-выбор поверх Таверны, иконки действий ===== */
++#mainmenu.mmhero{z-index:60}
++.mmhbadge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;background:rgba(236,198,106,.2);border:1px solid rgba(236,198,106,.55);color:#ffe07d;font-style:normal;font-size:11px;font-weight:800;vertical-align:middle}
++.mmhacts .mmhrem{border-color:rgba(255,130,115,.55)!important;color:#ffd0c8!important}
++
++/* Вкладки Таверны с круглыми .webp иконками */
++.tavern .tvtabs button{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 4px;min-width:0}
++.tvtabic{width:24px;height:24px;border-radius:50%;object-fit:contain;flex:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.65))}
++.tavern .tvtabs button.on .tvtabic{filter:drop-shadow(0 0 6px rgba(255,214,89,.75))}
++
++/* Лист задания Таверны в виде пергамента с кинжалом */
++.tvords{gap:10px}
++.tavern button.tvord{
++  border:0;border-image:none;border-radius:6px;
++  background:url('../img/ui/parchment.webp') center/100% 100% no-repeat;
++  padding:18px 26px 20px 24px;
++  color:#2b1a0c;text-align:left;
++  box-shadow:none;
++  filter:drop-shadow(0 4px 8px rgba(0,0,0,.55));
++  opacity:.9;
++  transition:filter .18s,opacity .18s,transform .15s
++}
++.tavern button.tvord.on{
++  opacity:1;
++  filter:drop-shadow(0 0 10px rgba(255,214,89,.78)) drop-shadow(0 5px 10px rgba(0,0,0,.65))
++}
++.tavern button.tvord .tvordart{
++  margin:0 26px 7px 0;padding:6px 8px;min-height:42px;
++  border-radius:7px;border:1.5px solid rgba(92,54,20,.65);
++  box-shadow:inset 0 0 0 999px rgba(20,12,6,.48),0 2px 5px rgba(45,24,8,.35)
++}
++.tavern button.tvord .tvordname{color:#261306;font-size:15px;font-weight:900;text-shadow:0 1px 0 rgba(255,244,214,.55);padding-right:16px}
++.tavern button.tvord .tvordgoal{color:#4a2d14;font-size:12px;font-weight:600;line-height:1.3}
++.tavern button.tvord .tvpack{background:rgba(76,46,20,.14);border:1px solid rgba(86,52,22,.42);color:#3a200c}
++.tavern button.tvord .tvbon{background:rgba(138,76,12,.16);border:1px solid rgba(138,76,12,.45);color:#4a2406}
++.tavern button.tvord .tvbon b{color:#1d6b28}
++.tavern button.tvord .tvordrew{gap:6px;margin-top:4px}
++.tavern button.tvord .tvordrew span{background:rgba(68,38,14,.14);border:1px solid rgba(86,52,22,.38);color:#2d1706;font-weight:800;padding:2px 7px;border-radius:7px}
++.tavern button.tvord .tvpen{background:rgba(148,46,24,.16);border:1px solid rgba(148,46,24,.48);color:#751c0c;font-weight:700}
++.tavern button.tvord .tvdanger{background:rgba(155,30,20,.18);border:1px solid rgba(155,30,20,.55);color:#7d1208;font-weight:800}
++
++/* Новые круглые .webp иконки контекстных действий в игре */
++:root button.acti[data-k=revive]{background-image:url(../img/ui/act-help.webp);width:56px;height:56px;margin:-28px 0 0 -28px}
++:root button.acti[data-k=help]{background-image:url(../img/ui/act-help.webp);width:56px;height:56px;margin:-28px 0 0 -28px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.75)) drop-shadow(0 0 9px rgba(255,200,90,.85))}
++:root button.acti[data-k=carry]{background:transparent url(../img/ui/act-help.webp) center/contain no-repeat;border:0;width:56px;height:56px;margin:-28px 0 0 -28px;font-size:0;filter:drop-shadow(0 3px 6px rgba(0,0,0,.75)) drop-shadow(0 0 9px rgba(255,214,89,.85))}
++:root button.acti[data-k=ritual]{background-image:url(../img/ui/act-ritual.webp);width:58px;height:58px;margin:-29px 0 0 -29px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.75)) drop-shadow(0 0 10px rgba(95,180,255,.9))}
++:root button.acti[data-k=lock]{background-image:url(../img/ui/act-key.webp);width:56px;height:56px;margin:-28px 0 0 -28px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.75)) drop-shadow(0 0 10px rgba(255,214,89,.9))}
++:root button.acti[data-k=chest]{background-image:url(../img/ui/act-chest.webp);width:56px;height:56px;margin:-28px 0 0 -28px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.75)) drop-shadow(0 0 10px rgba(255,214,89,.9))}
++:root button.acti[data-k=chestpin]{background-image:url(../img/ui/act-chest.webp);width:38px;height:38px;margin:-19px 0 0 -19px;pointer-events:none;opacity:.92;filter:drop-shadow(0 2px 4px rgba(0,0,0,.75)) drop-shadow(0 0 6px rgba(255,214,89,.65))}
+
+--- a/js/tavern.js
++++ b/js/tavern.js
+@@ -401,9 +401,9 @@
+         <span>${rk.next?`Репутация ${tv.rep}/${nextRep} · награды ×${rk.cur.mul}`:`Макс. ранг · награды ×${rk.cur.mul}`}</span>
+       </div>
+       <div class="tvtabs" role="tablist">
+-        <button type="button" role="tab" class="${TAB==='orders'?'on':''}" data-tab="orders">📜 Заказы</button>
+-        <button type="button" role="tab" class="${TAB==='party'?'on':''}" data-tab="party">⚔ Отряд <em>${pIds.length}/4</em>${tv.heroes.some(h=>canLvlUp(h)||skillPtsOf(h)>0)?'<i class="tvdot"></i>':''}</button>
+-        <button type="button" role="tab" class="${TAB==='shop'?'on':''}" data-tab="shop">🛒 Лавка</button>
++        <button type="button" role="tab" class="${TAB==='orders'?'on':''}" data-tab="orders"><img class="tvtabic" src="img/ui/tab-orders.webp" alt=""><span>Заказы</span></button>
++        <button type="button" role="tab" class="${TAB==='party'?'on':''}" data-tab="party"><img class="tvtabic" src="img/ui/tab-party.webp" alt=""><span>Отряд</span><em>${pIds.length}/4</em>${tv.heroes.some(h=>canLvlUp(h)||skillPtsOf(h)>0)?'<i class="tvdot"></i>':''}</button>
++        <button type="button" role="tab" class="${TAB==='shop'?'on':''}" data-tab="shop"><img class="tvtabic" src="img/ui/tab-shop.webp" alt=""><span>Лавка</span></button>
+       </div>
+     </div>`;
+ 
+@@ -619,6 +619,35 @@
+   function hidePop(){const p=document.getElementById('tvPop');if(p){p.hidden=true;p.innerHTML='';}}
+ 
+   // t268: окно выбора героя в слот (0..3)
++  // t280: 3D-выбор героя для слота Таверны (переиспользует window.pickHero из js/heroselect.js)
++  async function openSlot3d(slotIdx){
++    if(typeof window.pickHero!=='function'){openSlotPop(slotIdx);return;}
++    const tv=load();
++    const curHid=tv.party[slotIdx];
++    const startId=curHid!=null?curHid:(tv.heroes.find(h=>!tv.party.includes(h.id))||tv.heroes[0]).id;
++    const k=await window.pickHero({
++      current:startId,
++      title:`Слот ${slotIdx+1} · Отряд Таверны`,
++      confirm:curHid!=null?'Выбрать героя':'Взять в отряд',
++      remove:curHid!=null,
++      swap:true,
++      taken:()=>tv.party.filter((id,i)=>id!=null&&i!==slotIdx),
++      takenBy:hid=>{const j=tv.party.indexOf(hid);return j>=0&&j!==slotIdx?`Слот ${j+1}`:'';},
++      badge:hid=>{const h=tv.heroes[hid];return h?`Ур.${h.lvl}${h.injured?' · 🩹':''}`:'';}
++    });
++    if(k==null)return;
++    if(k==='remove'){
++      tv.party[slotIdx]=null;save();paint();return;
++    }
++    if(typeof k==='number'&&k>=0&&k<8){
++      const prevSlot=tv.party.indexOf(k);
++      const displaced=tv.party[slotIdx];
++      tv.party[slotIdx]=k;
++      if(prevSlot>=0&&prevSlot!==slotIdx)tv.party[prevSlot]=displaced;
++      save();paint();
++    }
++  }
++
+   function openSlotPop(slotIdx){
+     const tv=load(),curId=tv.party[slotIdx];
+     const rows=tv.heroes.map(h=>{
+@@ -861,8 +890,8 @@
+       if(b.dataset.sflt){SHOP_FLT=b.dataset.sflt;paint();return;}
+       if(b.dataset.ord!=null){tv.selectedOrder=+b.dataset.ord;save();paint();return;}
+ 
+-      // t268: слоты отряда
+-      if(b.dataset.slot!=null){openSlotPop(+b.dataset.slot);return;}
++      // t280: 3D-выбор героя в слот отряда (как в Спуске), fallback на openSlotPop
++      if(b.dataset.slot!=null){openSlot3d(+b.dataset.slot);return;}
+       if(b.dataset.setslot){
+         const [si,hid]=b.dataset.setslot.split(':').map(Number);
+         if(si>=0&&si<4&&hid>=0&&hid<8){
+
+--- a/js/heroselect.js
++++ b/js/heroselect.js
+@@ -40,14 +40,14 @@
+   const root=document.createElement('div');root.className='mmhsel';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Выбор героя');
+   if(o.seat!=null&&window.SEATS&&SEATS[o.seat])root.style.setProperty('--hc',`var(${SEATS[o.seat].color})`);
+   const hp=typeof MAXHP==='number'?MAXHP:3;
+-  root.innerHTML=`<div class="mmhhead"><small>Выбор героя</small><b>${seatName?'Место: '+seatName:'Твой герой'}</b><span>Листай лица внизу, а модель можно крутить пальцем</span></div>
++  root.innerHTML=`<div class="mmhhead"><small>Выбор героя</small><b>${o.title||(seatName?'Место: '+seatName:'Твой герой')}</b><span>Листай лица внизу, а модель можно крутить пальцем</span></div>
+     <div class="mmhstage"><canvas aria-hidden="true"></canvas><img class="mmhfb" alt="" hidden><i class="mmhspin" aria-hidden="true"></i></div>
+     <div class="mmhside">
+-      <div class="mmhname"><small>Выбор героя${seatName?' · '+seatName:''}</small><b class="mmhn"></b></div>
++      <div class="mmhname"><small>${o.title||('Выбор героя'+(seatName?' · '+seatName:''))}</small><b class="mmhn"></b><em class="mmhbadge" hidden></em></div>
+       <div class="mmhchips" aria-label="Характеристики"></div>
+       <div class="mmhabil"><b></b><span></span><small></small></div>
+       <p class="mmhflav"></p><p class="mmhnote" hidden></p>
+-      <div class="mmhacts"><button type="button" class="ok" data-a="ok">${o.confirm||'Выбрать'}</button><button type="button" class="bk" data-a="back">← Назад</button></div>
++      <div class="mmhacts"><button type="button" class="ok" data-a="ok">${o.confirm||'Выбрать'}</button>${o.remove?'<button type="button" class="bk mmhrem" data-a="remove">✕ Снять</button>':''}<button type="button" class="bk" data-a="back">← Назад</button></div>
+     </div>
+     <div class="mmhfaces" role="listbox" aria-label="Герои">${P.map((src,k)=>`<button type="button" role="option" data-k="${k}" aria-label="${(HEROSEL.info[k]||{}).cls||'Герой '+(k+1)}"><span class="mmhf"><img alt="" src="${src}"></span><small>${(HEROSEL.info[k]||{}).cls||''}</small><u aria-hidden="true">🔒</u></button>`).join('')}</div>`;
+   mm.appendChild(root);
+@@ -178,6 +178,7 @@
+       b.title=t?(o.swap?'Занят другим местом — вы поменяетесь':'Этот герой уже занят'):'';});
+     const hc=(window.HERO_CLASSES||[])[cur],HS=window.HERO_STATS||{};
+     root.querySelector('.mmhn').textContent=hc?hc.cls:(info.cls||info.name);   // в заголовке — только класс (без прозвища)
++    const bd=root.querySelector('.mmhbadge');if(bd){const bt=o.badge?o.badge(cur):'';bd.textContent=bt||'';bd.hidden=!bt;}
+     // характеристики (модификаторы к d20): +2 — золотом, −1 — приглушённо; общие для всех ♥/d4/зелье — мелкой строкой
+     chips.innerHTML=hc?['str','dex','int','spi'].map(k=>{const v=hc.st[k]||0,S2=HS[k]||{s:k,i:'',n:k};return`<span class="${v>=2?'hi':v<0?'lo':''}" title="${S2.n}: ${v>0?'+':''}${v} к проверкам"><i>${S2.i}</i>${S2.s}<b>${v>0?'+':v<0?'−':''}${Math.abs(v)}</b></span>`;}).join(''):'';
+     const ab=root.querySelector('.mmhabil');ab.hidden=!hc;
+@@ -196,7 +197,7 @@
+     const b=faces.querySelector(`[data-k="${k}"]`);if(b&&center!==false){try{b.scrollIntoView({inline:'center',block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}catch(e){}}
+   }
+   faces.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)pick(+b.dataset.k);});
+-  root.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ok'&&!b.disabled)close(cur);else if(b.dataset.a==='back')close(null);});
++  root.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ok'&&!b.disabled)close(cur);else if(b.dataset.a==='remove')close('remove');else if(b.dataset.a==='back')close(null);});
+   const onKey=e=>{
+     if(!alive)return;
+     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(null);}
+
+--- a/js/scenario.js
++++ b/js/scenario.js
+@@ -246,7 +246,7 @@
+ const DASK={key:'',turn:-1,no:new Set()};
+ function daskCand(p){
+   const out=[];
+-  scnActs(p).forEach(a=>{if(a.a==='lever'||a.a==='cache'||a.a==='take'||a.a==='free')return;   // t219/t220: рычаг, механизмы и узник — кнопкой над объектом
++  scnActs(p).forEach(a=>{if(a.a==='lever'||a.a==='cache'||a.a==='take'||a.a==='free'||a.a==='ritual'||a.a==='uncurse'||a.a==='riftInt')return;   // t219/t280: рычаг, тайник, узник и ритуал — кнопкой над объектом
+     out.push({key:'scn'+a.a+a.r+','+a.c,q:a.q,sub:a.sub,d:a.d});});   // t169: действия сценария
+   // t247: вопрос «Взять пленника?» убран — достаточно кнопки с цепями над узником
+   // t137: вопрос «Помочь соратнику?» убран — поднимает значок двух фигурок над павшим (paintActIcons)
+@@ -264,7 +264,7 @@
+   const L=$('actLayer');if(!L)return;
+   const list=[];
+   if(ok&&p){const dd=descDoor(p);
+-    if(dd){const jm=jamAt(p,dd);list.push({k:jm?'jam':'door',key:(jm?'jam':'door')+dd.r+','+dd.c,a:[p.r,p.c],b:[dd.r,dd.c],h:.95,d:{k:'door'},t:jm?(doorStrong(p)?'Выбить заклинившую дверь (без проверки, действие)':`Выбить заклинившую дверь (Сила ${JAM.dc}, действие)`):'Открыть дверь (действие)'});}
++    if(dd){const lk=typeof lockedAt==='function'&&lockedAt(p,dd),jm=!lk&&jamAt(p,dd),dk=lk?'lock':jm?'jam':'door';list.push({k:dk,key:dk+dd.r+','+dd.c,a:[p.r,p.c],b:[dd.r,dd.c],h:.95,d:{k:'door'},t:lk?'Открыть запертую дверь (ключ или отмычка, действие)':jm?(doorStrong(p)?'Выбить заклинившую дверь (без проверки, действие)':`Выбить заклинившую дверь (Сила ${JAM.dc}, действие)`):'Открыть дверь (действие)'});}
+     descDown(p).forEach(q=>{const i=S.players.indexOf(q),no=reviveOk(p,q)?'':'нужен Набор первой помощи';list.push({k:'revive',key:'revive'+i+(no?'x':''),a:[q.r,q.c],h:1.55,d:{k:'revive',q:i},dis:no,t:no?`Нельзя поднять ${q.name}: ${no}`:q.mode==='dead'?`Поднять: ${q.name} (действие, набор ${mkLabel(p)})`:`Поднять: ${q.name} (действие)`});});
+     if(p.cls==='orc'&&!p.carry&&prisNear(p)){const w=whyCarry(p),at=S.scn.at;list.push({k:'carry',key:'carry'+(w?'x':''),a:at,h:1.45,d:{k:'carry'},dis:w,t:w?`Нельзя: ${w}`:'Взять пленника на плечи (−1 ♥)'});}   // t203
+     descHelp(p).forEach(q=>{const i=S.players.indexOf(q),H=heldBy(q);list.push({k:'help',key:'help'+i,a:[q.r,q.c],h:1.55,d:{k:'help',q:i},t:`Помочь: ${q.name} — ${H.q} (${H.stn} ${H.dc}, действие)`});});}
+@@ -272,13 +272,24 @@
+   if(ok&&p){const m=p.ap&&p.ap.act>0?descMerch(p):null;
+     if(m)list.push({k:'shop',key:'shop'+m.r+','+m.c,a:[m.r,m.c],h:1.75,d:{k:'shop'},t:m.kind==='P'?'Поторговать с Мухомором-зельеваром (покупка — действие)':'Поторговать с Боровиком-старьёвщиком (покупка — действие)'});
+     scnActs(p).forEach(a=>{const key='scn'+a.a+a.r+','+a.c;if(DASK.no.has(key))return;
+-      if(a.a==='lever'||a.a==='cache'||a.a==='take')list.push({k:'mech',key,a:[a.r,a.c],h:a.a==='lever'?1.5:1.35,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});
+-      else if(a.a==='free')list.push({k:'free',key,a:[a.r,a.c],h:1.6,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});});}
++      if(a.a==='cache')list.push({k:'chest',key,a:[a.r,a.c],h:1.35,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});
++      else if(a.a==='lever'||a.a==='take')list.push({k:'mech',key,a:[a.r,a.c],h:a.a==='lever'?1.5:1.35,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});
++      else if(a.a==='free')list.push({k:'free',key,a:[a.r,a.c],h:1.6,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});
++      else if(a.a==='ritual'||a.a==='uncurse'||a.a==='riftInt')list.push({k:'ritual',key,a:[a.r,a.c],h:1.55,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});});}
++  // t280: иконка сундука над всеми видимыми неоткрытыми сундуками на 3D-поле
++  if(S&&!S.over&&$('modal').hidden&&$('mainmenu').hidden&&(!document.getElementById('tavern')||document.getElementById('tavern').hidden)){
++    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
++      const x=cell(r,c);
++      if(x&&x.rev&&(x.ev==='chest'||(x.ev==='monster'&&x.mon===7&&!x.visited&&!x.mimicOpen))){
++        list.push({k:'chestpin',key:'cp'+r+','+c,a:[r,c],h:1.15,pin:1,t:'Сундук'});
++      }
++    }
++  }
+   const key=list.map(x=>x.key).join('|');
+   if(key===ACTI.key)return;
+   ACTI.key=key;ACTI.list=list;L.textContent='';
+-  list.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='acti';b.dataset.k=x.k;b.title=x.t;b.setAttribute('aria-label',x.t);b.style.display='none';if(x.k==='carry')b.textContent='⛓';if(x.dis){b.classList.add('dis');b.setAttribute('aria-disabled','true');}
+-    b.onclick=e=>{e.stopPropagation();if(x.dis){toast(x.t,2400);return;}ACTI.key='';ACTI.list=[];L.textContent='';L.hidden=true;act('dact',x.d);};L.appendChild(b);});
++  list.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='acti';b.dataset.k=x.k;b.title=x.t;b.setAttribute('aria-label',x.t);b.style.display='none';if(x.dis){b.classList.add('dis');b.setAttribute('aria-disabled','true');}
++    if(x.pin){b.tabIndex=-1;}else{b.onclick=e=>{e.stopPropagation();if(x.dis){toast(x.t,2400);return;}ACTI.key='';ACTI.list=[];L.textContent='';L.hidden=true;act('dact',x.d);};}L.appendChild(b);});
+   L.hidden=!list.length;
+   if(list.length&&!ACTI.raf)ACTI.raf=requestAnimationFrame(actPlace);
+ }
+
+# New UI assets in t280:
+# - img/ui/parchment.webp (900x600 transparent parchment with dagger)
+# - img/ui/{act-help,act-ritual,ui-checklist,tab-shop,tab-orders,tab-party,act-chest,act-key,ui-skull,ui-cauldron}.webp (10 x 128x128 transparent icons)
