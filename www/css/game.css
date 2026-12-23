@@ -1741,3 +1741,18 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 .tvskpickbtn{width:100%;min-height:36px;font-size:13.5px;font-weight:800}
 .tvskstate{font-size:11.5px;font-weight:700;color:var(--muted);text-align:center}
 .tvskstate.ok{color:#8df59b}
+
+/* ===== t279: дерево умений (цепочка I→II→III, ветки col-0..2, стрелки) ===== */
+.tvskmeta b{color:#ffe07d}
+.tvskpts{display:block;font-size:10px;color:#8fa8cf;line-height:1.2}
+.tvskarrows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:-4px 0;padding:0 7px}
+.tvskarr{text-align:center;font-size:13px;font-weight:900;line-height:1;color:rgba(125,156,204,.35)}
+.tvskarr.on{color:#ffd659;text-shadow:0 0 6px rgba(255,214,89,.65)}
+.tavern button.tvsknode{position:relative;overflow:hidden}
+.tavern button.tvsknode::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;opacity:.8}
+.tavern button.tvsknode.col-0::before{background:#f2c96b}
+.tavern button.tvsknode.col-1::before{background:#5fb4ff}
+.tavern button.tvsknode.col-2::before{background:#6de07c}
+.tvskreq{font-size:11px;font-weight:700;color:#ffb997;padding:2px 7px;border-radius:6px;background:rgba(120,45,30,.28);border:1px solid rgba(255,155,115,.35)}
+.tvskreq.ok{color:#8df59b;background:rgba(30,95,55,.28);border-color:rgba(141,245,155,.35)}
+.tvbase{font-style:normal;color:#8df59b;padding:0 5px;border-radius:6px;background:rgba(95,211,110,.16);border:1px solid rgba(95,211,110,.35)}

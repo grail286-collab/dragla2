@@ -6,8 +6,8 @@
    - Связка со «Спуском» и автосохранение в localStorage (dl_tavern_v1) */
 (function(){
   const KEY='dl_tavern_v1';
-  const MAX_LVL=10;
-  const XP_LVL=[0,100,220,380,580,820,1120,1480,1900,2400];   // t275: уровни 1..10 (навыки на 3, 6 и 9 ур.)
+  const MAX_LVL=12;
+  const XP_LVL=[0,80,180,310,470,660,890,1160,1480,1850,2280,2780];   // t279: уровни 1..12, спокойный темп XP
   const RANKS=[
     {r:1,n:'Новичок гильдии',rep:0,mul:1},
     {r:2,n:'Искатель',rep:100,mul:1.25},
@@ -167,14 +167,14 @@
 
   // t265 / t273: ярусы контрактов (Новичок / Ветеран / Чемпион) с 5 новыми миссиями
   const TIERS={
-    1:{tier:1,n:'Новичок',minLvl:1,maxLvl:3,depth:[1,2],gold:[35,55],xp:[55,75],rep:30,
+    1:{tier:1,n:'Новичок',minLvl:1,maxLvl:4,depth:[1,2],gold:[35,55],xp:[35,50],rep:30,
        pool:[{scnId:'clear',n:'Зачистка подземелья',goal:'Победить 4 монстров на этаже',clearNeed:4},
              {scnId:'scout',n:'Разведка глубин',goal:'Осмотреть 5 залов этажа',scoutNeed:5},
              {scnId:'caches',n:'Сбор тайников',goal:'Найти и вскрыть 3 особых тайника'},
              {scnId:'boss',n:'Заказ на главаря',goal:'Победить главаря в дальнем зале',bossPool:[0,1]},
              {scnId:'levers',n:'Древние рычаги',goal:'Опустить 2 рычага одновременно'},
              {scnId:'prisoner',n:'Спасение пленника',goal:'Освободить пленника и вывести ко входу'}]},
-    2:{tier:2,n:'Ветеран',minLvl:4,maxLvl:6,depth:[4,5],gold:[85,125],xp:[110,150],rep:60,
+    2:{tier:2,n:'Ветеран',minLvl:5,maxLvl:8,depth:[4,5],gold:[85,125],xp:[75,105],rep:60,
        pool:[{scnId:'scout',n:'Глубокая разведка',goal:'Осмотреть 6 залов на глубине',scoutNeed:6},
              {scnId:'caches',n:'Тайники ветерана',goal:'Вскрыть 3 особых тайника на глубине'},
              {scnId:'boss',n:'Охота на вожака',goal:'Одолеть главаря и его свиту',bossPool:[2,3]},
@@ -184,7 +184,7 @@
              {scnId:'artifact',n:'Потерянный артефакт',goal:'Найти артефакт в тайниках и вынести ко входу'},
              {scnId:'escort',n:'Сопровождение паломника',goal:'Довести паломника живым до лестницы'},
              {scnId:'clear',n:'Большая зачистка',goal:'Победить 6 монстров на глубине',clearNeed:6}]},
-    3:{tier:3,n:'Чемпион',minLvl:7,maxLvl:10,depth:[7,8],gold:[160,220],xp:[190,250],rep:100,
+    3:{tier:3,n:'Чемпион',minLvl:9,maxLvl:12,depth:[7,8],gold:[160,220],xp:[130,175],rep:100,
        pool:[{scnId:'boss',n:'Контракт на повелителя',goal:'Повергнуть сильнейшего главаря этажа',bossPool:[4,5,6]},
              {scnId:'raid',n:'Отчаянный рейд',goal:'Вынести реликвию под натиском погони'},
              {scnId:'rifts',n:'Разломы бездны',goal:'Закрыть 3 разлома на большой глубине'},
@@ -234,7 +234,7 @@
   function genOrders(rep,firstBoard,heroes){
     const mul=rankOf(rep).cur.mul;
     const mx=Math.max(1,...((heroes||[]).map(h=>h.lvl||1)));
-    if(mx<=3){
+    if(mx<=4){
       const a=mkOrder(1,firstBoard?TIERS[1].pool[0]:pick(TIERS[1].pool),mul,1);
       const rest=TIERS[1].pool.filter(x=>x.scnId!==a.scnId);
       return[a,mkOrder(1,pick(rest),mul,2),mkOrder(2,pick(TIERS[2].pool),mul)];
@@ -273,7 +273,10 @@
 
   function defaultState(){
     const heroes=[];
-    for(let i=0;i<8;i++)heroes.push({id:i,xp:0,lvl:1,ups:[],skills:[],injured:false,eq:{weapon:null,armor:null,amulet:null},bag:{}});
+    for(let i=0;i<8;i++){
+      const base=window.SKILL_TREE&&typeof HERO_CLASSES!=='undefined'&&HERO_CLASSES[i]?window.SKILL_TREE.ensureBase(HERO_CLASSES[i].id,[]):[];
+      heroes.push({id:i,xp:0,lvl:1,ups:[],skills:base,injured:false,eq:{weapon:null,armor:null,amulet:null},bag:{}});
+    }
     return{
       v:1,gold:50,rep:0,runs:0,wins:0,
       party:[0,1,null,null],selectedOrder:0,
@@ -298,7 +301,8 @@
           let migBag=false;
           v.bag=v.bag.map(mapGearId).filter(id=>!!gearById(id));   // t275: миграция старых id предметов
           v.heroes.forEach(h=>{
-            if(!Array.isArray(h.skills))h.skills=[];   // t275: выбранные умения дерева
+            if(!Array.isArray(h.skills))h.skills=[];
+            if(window.SKILL_TREE&&typeof HERO_CLASSES!=='undefined'&&HERO_CLASSES[h.id])h.skills=window.SKILL_TREE.ensureBase(HERO_CLASSES[h.id].id,h.skills);
             if(!h.eq||typeof h.eq!=='object')h.eq={weapon:null,armor:null,amulet:null};
             for(const sl of ['weapon','armor','amulet']){if(h.eq[sl])h.eq[sl]=mapGearId(h.eq[sl]);}
             // t270: переносим личные расходники из t268 обратно в общую сумку группы
@@ -346,9 +350,17 @@
   function canLvlUp(h){
     return h.lvl<MAX_LVL&&h.xp>=XP_LVL[h.lvl];
   }
+  function ensureHeroSkills(h){
+    if(!h)return[];
+    if(!Array.isArray(h.skills))h.skills=[];
+    if(window.SKILL_TREE&&typeof HERO_CLASSES!=='undefined'&&HERO_CLASSES[h.id]){
+      h.skills=window.SKILL_TREE.ensureBase(HERO_CLASSES[h.id].id,h.skills);
+    }
+    return h.skills;
+  }
   function skillPtsOf(h){
     if(!h||!window.SKILL_TREE||!HERO_CLASSES[h.id])return 0;
-    return window.SKILL_TREE.pendingTiers(HERO_CLASSES[h.id].id,h.lvl,h.skills||[]).length;
+    return window.SKILL_TREE.freePts(HERO_CLASSES[h.id].id,h.lvl,ensureHeroSkills(h));
   }
 
   function baseSkillCd(heroId){
@@ -471,7 +483,7 @@
       const lvlReady=canLvlUp(h),skPts=skillPtsOf(h);
       const nextXp=h.lvl<MAX_LVL?XP_LVL[h.lvl]:null,curXpBase=XP_LVL[h.lvl-1]||0;
       const xpPct=nextXp?Math.min(100,Math.max(0,Math.round(((h.xp-curXpBase)/(nextXp-curXpBase))*100))):100;
-      const eqCnt=heroGearCount(h),skCnt=(h.skills||[]).length;
+      const eqCnt=heroGearCount(h),skCnt=ensureHeroSkills(h).length;
       return `<div class="tvslotcol">
         <button type="button" class="tvslot on ${lvlReady||skPts?'lvlup':''}" data-slot="${idx}" aria-label="Слот ${idx+1}: ${esc(c.cls)}">
           <div class="tvslotav">
@@ -488,7 +500,7 @@
           🎒<span>Инвентарь</span><em>${eqCnt}/3</em>
         </button>
         <button type="button" class="tvskbtn ${skPts?'glow':''}" data-skills="${h.id}" aria-label="Навыки: ${esc(c.cls)}">
-          🌟<span>Навыки</span><em>${skPts?`+${skPts}`:`${skCnt}/3`}</em>
+          🌟<span>Навыки</span><em>${skPts?`+${skPts}`:`${skCnt}/9`}</em>
         </button>
       </div>`;
     }).join('');
@@ -688,7 +700,7 @@
         </div>
         <div class="tvhstats">${stHtml}</div>
         <div class="tvhbtns" style="margin-top:6px">
-          <button type="button" class="tvskbtn inline ${skPts?'glow':''}" data-skills="${h.id}">🌟 Навыки (${(h.skills||[]).length}/3)${skPts?` · +${skPts}`:''}</button>
+          <button type="button" class="tvskbtn inline ${skPts?'glow':''}" data-skills="${h.id}">🌟 Навыки (${ensureHeroSkills(h).length}/9)${skPts?` · +${skPts}`:''}</button>
           ${lvlReady?`<button type="button" class="tvupbtn" data-lvl="${h.id}">⬆ Уровень!</button>`:''}
           ${h.injured?`<button type="button" class="tvhealbtn" data-heal="${h.id}" data-reinv="${h.id}" ${tv.gold<HEAL_COST?'disabled':''}>🩹 Лечить (${HEAL_COST} 🪙)</button>`:''}
         </div>
@@ -703,35 +715,42 @@
     </div>`,true);
   }
 
-  // t275: окно «Дерево умений» (3 ступени: ур. 3 / ур. 6 / ур. 9, выбор 1 из 3)
+  // t279: окно «Дерево умений» (Вариант 1: 1–12 ур., очки на 2/4/6/8/10/12, цепочка I→II→III по столбцам)
   function openSkillPop(hid, previewId){
     const tv=load(),h=tv.heroes[hid];if(!h||!window.SKILL_TREE)return;
-    const c=HERO_CLASSES[h.id],nodes=window.SKILL_TREE.forHero(c.id);
-    const chosen=new Set(h.skills||[]);
-    const pend=window.SKILL_TREE.pendingTiers(c.id,h.lvl,h.skills||[]);
+    const ST=window.SKILL_TREE,c=HERO_CLASSES[h.id],nodes=ST.forHero(c.id);
+    const list=ensureHeroSkills(h),chosen=new Set(list);
+    const pts=ST.freePts(c.id,h.lvl,list);
+    const learnable=ST.learnableNodes(c.id,h.lvl,list);
     const tiers=[1,2,3];
-    // выберем какой узел показать в деталях внизу
+
     let sel=previewId?nodes.find(x=>x.id===previewId):null;
-    if(!sel&&pend.length)sel=nodes.find(x=>x.tier===pend[0]);
+    if(!sel&&learnable.length)sel=learnable[0];
     if(!sel)sel=nodes.find(x=>chosen.has(x.id))||nodes[0];
 
     const rowsHtml=tiers.map(t=>{
-      const reqLvl=window.SKILL_TREE.LVLS[t-1];
+      const reqLvl=ST.TIER_LVLS[t-1];
       const unlocked=h.lvl>=reqLvl;
-      const pickedNode=window.SKILL_TREE.chosenForTier(c.id,h.skills||[],t);
       const tNodes=nodes.filter(x=>x.tier===t);
-      const stLbl=pickedNode?'✓ Выбрано':unlocked?'Выберите 1 из 3':`🔒 Откроется на ур. ${reqLvl}`;
-      return `<div class="tvskrow ${unlocked&&!pickedNode?'ready':''}">
-        <div class="tvskrowhd"><b>Ступень ${['I','II','III'][t-1]} · ур. ${reqLvl}</b><span>${stLbl}</span></div>
+      const tPicked=tNodes.filter(x=>chosen.has(x.id)).length;
+      const tHasAvail=tNodes.some(x=>ST.canLearn(c.id,h.lvl,list,x).ok);
+      const stLbl=!unlocked?`🔒 Откроется на ур. ${reqLvl}`:tHasAvail?`Доступно · ${tPicked}/3`:`Изучено ${tPicked}/3`;
+      const arrowRow=t>1?`<div class="tvskarrows">${[0,1,2].map(col=>{
+        const prev=nodes.find(x=>x.tier===t-1&&x.col===col);
+        const on=prev&&chosen.has(prev.id);
+        return `<span class="tvskarr ${on?'on':''}">↓</span>`;
+      }).join('')}</div>`:'';
+      return `${arrowRow}<div class="tvskrow ${tHasAvail?'ready':''}">
+        <div class="tvskrowhd"><b>Ступень ${['I','II','III'][t-1]} · ур. ${reqLvl}+</b><span>${stLbl}</span></div>
         <div class="tvskgrid">${tNodes.map(sk=>{
           const isPicked=chosen.has(sk.id);
-          const isAvail=unlocked&&!pickedNode;
+          const chk=ST.canLearn(c.id,h.lvl,list,sk);
           const isSel=sel&&sel.id===sk.id;
-          const cls=isPicked?'picked':isAvail?'avail':!unlocked?'locked':'dim';
-          return `<button type="button" class="tvsknode ${cls} ${isSel?'sel':''}" data-skprev="${h.id}:${sk.id}">
+          const cls=isPicked?'picked':chk.ok?'avail':chk.reason==='pts'?'dim':'locked';
+          return `<button type="button" class="tvsknode col-${sk.col} ${cls} ${isSel?'sel':''}" data-skprev="${h.id}:${sk.id}">
             <div class="tvskicw">
               <img src="${sk.icon}" alt="">
-              ${isPicked?'<i class="tvskchk">✓</i>':!unlocked?'<i class="tvsklk">🔒</i>':''}
+              ${isPicked?'<i class="tvskchk">✓</i>':(chk.reason==='lvl'||chk.reason==='req'||chk.reason==='both')?'<i class="tvsklk">🔒</i>':''}
             </div>
             <b>${esc(sk.name)}</b>
             <small>${esc(sk.short)}</small>
@@ -742,24 +761,40 @@
 
     let detHtml='';
     if(sel){
-      const reqLvl=window.SKILL_TREE.LVLS[sel.tier-1];
-      const unlocked=h.lvl>=reqLvl;
-      const pickedInTier=window.SKILL_TREE.chosenForTier(c.id,h.skills||[],sel.tier);
+      const reqLvl=ST.TIER_LVLS[sel.tier-1];
+      const req=ST.reqNode(c.id,sel);
+      const chk=ST.canLearn(c.id,h.lvl,list,sel);
       const isPicked=chosen.has(sel.id);
-      const canPick=unlocked&&!pickedInTier;
+      let reqLine='';
+      if(req){
+        const okBoth=h.lvl>=reqLvl&&chosen.has(req.id);
+        reqLine=`<div class="tvskreq ${okBoth?'ok':''}">← Требуется: ур. ${reqLvl} и «${esc(req.name)}»</div>`;
+      }
+      let actHtml='';
+      if(chk.ok){
+        actHtml=`<button type="button" class="primary tvskpickbtn" data-picksk="${h.id}:${sel.id}">✓ Изучить умение (1 очко)</button>`;
+      }else if(isPicked){
+        actHtml=`<div class="tvskstate ok">${sel.base?'✓ Стартовое умение (открыто с 1 ур.)':'✓ Умение изучено'}</div>`;
+      }else if(chk.reason==='both'){
+        actHtml=`<div class="tvskstate">Требуется: ур. ${reqLvl} и «${esc(req.name)}»</div>`;
+      }else if(chk.reason==='lvl'){
+        actHtml=`<div class="tvskstate">Требуется: ур. ${reqLvl} (сейчас ур. ${h.lvl})</div>`;
+      }else if(chk.reason==='req'){
+        actHtml=`<div class="tvskstate">Требуется: «${esc(req.name)}»</div>`;
+      }else{
+        actHtml=`<div class="tvskstate">${chk.nextLvl?`Нет свободных очков (следующее на ур. ${chk.nextLvl})`:'Все очки умений распределены (7/9)'}</div>`;
+      }
       detHtml=`<div class="tvskdet">
         <div class="tvskdethd">
           <img src="${sel.icon}" alt="">
           <div>
             <b>${esc(sel.name)}</b>
-            <small>Ступень ${['I','II','III'][sel.tier-1]} (ур. ${reqLvl})${sel.stage2?' · <em class="tvsoon">эффект скоро</em>':''}</small>
+            <small>Ступень ${['I','II','III'][sel.tier-1]} · ур. ${reqLvl}+${sel.base?' · <em class="tvbase">базовое</em>':''}${sel.stage2?' · <em class="tvsoon">эффект скоро</em>':''}</small>
           </div>
         </div>
+        ${reqLine}
         <p>${esc(sel.desc)}</p>
-        ${canPick?`<button type="button" class="primary tvskpickbtn" data-picksk="${h.id}:${sel.id}">✓ Выбрать умение</button>`:
-          isPicked?`<div class="tvskstate ok">✓ Умение изучено</div>`:
-          !unlocked?`<div class="tvskstate">Откроется на ${reqLvl} уровне (сейчас ур. ${h.lvl})</div>`:
-          `<div class="tvskstate">На этой ступени уже выбрано: ${esc(pickedInTier.name)}</div>`}
+        ${actHtml}
       </div>`;
     }
 
@@ -768,7 +803,8 @@
         <div class="tvinvh">
           <img src="${PORTRAITS[h.id]}" alt="">
           <div><b>${esc(c.cls)} · Навыки</b> <span class="tvlvl">Ур.${h.lvl}</span>
-          <small>${pend.length?`Доступно очков выбора: ${pend.length}`:`Изучено: ${(h.skills||[]).length} из 3`}</small></div>
+          <small class="tvskmeta">Свободных очков: <b>${pts}</b> · Изучено: ${list.length}/9</small>
+          <small class="tvskpts">Очки на ур.: ${ST.PTS_LVLS.join(', ')}</small></div>
         </div>
         <button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button>
       </div>
@@ -777,7 +813,6 @@
       <button type="button" class="tvpopx" data-pop="close">Готово</button>
     </div>`,true);
   }
-
   function openLvlPop(heroId){
     const tv=load(),h=tv.heroes[heroId];if(!h||!canLvlUp(h))return;
     const c=HERO_CLASSES[h.id],cdOk=canTakeCdUp(h);
@@ -871,8 +906,8 @@
         const [hid,sid]=b.dataset.picksk.split(':'),h=tv.heroes[+hid];
         if(h&&window.SKILL_TREE){
           const c=HERO_CLASSES[h.id],sk=window.SKILL_TREE.byId(c.id,sid);
-          if(sk&&h.lvl>=window.SKILL_TREE.LVLS[sk.tier-1]&&!window.SKILL_TREE.chosenForTier(c.id,h.skills||[],sk.tier)){
-            if(!Array.isArray(h.skills))h.skills=[];
+          const list=ensureHeroSkills(h);
+          if(sk&&window.SKILL_TREE.canLearn(c.id,h.lvl,list,sk).ok){
             h.skills.push(sk.id);save();paint();openSkillPop(h.id,sk.id);
             if(typeof sfx==='function')sfx('success');
             toast(`${c.cls} изучает: ${sk.name}!`,2200);

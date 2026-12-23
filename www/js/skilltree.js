@@ -1,250 +1,253 @@
-/* ========== ДЕРЕВО УМЕНИЙ ГЕРОЕВ (t275, Этап 1) ==========
-   8 героев × 3 ступени (ур. 3 / ур. 6 / ур. 9) × 3 умения на выбор (1 из 3).
-   На 1–2 ур. действует базовый навык героя; на 3, 6 и 9 ур. герой выбирает по 1 умению.
-   Поле stage2: true означает, что особый боевой эффект будет подключён на Этапе 2. */
+/* ========== ДЕРЕВО УМЕНИЙ ГЕРОЕВ (t279, Вариант 1: 1–12 ур., цепочка I→II→III) ==========
+   8 героев × 3 ступени (ур. 1+ / ур. 5+ / ур. 9+) × 3 ветки (col 0, 1, 2).
+   • Первое умение Ступени I (col:0, base:true) открыто бесплатно с 1 уровня.
+   • Очки умений выдаются на уровнях 2, 4, 6, 8, 10, 12 (итого 6 очков + 1 базовое = 7/9 узлов).
+   • Ступень II требует ур. 5+ и открытый узел Ступени I в том же столбце;
+     Ступень III требует ур. 9+ и открытый узел Ступени II в том же столбце. */
 (function(){
-  const SKILL_LVLS = [3, 6, 9];
+  const TIER_LVLS = [1, 5, 9];
+  const PTS_LVLS  = [2, 4, 6, 8, 10, 12];
 
   const SKILL_TREE = {
     alch: [
       // Ступень 1 (ур. 3)
-      {id:'alch_heal_1', tier:1, group:'heal', name:'Лечение I', short:'Пл. 1×1',
+      {id:'alch_heal_1', tier:1, col:0, base:true, group:'heal', name:'Лечение I', short:'Пл. 1×1',
        desc:'Лечение по площади 1×1: восстанавливает 1 ♥ и снимает негативные эффекты.',
        icon:'img/ic-alch-heal.webp', stage2:false},
-      {id:'alch_oil_1', tier:1, group:'oil', name:'Масло I', short:'Пл. 1×1',
+      {id:'alch_oil_1', tier:1, col:1, group:'oil', name:'Масло I', short:'Пл. 1×1',
        desc:'Бутыль с маслом по площади 1×1: замедляет и задерживает врагов, горит от огня.',
        icon:'img/ic-alch-oil.webp', stage2:false},
-      {id:'alch_acid_1', tier:1, group:'acid', name:'Кислота I', short:'Пл. 1×1',
+      {id:'alch_acid_1', tier:1, col:2, group:'acid', name:'Кислота I', short:'Пл. 1×1',
        desc:'Бутыль с кислотой по площади 1×1: наносит урон и ослабляет атаку монстра.',
        icon:'img/ic-alch-acid.webp', stage2:false},
       // Ступень 2 (ур. 6)
-      {id:'alch_heal_2', tier:2, group:'heal', name:'Лечение II', short:'Пл. 1×2',
+      {id:'alch_heal_2', tier:2, col:0, group:'heal', name:'Лечение II', short:'Пл. 1×2',
        desc:'Лечение по площади 1×2: лечит союзников сразу на двух соседних клетках.',
        icon:'img/ic-alch-heal.webp', stage2:true},
-      {id:'alch_oil_2', tier:2, group:'oil', name:'Масло II', short:'Пл. 1×2',
+      {id:'alch_oil_2', tier:2, col:1, group:'oil', name:'Масло II', short:'Пл. 1×2',
        desc:'Масло по площади 1×2: разливает лужу масла на две соседние клетки.',
        icon:'img/ic-alch-oil.webp', stage2:true},
-      {id:'alch_acid_2', tier:2, group:'acid', name:'Кислота II', short:'Пл. 1×2',
+      {id:'alch_acid_2', tier:2, col:2, group:'acid', name:'Кислота II', short:'Пл. 1×2',
        desc:'Кислота по площади 1×2: разъедает броню и наносит урон на двух клетках.',
        icon:'img/ic-alch-acid.webp', stage2:true},
       // Ступень 3 (ур. 9)
-      {id:'alch_heal_3', tier:3, group:'heal', name:'Лечение III', short:'Пл. 2×2',
+      {id:'alch_heal_3', tier:3, col:0, group:'heal', name:'Лечение III', short:'Пл. 2×2',
        desc:'Лечение по площади 2×2: массовое исцеление и очищение целого участка зала.',
        icon:'img/ic-alch-heal.webp', stage2:true},
-      {id:'alch_oil_3', tier:3, group:'oil', name:'Масло III', short:'Пл. 2×2',
+      {id:'alch_oil_3', tier:3, col:1, group:'oil', name:'Масло III', short:'Пл. 2×2',
        desc:'Масло по площади 2×2: широкая лужа масла на 4 клетки.',
        icon:'img/ic-alch-oil.webp', stage2:true},
-      {id:'alch_acid_3', tier:3, group:'acid', name:'Кислота III', short:'Пл. 2×2',
+      {id:'alch_acid_3', tier:3, col:2, group:'acid', name:'Кислота III', short:'Пл. 2×2',
        desc:'Кислота по площади 2×2: кислотное облако на 4 клетки.',
        icon:'img/ic-alch-acid.webp', stage2:true}
     ],
 
     archer: [
-      {id:'arch_aim_1', tier:1, group:'aim', name:'Прицельный выстрел I', short:'15% HP',
+      {id:'arch_aim_1', tier:1, col:0, base:true, group:'aim', name:'Прицельный выстрел I', short:'15% HP',
        desc:'Прицельный выстрел 1: наносит урон 15% от всего здоровья цели.',
        icon:'img/ic-aim.webp', stage2:true},
-      {id:'arch_pierce_1', tier:1, group:'pierce', name:'Сквозной выстрел I', short:'+1 цель (15%)',
+      {id:'arch_pierce_1', tier:1, col:1, group:'pierce', name:'Сквозной выстрел I', short:'+1 цель (15%)',
        desc:'Сквозной 1: пробивает +1 противника на линии (15% от начального урона).',
        icon:'img/skills/pierce.webp', stage2:true},
-      {id:'arch_volley_1', tier:1, group:'volley', name:'Град стрел I', short:'Пл. 1×2',
+      {id:'arch_volley_1', tier:1, col:2, group:'volley', name:'Град стрел I', short:'Пл. 1×2',
        desc:'Град стрел 1: накрывает врагов на площади 1×2.',
        icon:'img/skills/volley.webp', stage2:true},
-      {id:'arch_aim_2', tier:2, group:'aim', name:'Прицельный выстрел II', short:'30% HP',
+      {id:'arch_aim_2', tier:2, col:0, group:'aim', name:'Прицельный выстрел II', short:'30% HP',
        desc:'Прицельный выстрел 2: наносит урон 30% от всего здоровья цели.',
        icon:'img/ic-aim.webp', stage2:true},
-      {id:'arch_pierce_2', tier:2, group:'pierce', name:'Сквозной выстрел II', short:'+1 цель (30%)',
+      {id:'arch_pierce_2', tier:2, col:1, group:'pierce', name:'Сквозной выстрел II', short:'+1 цель (30%)',
        desc:'Сквозной 2: пробивает +1 противника на линии (30% от начального урона).',
        icon:'img/skills/pierce.webp', stage2:true},
-      {id:'arch_volley_2', tier:2, group:'volley', name:'Град стрел II', short:'Пл. 2×2',
+      {id:'arch_volley_2', tier:2, col:2, group:'volley', name:'Град стрел II', short:'Пл. 2×2',
        desc:'Град стрел 2: накрывает врагов на площади 2×2.',
        icon:'img/skills/volley.webp', stage2:true},
-      {id:'arch_aim_3', tier:3, group:'aim', name:'Прицельный выстрел III', short:'45% HP',
+      {id:'arch_aim_3', tier:3, col:0, group:'aim', name:'Прицельный выстрел III', short:'45% HP',
        desc:'Прицельный выстрел 3: наносит урон 45% от всего здоровья цели.',
        icon:'img/ic-aim.webp', stage2:true},
-      {id:'arch_pierce_3', tier:3, group:'pierce', name:'Сквозной выстрел III', short:'+1 цель (45%)',
+      {id:'arch_pierce_3', tier:3, col:1, group:'pierce', name:'Сквозной выстрел III', short:'+1 цель (45%)',
        desc:'Сквозной 3: пробивает +1 противника на линии (45% от начального урона).',
        icon:'img/skills/pierce.webp', stage2:true},
-      {id:'arch_elem_3', tier:3, group:'elem', name:'Выстрел стихий', short:'Огонь + Лёд',
+      {id:'arch_elem_3', tier:3, col:2, group:'elem', name:'Выстрел стихий', short:'Огонь + Лёд',
        desc:'Выстрел с использованием умений Чародейки и Ведуньи: воспламеняет и замораживает цель.',
        icon:'img/skills/volley.webp', stage2:true}
     ],
 
     orc: [
-      {id:'orc_charge_1', tier:1, group:'charge', name:'Натиск I', short:'1 кл · огл. 1 х.',
+      {id:'orc_charge_1', tier:1, col:0, base:true, group:'charge', name:'Натиск I', short:'1 кл · огл. 1 х.',
        desc:'Натиск 1: отталкивает цель на 1 клетку, цель оглушена, пропускает 1 ход и в бою не может ответить.',
        icon:'img/ic-charge.webp', stage2:false},
-      {id:'orc_bleed_1', tier:1, group:'bleed', name:'Рваные раны I', short:'Кровоток 1 х.',
+      {id:'orc_bleed_1', tier:1, col:1, group:'bleed', name:'Рваные раны I', short:'Кровоток 1 х.',
        desc:'Рваные раны 1: при успешной атаке враг истекает кровью (−1 ♥ в течение 1 хода).',
        icon:'img/skills/bleed.webp', stage2:true},
-      {id:'orc_rage_1', tier:1, group:'rage', name:'Кровавая ярость I', short:'−1 ♥ → 33% HP',
+      {id:'orc_rage_1', tier:1, col:2, group:'rage', name:'Кровавая ярость I', short:'−1 ♥ → 33% HP',
        desc:'Кровавая ярость 1: герой тратит 1 ♥ и гарантированно сносит 33% здоровья врага (боссу — в 2 раза меньше). Не работает при 1 ♥.',
        icon:'img/skills/bloodrage.webp', stage2:true},
-      {id:'orc_charge_2', tier:2, group:'charge', name:'Натиск II', short:'2 кл · огл. 2 х.',
+      {id:'orc_charge_2', tier:2, col:0, group:'charge', name:'Натиск II', short:'2 кл · огл. 2 х.',
        desc:'Натиск 2: отталкивает цель на 2 клетки, цель оглушена, пропускает 2 хода и в бою не может ответить.',
        icon:'img/ic-charge.webp', stage2:true},
-      {id:'orc_bleed_2', tier:2, group:'bleed', name:'Рваные раны II', short:'Кровоток 2 х.',
+      {id:'orc_bleed_2', tier:2, col:1, group:'bleed', name:'Рваные раны II', short:'Кровоток 2 х.',
        desc:'Рваные раны 2: при успешной атаке враг истекает кровью (−1 ♥ в течение 2 ходов).',
        icon:'img/skills/bleed.webp', stage2:true},
-      {id:'orc_rage_2', tier:2, group:'rage', name:'Кровавая ярость II', short:'−1 ♥ → 66% HP',
+      {id:'orc_rage_2', tier:2, col:2, group:'rage', name:'Кровавая ярость II', short:'−1 ♥ → 66% HP',
        desc:'Кровавая ярость 2: герой тратит 1 ♥ и гарантированно сносит 66% здоровья врага (боссу — в 2 раза меньше). Не работает при 1 ♥.',
        icon:'img/skills/bloodrage.webp', stage2:true},
-      {id:'orc_charge_3', tier:3, group:'charge', name:'Натиск III', short:'3 кл · огл. 3 х.',
+      {id:'orc_charge_3', tier:3, col:0, group:'charge', name:'Натиск III', short:'3 кл · огл. 3 х.',
        desc:'Натиск 3: отталкивает цель на 3 клетки, цель оглушена, пропускает 3 хода и в бою не может ответить.',
        icon:'img/ic-charge.webp', stage2:true},
-      {id:'orc_bleed_3', tier:3, group:'bleed', name:'Рваные раны III', short:'Кровоток 3 х.',
+      {id:'orc_bleed_3', tier:3, col:1, group:'bleed', name:'Рваные раны III', short:'Кровоток 3 х.',
        desc:'Рваные раны 3: при успешной атаке враг истекает кровью (−1 ♥ в течение 3 ходов).',
        icon:'img/skills/bleed.webp', stage2:true},
-      {id:'orc_rage_3', tier:3, group:'rage', name:'Кровавая ярость III', short:'−1 ♥ → 100% HP',
+      {id:'orc_rage_3', tier:3, col:2, group:'rage', name:'Кровавая ярость III', short:'−1 ♥ → 100% HP',
        desc:'Кровавая ярость 3: герой тратит 1 ♥ и гарантированно сносит 100% здоровья врага (боссу — в 2 раза меньше). Не работает при 1 ♥.',
        icon:'img/skills/bloodrage.webp', stage2:true}
     ],
 
     mage: [
-      {id:'mage_fire_1', tier:1, group:'fire', name:'Огненный шар I', short:'Ожог 1 х.',
+      {id:'mage_fire_1', tier:1, col:0, base:true, group:'fire', name:'Огненный шар I', short:'Ожог 1 х.',
        desc:'Огненный шар 1: наносит урон и воспламеняет монстра на 1 ход.',
        icon:'img/ic-fire.webp', stage2:false},
-      {id:'mage_aura_1', tier:1, group:'aura', name:'Огненная аура I', short:'Ответ 10% HP',
+      {id:'mage_aura_1', tier:1, col:1, group:'aura', name:'Огненная аура I', short:'Ответ 10% HP',
        desc:'Огненная аура 1: получив урон в ближнем бою, наносит атакующему монстру 10% от его здоровья (не действует на стрелков).',
        icon:'img/skills/fireaura.webp', stage2:true},
-      {id:'mage_hearth_1', tier:1, group:'hearth', name:'Согревающий очаг', short:'2×2 · 1 раз',
+      {id:'mage_hearth_1', tier:1, col:2, group:'hearth', name:'Согревающий очаг', short:'2×2 · 1 раз',
        desc:'Создаёт поле 2×2 на 3 хода: вступившие герои снимают все негативные эффекты и восстанавливают 1 ♥. Раз за поход.',
        icon:'img/skills/hearth.webp', stage2:true},
-      {id:'mage_fire_2', tier:2, group:'fire', name:'Огненный шар II', short:'Ожог 2 х.',
+      {id:'mage_fire_2', tier:2, col:0, group:'fire', name:'Огненный шар II', short:'Ожог 2 х.',
        desc:'Огненный шар 2: наносит урон и воспламеняет монстра на 2 хода.',
        icon:'img/ic-fire.webp', stage2:true},
-      {id:'mage_aura_2', tier:2, group:'aura', name:'Огненная аура II', short:'Ответ 20% HP',
+      {id:'mage_aura_2', tier:2, col:1, group:'aura', name:'Огненная аура II', short:'Ответ 20% HP',
        desc:'Огненная аура 2: получив урон в ближнем бою, наносит атакующему монстру 20% от его здоровья (не действует на стрелков).',
        icon:'img/skills/fireaura.webp', stage2:true},
-      {id:'mage_wpn_2', tier:2, group:'wpn', name:'Огненное оружие', short:'Отряд 2 х. · 1 раз',
+      {id:'mage_wpn_2', tier:2, col:2, group:'wpn', name:'Огненное оружие', short:'Отряд 2 х. · 1 раз',
        desc:'Зажигает оружие соратников на 2 хода: успешные атаки поджигают врагов на 2 хода. Раз за поход.',
        icon:'img/skills/fireweapon.webp', stage2:true},
-      {id:'mage_fire_3', tier:3, group:'fire', name:'Огненный шар III', short:'Ожог 3 х.',
+      {id:'mage_fire_3', tier:3, col:0, group:'fire', name:'Огненный шар III', short:'Ожог 3 х.',
        desc:'Огненный шар 3: наносит урон и воспламеняет монстра на 3 хода.',
        icon:'img/ic-fire.webp', stage2:true},
-      {id:'mage_aura_3', tier:3, group:'aura', name:'Огненная аура III', short:'Ответ 30% HP',
+      {id:'mage_aura_3', tier:3, col:1, group:'aura', name:'Огненная аура III', short:'Ответ 30% HP',
        desc:'Огненная аура 3: получив урон в ближнем бою, наносит атакующему монстру 30% от его здоровья (не действует на стрелков).',
        icon:'img/skills/fireaura.webp', stage2:true},
-      {id:'mage_phoenix_3', tier:3, group:'phoenix', name:'Феникс-хранитель', short:'Воскрес. 2 ♥',
+      {id:'mage_phoenix_3', tier:3, col:2, group:'phoenix', name:'Феникс-хранитель', short:'Воскрес. 2 ♥',
        desc:'Помечает соратника на 3 хода: если он гибнет, тут же воскресает с 2 ♥. Раз за поход.',
        icon:'img/skills/phoenix.webp', stage2:true}
     ],
 
     seer: [
-      {id:'seer_frost_1', tier:1, group:'frost', name:'Заморозка I', short:'Лёд 1 х.',
+      {id:'seer_frost_1', tier:1, col:0, base:true, group:'frost', name:'Заморозка I', short:'Лёд 1 х.',
        desc:'Заморозка 1: замораживает противника на 1 ход, он не может ответить при атаке.',
        icon:'img/ic-frost.webp', stage2:false},
-      {id:'seer_spikes_1', tier:1, group:'spikes', name:'Ледяные шипы I', short:'1×2 · 25% HP',
+      {id:'seer_spikes_1', tier:1, col:1, group:'spikes', name:'Ледяные шипы I', short:'1×2 · 25% HP',
        desc:'Ледяные шипы по площади 1×2: наносят гарантированный урон 25% от здоровья противника.',
        icon:'img/skills/icespikes.webp', stage2:true},
-      {id:'seer_cocoon_1', tier:1, group:'cocoon', name:'Кокон стужи', short:'Иммун. 2 х.',
+      {id:'seer_cocoon_1', tier:1, col:2, group:'cocoon', name:'Кокон стужи', short:'Иммун. 2 х.',
        desc:'На 2 хода покрывает союзника ледяным коконом — противники не могут пробить его. Раз за поход.',
        icon:'img/skills/cocoon.webp', stage2:true},
-      {id:'seer_frost_2', tier:2, group:'frost', name:'Заморозка II', short:'Толчок · −2 DC',
+      {id:'seer_frost_2', tier:2, col:0, group:'frost', name:'Заморозка II', short:'Толчок · −2 DC',
        desc:'Отталкивает на 1 клетку и замораживает на 2 хода; накладывает обморожение (сложность атаки −2).',
        icon:'img/ic-frost.webp', stage2:true},
-      {id:'seer_spikes_2', tier:2, group:'spikes', name:'Ледяные шипы II', short:'1×2 · 50% HP',
+      {id:'seer_spikes_2', tier:2, col:1, group:'spikes', name:'Ледяные шипы II', short:'1×2 · 50% HP',
        desc:'Ледяные шипы по площади 1×2: наносят гарантированный урон 50% от здоровья противника.',
        icon:'img/skills/icespikes.webp', stage2:true},
-      {id:'seer_wpn_2', tier:2, group:'wpn', name:'Ледяное оружие', short:'Отряд 2 х. · 1 раз',
+      {id:'seer_wpn_2', tier:2, col:2, group:'wpn', name:'Ледяное оружие', short:'Отряд 2 х. · 1 раз',
        desc:'Охлаждает оружие соратников льдом на 2 хода: успешные атаки замораживают врагов на 2 хода. Раз за поход.',
        icon:'img/skills/wintervow.webp', stage2:true},
-      {id:'seer_frost_3', tier:3, group:'frost', name:'Заморозка III', short:'Толчок · −4 DC',
+      {id:'seer_frost_3', tier:3, col:0, group:'frost', name:'Заморозка III', short:'Толчок · −4 DC',
        desc:'Отталкивает на 1 клетку и замораживает на 3 хода; накладывает обморожение (сложность атаки −4).',
        icon:'img/ic-frost.webp', stage2:true},
-      {id:'seer_spikes_3', tier:3, group:'spikes', name:'Ледяные шипы III', short:'2×2 · 50% HP',
+      {id:'seer_spikes_3', tier:3, col:1, group:'spikes', name:'Ледяные шипы III', short:'2×2 · 50% HP',
        desc:'Ледяные шипы по площади 2×2: наносят гарантированный урон 50% от здоровья противника.',
        icon:'img/skills/icespikes.webp', stage2:true},
-      {id:'seer_vow_3', tier:3, group:'vow', name:'Зимняя клятва', short:'+6 к атаке · 2 р.',
+      {id:'seer_vow_3', tier:3, col:2, group:'vow', name:'Зимняя клятва', short:'+6 к атаке · 2 р.',
        desc:'Усиливает на 2 раунда всех соратников в пределах комнаты: +6 к проверкам атаки. Раз за поход.',
        icon:'img/skills/wintervow.webp', stage2:true}
     ],
 
     guard: [
-      {id:'grd_shield_1', tier:1, group:'shield', name:'Щит I', short:'Блок 1 х.',
+      {id:'grd_shield_1', tier:1, col:0, base:true, group:'shield', name:'Щит I', short:'Блок 1 х.',
        desc:'Щит 1: накладывает защиту на соратника или себя — отклоняет один раз за ход любой урон в течение 1 хода.',
        icon:'img/ic-shield.webp', stage2:false},
-      {id:'grd_wall_1', tier:1, group:'wall', name:'Баррикада I', short:'Стена 2 ♥',
+      {id:'grd_wall_1', tier:1, col:1, group:'wall', name:'Баррикада I', short:'Стена 2 ♥',
        desc:'Баррикада 1: устанавливает препятствие со здоровьем 2 ед.',
        icon:'img/ic-wall.webp', stage2:false},
-      {id:'grd_def_1', tier:1, group:'def', name:'Защитник I', short:'Контра 15% HP',
+      {id:'grd_def_1', tier:1, col:2, group:'def', name:'Защитник I', short:'Контра 15% HP',
        desc:'Защитник 1: если Страж рядом с соратником, атакованным монстром, наносит ответный урон 15% здоровья монстра.',
        icon:'img/skills/defender.webp', stage2:true},
-      {id:'grd_shield_2', tier:2, group:'shield', name:'Щит II', short:'Блок 2 х.',
+      {id:'grd_shield_2', tier:2, col:0, group:'shield', name:'Щит II', short:'Блок 2 х.',
        desc:'Щит 2: накладывает защиту на соратника или себя — отклоняет один раз за ход любой урон в течение 2 ходов.',
        icon:'img/ic-shield.webp', stage2:true},
-      {id:'grd_wall_2', tier:2, group:'wall', name:'Баррикада II', short:'Стена 3 ♥',
+      {id:'grd_wall_2', tier:2, col:1, group:'wall', name:'Баррикада II', short:'Стена 3 ♥',
        desc:'Баррикада 2: устанавливает препятствие со здоровьем 3 ед.',
        icon:'img/ic-wall.webp', stage2:true},
-      {id:'grd_def_2', tier:2, group:'def', name:'Защитник II', short:'Контра 30% HP',
+      {id:'grd_def_2', tier:2, col:2, group:'def', name:'Защитник II', short:'Контра 30% HP',
        desc:'Защитник 2: если Страж рядом с атакованным соратником, наносит ответный урон 30% здоровья монстра.',
        icon:'img/skills/defender.webp', stage2:true},
-      {id:'grd_shield_3', tier:3, group:'shield', name:'Щит III', short:'Блок 3 х.',
+      {id:'grd_shield_3', tier:3, col:0, group:'shield', name:'Щит III', short:'Блок 3 х.',
        desc:'Щит 3: накладывает защиту на соратника или себя — отклоняет один раз за ход любой урон в течение 3 ходов.',
        icon:'img/ic-shield.webp', stage2:true},
-      {id:'grd_wall_3', tier:3, group:'wall', name:'Баррикада III', short:'3 ♥ + шипы',
+      {id:'grd_wall_3', tier:3, col:1, group:'wall', name:'Баррикада III', short:'3 ♥ + шипы',
        desc:'Баррикада 3: препятствие со здоровьем 3 ед., которое атакует стоящего рядом противника на 1 ♥ в ход.',
        icon:'img/ic-wall.webp', stage2:true},
-      {id:'grd_def_3', tier:3, group:'def', name:'Защитник III', short:'Контра 50% HP',
+      {id:'grd_def_3', tier:3, col:2, group:'def', name:'Защитник III', short:'Контра 50% HP',
        desc:'Защитник 3: если Страж рядом с атакованным соратником, наносит ответный урон 50% здоровья монстра.',
        icon:'img/skills/defender.webp', stage2:true}
     ],
 
     ranger: [
-      {id:'rng_step_1', tier:1, group:'step', name:'Тайный шаг I', short:'3 кл. в зале',
+      {id:'rng_step_1', tier:1, col:0, base:true, group:'step', name:'Тайный шаг I', short:'3 кл. в зале',
        desc:'Тайный шаг 1: герой перемещается тайком внутри комнаты на 3 клетки.',
        icon:'img/ic-hood.webp', stage2:false},
-      {id:'rng_door_1', tier:1, group:'door', name:'Тайный проём', short:'Ход в зал',
+      {id:'rng_door_1', tier:1, col:1, group:'door', name:'Тайный проём', short:'Ход в зал',
        desc:'Может открыть проём в соседнюю уже изведанную комнату.',
        icon:'img/skills/secret_door.webp', stage2:true},
-      {id:'rng_steal_1', tier:1, group:'steal', name:'Обворовать монстра', short:'Лут / золото',
+      {id:'rng_steal_1', tier:1, col:2, group:'steal', name:'Обворовать монстра', short:'Лут / золото',
        desc:'Обворовать монстра: случайно выпадает предмет, оружие или золото.',
        icon:'img/skills/pickpocket.webp', stage2:true},
-      {id:'rng_step_2', tier:2, group:'step', name:'Тайный шаг II', short:'4 кл. (везде)',
+      {id:'rng_step_2', tier:2, col:0, group:'step', name:'Тайный шаг II', short:'4 кл. (везде)',
        desc:'Тайный шаг 2: герой перемещается тайком внутри и за пределы комнаты на 4 клетки.',
        icon:'img/ic-hood.webp', stage2:true},
-      {id:'rng_back_2', tier:2, group:'back', name:'Удар в спину I', short:'50% HP из тени',
+      {id:'rng_back_2', tier:2, col:1, group:'back', name:'Удар в спину I', short:'50% HP из тени',
        desc:'Удар в спину 1 (работает с Тайным шагом): наносит 50% урона противнику, боссу — в 2 раза меньше.',
        icon:'img/skills/backstab.webp', stage2:true},
-      {id:'rng_pois_2', tier:2, group:'pois', name:'Отравленная стрела I', short:'Яд 2 х. · 30%',
+      {id:'rng_pois_2', tier:2, col:2, group:'pois', name:'Отравленная стрела I', short:'Яд 2 х. · 30%',
        desc:'Дальнобойный выстрел, отравляющий цель на 2 хода (−1 ♥ в ход); с шансом 30% цель пропускает ход.',
        icon:'img/ic-xbow.webp', stage2:true},
-      {id:'rng_step_3', tier:3, group:'step', name:'Тайный шаг III', short:'5 кл. (везде)',
+      {id:'rng_step_3', tier:3, col:0, group:'step', name:'Тайный шаг III', short:'5 кл. (везде)',
        desc:'Тайный шаг 3: герой перемещается тайком внутри и за пределы комнаты на 5 клеток.',
        icon:'img/ic-hood.webp', stage2:true},
-      {id:'rng_pois_3', tier:3, group:'pois', name:'Отравленная стрела II', short:'Яд 2 х. · 30%+',
+      {id:'rng_pois_3', tier:3, col:1, group:'pois', name:'Отравленная стрела II', short:'Яд 2 х. · 30%+',
        desc:'Усиленная отравленная стрела: дальнобойный урон и яд на 2 хода (−1 ♥ в ход), 30% шанс паралича хода.',
        icon:'img/ic-xbow.webp', stage2:true},
-      {id:'rng_back_3', tier:3, group:'back', name:'Удар в спину II', short:'100% HP из тени',
+      {id:'rng_back_3', tier:3, col:2, group:'back', name:'Удар в спину II', short:'100% HP из тени',
        desc:'Удар в спину 2 (работает с Тайным шагом): наносит 100% урона противнику, боссу — в 2 раза меньше.',
        icon:'img/skills/backstab.webp', stage2:true}
     ],
 
     warrior: [
-      {id:'war_horn_1', tier:1, group:'horn', name:'Боевой горн I', short:'+2 бой · 1 х.',
+      {id:'war_horn_1', tier:1, col:0, base:true, group:'horn', name:'Боевой горн I', short:'+2 бой · 1 х.',
        desc:'Боевой горн 1: поднимает боевой дух соратников (+2 к боевым проверкам) на 1 ход.',
        icon:'img/ic-morale.webp', stage2:false},
-      {id:'war_whirl_1', tier:1, group:'whirl', name:'Каменный вихрь I', short:'Вокруг 15–25%',
+      {id:'war_whirl_1', tier:1, col:1, group:'whirl', name:'Каменный вихрь I', short:'Вокруг 15–25%',
        desc:'Каменный вихрь 1: противники на соседних клетках с героем получают урон 15–25% здоровья.',
        icon:'img/skills/whirlwind.webp', stage2:true},
-      {id:'war_punch_1', tier:1, group:'punch', name:'Удар под дых I', short:'Огл. 1 х.',
+      {id:'war_punch_1', tier:1, col:2, group:'punch', name:'Удар под дых I', short:'Огл. 1 х.',
        desc:'Удар под дых 1: оглушает противника на 1 ход.',
        icon:'img/skills/gutpunch.webp', stage2:true},
-      {id:'war_horn_2', tier:2, group:'horn', name:'Боевой горн II', short:'+3 бой · 2 х.',
+      {id:'war_horn_2', tier:2, col:0, group:'horn', name:'Боевой горн II', short:'+3 бой · 2 х.',
        desc:'Боевой горн 2: поднимает боевой дух соратников (+3 к боевым проверкам) на 2 хода.',
        icon:'img/ic-morale.webp', stage2:true},
-      {id:'war_whirl_2', tier:2, group:'whirl', name:'Каменный вихрь II', short:'Вокруг 25–40%',
+      {id:'war_whirl_2', tier:2, col:1, group:'whirl', name:'Каменный вихрь II', short:'Вокруг 25–40%',
        desc:'Каменный вихрь 2: противники на соседних клетках с героем получают урон 25–40% здоровья.',
        icon:'img/skills/whirlwind.webp', stage2:true},
-      {id:'war_punch_2', tier:2, group:'punch', name:'Удар под дых II', short:'Огл. 2 х.',
+      {id:'war_punch_2', tier:2, col:2, group:'punch', name:'Удар под дых II', short:'Огл. 2 х.',
        desc:'Удар под дых 2: оглушает противника на 2 хода.',
        icon:'img/skills/gutpunch.webp', stage2:true},
-      {id:'war_horn_3', tier:3, group:'horn', name:'Боевой горн III', short:'+4 бой · 2 х.',
+      {id:'war_horn_3', tier:3, col:0, group:'horn', name:'Боевой горн III', short:'+4 бой · 2 х.',
        desc:'Боевой горн 3: поднимает боевой дух соратников (+4 к боевым проверкам) на 2 хода.',
        icon:'img/ic-morale.webp', stage2:true},
-      {id:'war_whirl_3', tier:3, group:'whirl', name:'Каменный вихрь III', short:'Вокруг 40–60%',
+      {id:'war_whirl_3', tier:3, col:1, group:'whirl', name:'Каменный вихрь III', short:'Вокруг 40–60%',
        desc:'Каменный вихрь 3: противники на соседних клетках с героем получают урон 40–60% здоровья.',
        icon:'img/skills/whirlwind.webp', stage2:true},
-      {id:'war_punch_3', tier:3, group:'punch', name:'Удар под дых III', short:'Огл. 3 х.',
+      {id:'war_punch_3', tier:3, col:2, group:'punch', name:'Удар под дых III', short:'Огл. 3 х.',
        desc:'Удар под дых 3: оглушает противника на 3 хода.',
        icon:'img/skills/gutpunch.webp', stage2:true}
     ]
@@ -252,26 +255,74 @@
 
   function forHero(clsId){ return SKILL_TREE[clsId] || []; }
   function byId(clsId, skillId){ return forHero(clsId).find(s=>s.id===skillId) || null; }
-  function unlockedTiers(lvl){ return SKILL_LVLS.filter(x => lvl >= x).length; }
-  function chosenForTier(clsId, chosen, tier){
-    const set = new Set(chosen || []);
-    return forHero(clsId).find(s => s.tier === tier && set.has(s.id)) || null;
-  }
-  function pendingTiers(clsId, lvl, chosen){
-    const maxT = unlockedTiers(lvl), out = [];
-    for(let t=1; t<=maxT; t++){
-      if(!chosenForTier(clsId, chosen, t)) out.push(t);
+  function baseNode(clsId){ return forHero(clsId).find(s=>s.base) || forHero(clsId)[0] || null; }
+  function ensureBase(clsId, chosen){
+    const out = [];
+    const seen = new Set();
+    const b = baseNode(clsId);
+    if(b){ out.push(b.id); seen.add(b.id); }
+    for(const id of (chosen || [])){
+      if(!seen.has(id) && byId(clsId, id)){ out.push(id); seen.add(id); }
     }
     return out;
   }
+  function reqNode(clsId, node){
+    if(!node || node.tier <= 1) return null;
+    return forHero(clsId).find(s => s.tier === node.tier - 1 && s.col === node.col) || null;
+  }
+  function totalPts(lvl){ return PTS_LVLS.filter(x => lvl >= x).length; }
+  function spentPts(clsId, chosen){
+    const b = baseNode(clsId);
+    const seen = new Set();
+    let cnt = 0;
+    for(const id of (chosen || [])){
+      if(seen.has(id)) continue;
+      seen.add(id);
+      const n = byId(clsId, id);
+      if(n && (!b || n.id !== b.id)) cnt++;
+    }
+    return cnt;
+  }
+  function freePts(clsId, lvl, chosen){
+    return Math.max(0, totalPts(lvl) - spentPts(clsId, chosen));
+  }
+  function nextPtLvl(lvl){
+    return PTS_LVLS.find(x => x > lvl) || null;
+  }
+  function canLearn(clsId, lvl, chosen, node){
+    if(!node) return {ok:false, reason:'none'};
+    const list = ensureBase(clsId, chosen);
+    const set = new Set(list);
+    if(set.has(node.id)) return {ok:false, reason:'learned'};
+    const reqLvl = TIER_LVLS[node.tier - 1] || 1;
+    const req = reqNode(clsId, node);
+    const hasLvl = lvl >= reqLvl;
+    const hasReq = !req || set.has(req.id);
+    if(!hasLvl || !hasReq) return {ok:false, reason:(!hasLvl && !hasReq)?'both':(!hasLvl?'lvl':'req'), reqLvl, req, hasLvl, hasReq};
+    if(freePts(clsId, lvl, list) <= 0) return {ok:false, reason:'pts', nextLvl:nextPtLvl(lvl)};
+    return {ok:true, reason:'ok', reqLvl, req};
+  }
+  function learnableNodes(clsId, lvl, chosen){
+    return forHero(clsId).filter(n => canLearn(clsId, lvl, chosen, n).ok);
+  }
+  function unlockedTiers(lvl){ return TIER_LVLS.filter(x => lvl >= x).length; }
 
   window.SKILL_TREE = {
-    LVLS: SKILL_LVLS,
+    TIER_LVLS,
+    PTS_LVLS,
+    LVLS: TIER_LVLS,
     DATA: SKILL_TREE,
     forHero,
     byId,
-    unlockedTiers,
-    chosenForTier,
-    pendingTiers
+    baseNode,
+    ensureBase,
+    reqNode,
+    totalPts,
+    spentPts,
+    freePts,
+    nextPtLvl,
+    canLearn,
+    learnableNodes,
+    unlockedTiers
   };
 })();
