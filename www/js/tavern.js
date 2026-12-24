@@ -198,6 +198,55 @@
   const mapGearId=id=>LEGACY_GEAR_MAP[id]||id;
   const gearById=id=>GEAR.find(x=>x.id===mapGearId(id))||null;
 
+  // ===== t298: доп. эффекты оружия (отдельное поле fx; b/cost/rar/rank/dmgStep не меняются) =====
+  const WEAPON_FX={
+    sword_3:{t:'guard',over:3}, sword_4:{t:'knock',over:3,dist:1}, sword_5:{t:'freeze',over:3,turns:1},
+    sword_6:{t:'undead',bonus:1}, sword_7:{t:'pierceArm'}, sword_8:{t:'burn',over:2,turns:3,dmg:1},
+    sword_9:{t:'dualElem',over:2,burnTurns:3,freezeOver:3,freezeTurns:1},
+    axe_3:{t:'knock',over:3,dist:1}, axe_4:{t:'bleed',over:2,turns:2,dmg:1}, axe_5:{t:'freeze',over:3,turns:1},
+    axe_6:{t:'burn',over:2,turns:3,dmg:1}, axe_7:{t:'poison',over:2,turns:3,dmg:1}, axe_8:{t:'stun',over:3,turns:1},
+    axe_9:{t:'stunKnock',over:3,turns:1,dist:1},
+    bow_3:{t:'poison',over:2,turns:2,dmg:1}, bow_4:{t:'bleed',over:2,turns:2,dmg:1}, bow_5:{t:'pierceArm'},
+    bow_6:{t:'undead',bonus:1}, bow_7:{t:'freeze',over:3,turns:1}, bow_8:{t:'burn',over:2,turns:3,dmg:1},
+    bow_9:{t:'ricochet',over:2,dmg:1,range:2},
+    xbow_3:{t:'guard',over:3}, xbow_4:{t:'bleed',over:2,turns:2,dmg:1}, xbow_5:{t:'freeze',over:3,turns:1},
+    xbow_6:{t:'undead',bonus:1}, xbow_7:{t:'pierceArm'}, xbow_8:{t:'poison',over:2,turns:3,dmg:1},
+    xbow_9:{t:'stunKnock',over:3,turns:1,dist:1},
+    staff_2:{t:'cdRed',cdRed:1}, staff_3:{t:'burn',over:2,turns:2,dmg:1}, staff_4:{t:'slow',over:2,turns:1},
+    staff_5:{t:'heal',over:3,dmg:1}, staff_6:{t:'cdRed',cdRed:1}, staff_7:{t:'freeze',over:3,turns:1},
+    staff_8:{t:'burn',over:2,turns:3,dmg:1}, staff_9:{t:'archmage',cdRed:1,over:2,burnTurns:3,dmg:1}
+  };
+  GEAR.forEach(g=>{if(WEAPON_FX[g.id])g.fx={...WEAPON_FX[g.id]};});
+  function gearFx(g){return g&&g.fx?g.fx:null;}
+  function fxParts(fx){
+    if(!fx)return[];
+    const o=n=>`(+${n} сверх сложн.)`;
+    switch(fx.t){
+      case'guard':return[`🛡 +1 броня ${o(fx.over)}`];
+      case'knock':return[`💨 Отбрасывание на ${fx.dist} кл. ${o(fx.over)}`];
+      case'freeze':return[`❄️ Заморозка ${fx.turns} х. ${o(fx.over)}`];
+      case'undead':return[`☀️ +${fx.bonus} по нежити`];
+      case'pierceArm':return['🌑 Игнор брони'];
+      case'burn':return[`🔥 Горение ${fx.dmg}×${fx.turns} х. ${o(fx.over)}`];
+      case'dualElem':return[`🔥 Горение 1×${fx.burnTurns} х. ${o(fx.over)}`,`❄️ + заморозка ${fx.freezeTurns} х. ${o(fx.freezeOver)}`];
+      case'bleed':return[`🩸 Кровотечение ${fx.dmg}×${fx.turns} х. ${o(fx.over)}`];
+      case'poison':return[`🧪 Яд ${fx.dmg}×${fx.turns} х. ${o(fx.over)}`];
+      case'stun':return[`💫 Оглушение ${fx.turns} х. ${o(fx.over)}`];
+      case'stunKnock':return[`💫 Оглушение ${fx.turns} х. + отбрасывание ${fx.dist} кл. ${o(fx.over)}`];
+      case'ricochet':return[`✨ Рикошет −${fx.dmg} ♥ по соседнему врагу (${fx.range} кл.) ${o(fx.over)}`];
+      case'cdRed':return[`⏱ −${fx.cdRed} КД умений`];
+      case'slow':return[`🐌 Замедление ${fx.turns} х. ${o(fx.over)}`];
+      case'heal':return[`♥ +${fx.dmg} исцеление себе ${o(fx.over)}`];
+      case'archmage':return[`⏱ −${fx.cdRed} КД умений`,`🔥 Горение 1×${fx.burnTurns} х. ${o(fx.over)}`];
+    }
+    return[];
+  }
+  function gearFxHtml(g){const parts=fxParts(gearFx(g));return parts.length?`<span class="tvgfx">${parts.map(x=>`<i>${esc(x)}</i>`).join('')}</span>`:'';}
+  function weaponFxOf(h){
+    const w=h&&h.eq&&h.eq.weapon?gearById(h.eq.weapon):null;
+    return (w&&w.fx&&canHeroUseGear(h,w).ok)?w.fx:null;
+  }
+
   // ===== t292: классы оружия и требование уровня (только Таверна) =====
   const GEAR_CLS={axe:['warrior'],xbow:['ranger'],bow:['archer'],sword:['guard','orc'],staff:['mage','seer','alch']};
   const RAR_LVL={1:1,2:2,3:4,4:7,5:10};
@@ -532,7 +581,8 @@
     const armMax=arm>0?arm:1;
     const maxHp=Math.max(1,(typeof MAXHP!=='undefined'?MAXHP:3)+hp-(h.injured?1:0));
     const baseHp=(typeof MAXHP!=='undefined'?MAXHP:3)+hp;
-    return{st,hp,hpBonus:hp-(h.injured?1:0),cdRed,maxHp,baseHp,arm,armMax,dmgStep};
+    const wfx=weaponFxOf(h),fxCd=(wfx&&wfx.cdRed>0)?wfx.cdRed:0;   // t298: −КД от посохов
+    return{st,hp,hpBonus:hp-(h.injured?1:0),cdRed,fxCd,maxHp,baseHp,arm,armMax,dmgStep};
   }
 
   function canLvlUp(h){
@@ -774,6 +824,7 @@
             <em class="rar-b-${it.rar}">${RAR_N[it.rar]}</em>${showcase?` <em class="tvcatn">${esc(SLOT_N[it.slot]==='Оружие'?(SHOP_CATS.find(c=>c.id===it.cat)||{}).n||'':SLOT_N[it.slot])}</em>`:''}${inPool?` <em>×${inPool}</em>`:''}${worn.length?` <em class="tvworn">надет: ${esc(worn.join(', '))}</em>`:''}
             <small>${esc(it.d)}${lock?` · Ранг ${it.rank}`:''}</small>
             ${gearReqHtml(it)}
+            ${gearFxHtml(it)}
           </div>
           ${btn}
         </div>`;
@@ -820,7 +871,7 @@
       const sell=Math.floor(it.cost/2);
       return `<div class="tvpoolit">
         <img class="tvgimg sm rar-${it.rar}" src="${it.img}" alt="">
-        <div class="tvpoolinf"><b class="rar-t-${it.rar}">${esc(it.n)}</b><small>${SLOT_N[it.slot]} · ${RAR_N[it.rar]} · ${esc(it.d)}</small></div>
+        <div class="tvpoolinf"><b class="rar-t-${it.rar}">${esc(it.n)}</b><small>${SLOT_N[it.slot]} · ${RAR_N[it.rar]} · ${esc(it.d)}</small>${gearFxHtml(it)}</div>
         <button type="button" class="sell" data-bagsell="${idx}" title="Продать предмет">+${sell} 🪙</button>
       </div>`;
     }).join('');
@@ -962,7 +1013,7 @@
   function openInvPop(hid){
     const tv=load(),h=tv.heroes[hid];if(!h)return;
     const c=HERO_CLASSES[h.id],b=heroBonuses(h),lvlReady=canLvlUp(h);
-    const cdNow=Math.max(2,baseSkillCd(h.id)-b.cdRed);
+    const cdNow=Math.max(b.fxCd?1:2,baseSkillCd(h.id)-b.cdRed-(b.fxCd||0));
     const stHtml=['str','dex','int','spi'].map(k=>{
       const v=(c.st[k]||0)+(b.st[k]||0);
       return `<span class="${b.st[k]>0?'up':''}">${STATS[k].s} <b>${fmtStat(v)}</b></span>`;
@@ -974,7 +1025,7 @@
       return it
         ?`<button type="button" class="tvinvslot on rar-row-${it.rar}" data-invun="${h.id}:${sl}" title="Снять в общий пул">
             <div class="tvinvslhd"><img class="tvgimg xs rar-${it.rar}" src="${it.img}" alt=""><small>${SLOT_N[sl]}</small></div>
-            <b class="rar-t-${it.rar}">${esc(it.n)}</b><em>${esc(it.d)} · ✕</em>
+            <b class="rar-t-${it.rar}">${esc(it.n)}</b><em>${esc(it.d)} · ✕</em>${gearFxHtml(it)}
           </button>`
         :`<div class="tvinvslot"><small>${SLOT_N[sl]}</small><span>Пусто</span></div>`;
     }).join('');
@@ -987,6 +1038,7 @@
       return `<div class="tvinvrow ${use.ok?'':'tvlocked'}" ${use.ok?'':`title="${esc(use.why)}"`}>
         <img class="tvgimg sm rar-${it.rar}" src="${it.img}" alt="">
         <div class="tvpoolinf"><b class="rar-t-${it.rar}">${esc(it.n)}</b><small>${SLOT_N[it.slot]} · ${RAR_N[it.rar]} · ${esc(it.d)}</small>
+          ${gearFxHtml(it)}
           <small class="tvreqline">${ml>1?`Ур. ${ml}+`:''}${ml>1&&cls?' · ':''}${cls?`Для: ${esc(gearClsLabel(it))}`:''}${use.ok?'':` · <b class="tvwhy">${esc(use.why)}</b>`}</small></div>
         ${use.ok?`<button type="button" class="tvinvact" data-inveq="${h.id}:${idx}">Надеть</button>`:`<button type="button" class="tvinvact tvno" disabled>Недоступно</button>`}
       </div>`;
@@ -1373,6 +1425,8 @@
       q.stBonus={...b.st};
       q.hpBonus=b.hpBonus;
       q.cdRed=b.cdRed;
+      q.wpnFx=weaponFxOf(h);   // t298: эффект надетого подходящего оружия (иначе null)
+      q.fxCd=b.fxCd||0;
       q.armMax=b.arm>0?b.arm:1;q.arm=q.armMax;   // t290: броня полная на старте похода
       q.dmgStep=b.dmgStep>0?b.dmgStep:5;
       q.hp=maxHP(q);
@@ -1494,7 +1548,7 @@
     skillPtsOf,
     openSkillPop,
     CONS,
-    GEAR,
+    GEAR,WEAPON_FX,gearFx,fxParts,weaponFxOf,
     gearAllowedCls,gearMinLvl,gearClsLabel,canHeroUseGear,rollShopStock,ensureShopStock,RAR_LVL,
     STARTER_HEROES,UNLOCK_ORDER,isUnlocked:hid=>isUnlocked(load(),hid),hireHero,openHirePop,syncRankUnlocks:()=>{const tv=load();const r=syncRankUnlocks(tv);save();return r;},unlockNextLocked:()=>{const tv=load();const r=unlockNextLocked(tv);save();return r;}
   };

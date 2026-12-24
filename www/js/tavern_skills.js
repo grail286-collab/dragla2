@@ -453,8 +453,8 @@
     if(!inB(nr,nc)) return null;
     const nx = cell(nr,nc);
     if(!nx || !nx.rev || nx.block || nx.col || nx.swall || isFoe(nx) || S.players.some(q=>q.r===nr&&q.c===nc&&(alive(q)||q.mode==='dead'))) return null;
-    Object.assign(nx,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,frz:x.frz,brn:x.brn,brnBy:x.brnBy,bld:x.bld,pois:x.pois,stunT:x.stunT,frostDeb:x.frostDeb,oilSk:x.oilSk});
-    Object.assign(x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,frz:null,brn:null,brnBy:null,bld:null,pois:null,stunT:null,frostDeb:null,oilSk:null});
+    Object.assign(nx,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,frz:x.frz,brn:x.brn,brnBy:x.brnBy,bld:x.bld,pois:x.pois,stunT:x.stunT,frostDeb:x.frostDeb,oilSk:x.oilSk,ccImm:x.ccImm,bldBy:x.bldBy,poisBy:x.poisBy,tvSlow:x.tvSlow});   // t298
+    Object.assign(x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,frz:null,brn:null,brnBy:null,bld:null,pois:null,stunT:null,frostDeb:null,oilSk:null,ccImm:null,bldBy:null,poisBy:null,tvSlow:null});
     return [nr,nc];
   }
 
@@ -477,7 +477,7 @@
         p.tvUsed = p.tvUsed || {};
         p.tvUsed[sp.once] = 1;
       }else if(sp.cd > 0){
-        p.spCd = p.cdRed ? Math.max(2, sp.cd - p.cdRed) : sp.cd;
+        p.spCd = (p.cdRed || p.fxCd) ? Math.max(p.fxCd ? 1 : 2, sp.cd - (p.cdRed||0) - (p.fxCd||0)) : sp.cd;   // t298: −КД от посоха, мин. 1
       }
 
       const orient = d.orient || 'h';
@@ -561,9 +561,11 @@
           toast(`➶ ${node.name}: промах`, 2200);
         }else{
           const rr = info.r, T = info.tot!=null ? info.tot : (rr + (info.b||0)), dc = info.dc;
-          const firstDmg = rr===20 ? (x.hp||1) : Math.max(1, 1 + Math.floor(Math.max(0, T-dc)/heroDmgStep(p)) - (m.armor||0));
+          let firstDmg = rr===20 ? (x.hp||1) : Math.max(1, 1 + Math.floor(Math.max(0, T-dc)/heroDmgStep(p)) - (m.armor||0));
+          firstDmg = weaponDmg(p, m, firstDmg, rr===20, x.hp);   // t298: пассивы оружия
           const second = pierceSecond(p, r, c);
           const r1 = hurtMon(p, r, c, firstDmg, node.name);
+          const wfxTxt = weaponHit(p, r, c, {T, dc, roll: rr, dmg: r1.dmg});   // t298: эффекты оружия по 1-й цели
           let s2 = '';
           if(second){
             const d2 = Math.max(1, Math.round(r1.dmg * sp.pct));
@@ -571,7 +573,7 @@
             if(window.shotFx) try{ shotFx(r, c, second[0], second[1], true, 'arrow'); }catch(e){}
             s2 = `; 2-я цель ${r2.name} −${r2.dmg} ♥${r2.killed?' (повержен)':''}`;
           }
-          addLog(`${p.name}: «${node.name}» — ${r1.name} −${r1.dmg} ♥${rr===20?' (20 — наповал)':''}${r1.killed?' (повержен)':''}${s2}${second?'':'; 2-й цели на линии нет'}.`);
+          addLog(`${p.name}: «${node.name}» — ${r1.name} −${r1.dmg} ♥${rr===20?' (20 — наповал)':''}${r1.killed?' (повержен)':''}${s2}${second?'':'; 2-й цели на линии нет'}.${wfxTxt?' Эффект оружия:'+wfxTxt:''}`);
           toast(`➶ ${node.name}: −${r1.dmg} ♥${second?`, 2-я цель −${Math.max(1, Math.round(r1.dmg*sp.pct))} ♥`:''}`, 2400);
         }
         boardDirty = true; boardFull = true;
@@ -986,6 +988,132 @@
     }
   }
 
+
+  // ===== t298: эффекты оружия Таверны (поле fx) =====
+  function wfx(p){ return (active() && p && p.wpnFx) ? p.wpnFx : null; }
+  function monLabel(x){ return x.ev==='boss' ? bossOf(x).n : (x.mon!=null ? MONSTERS[x.mon].n : 'враг'); }
+  function fxHint(p){
+    const fx = wfx(p); if(!fx || !window.TAVERN || !TAVERN.fxParts) return '';
+    const parts = TAVERN.fxParts(fx); if(!parts.length) return '';
+    return `\nЭффект оружия: ${parts.join(' · ')}`;
+  }
+  // пассивные: игнор брони врага, +урон по нежити
+  function weaponDmg(p, m, dmg, crit, hpBefore){
+    const fx = wfx(p); if(!fx || !(dmg>0)) return dmg;
+    let d = dmg; const notes = [];
+    if(!crit){
+      if((fx.t==='pierceArm') && (m && m.armor>0)){ d += m.armor; notes.push('🌑 игнор брони'); }
+      if(fx.t==='undead' && m && m.undead){ d += fx.bonus||1; notes.push(`☀️ +${fx.bonus||1} по нежити`); }
+    }
+    if(hpBefore!=null) d = Math.min(d, hpBefore);
+    if(notes.length && d!==dmg){ addLog(`${p.name}: оружие — ${notes.join(', ')} (урон ${dmg} → ${d}).`); }
+    return d;
+  }
+  function ccBlocked(x){ return (x.frz>0) || (x.stunT>0) || (x.ccImm>0); }
+  function tryFreeze(x, turns, out){
+    if(ccBlocked(x)){ out.push('❄️ иммунитет к контролю'); return false; }
+    x.frz = Math.max(x.frz||0, turns); out.push(`❄️ Заморозка (${turns} х.)`); return true;
+  }
+  function tryStun(x, turns, out){
+    if(ccBlocked(x)){ out.push('💫 иммунитет к контролю'); return false; }
+    x.stunT = Math.max(x.stunT||0, turns); out.push(`💫 Оглушение (${turns} х.)`); return true;
+  }
+  function doKnock(p, r, c, dist, out){
+    let x = cell(r,c); if(!isFoe(x)) return [r,c];
+    if(x.ev==='boss'){ out.push('💨 босса не отбросить'); return [r,c]; }
+    const dr = Math.sign(r - p.r), dc = Math.sign(c - p.c);
+    if(!dr && !dc) return [r,c];
+    let moved = 0, cr = r, cc = c;
+    for(let k=0;k<(dist||1);k++){
+      const nx = shoveStep(x, cr, cc, dr, dc); if(!nx) break;
+      cr = nx[0]; cc = nx[1]; x = cell(cr,cc); moved++;
+    }
+    out.push(moved ? `💨 Отбрасывание на ${moved} кл.` : '💨 некуда отбросить');
+    return [cr, cc];
+  }
+  function applyBurn(p, x, turns, out){
+    if(typeof fireImmune==='function' && fireImmune(x)){ out.push('🔥 не горит'); return; }
+    x.brn = Math.max(x.brn||0, turns); x.brnBy = S.players.indexOf(p);
+    out.push(`🔥 Горение (${turns} х.)`);
+  }
+  // После попадания обычной атакой/выстрелом (и «Сквозным выстрелом» по 1-й цели)
+  function weaponHit(p, r, c, info){
+    const fx = wfx(p); if(!fx) return '';
+    info = info || {};
+    const over = (info.T!=null && info.dc!=null) ? info.T - info.dc : 0;
+    const crit = info.roll === 20;
+    const proc = (need)=> crit || over >= need;
+    let x = cell(r,c);
+    const out = [];
+    const aliveFoe = ()=> isFoe(x) && (x.hp||0) > 0;
+    const pi = S.players.indexOf(p);
+    const t = fx.t;
+    // эффекты на себе — даже если цель убита
+    if(t==='guard' && proc(fx.over)){
+      const mx = p.armMax||1;
+      if((p.arm||0) < mx){ p.arm = Math.min(mx, (p.arm||0)+1); out.push('🛡 +1 броня'); }
+    }
+    if(t==='heal' && proc(fx.over)){
+      const mh = maxHP(p);
+      if(p.hp < mh){ p.hp = Math.min(mh, p.hp + (fx.dmg||1)); out.push(`♥ +${fx.dmg||1} исцеление`); }
+    }
+    if(aliveFoe()){
+      if(t==='burn' && proc(fx.over)) applyBurn(p, x, fx.turns, out);
+      if(t==='archmage' && proc(fx.over)) applyBurn(p, x, fx.burnTurns, out);
+      if(t==='dualElem'){
+        if(proc(fx.over)) applyBurn(p, x, fx.burnTurns, out);
+        if(proc(fx.freezeOver)) tryFreeze(x, fx.freezeTurns, out);
+      }
+      if(t==='poison' && proc(fx.over)){ x.pois = Math.max(x.pois||0, fx.turns); x.poisBy = pi; out.push(`🧪 Яд (${fx.turns} х.)`); }
+      if(t==='bleed' && proc(fx.over)){ x.bld = Math.max(x.bld||0, fx.turns); x.bldBy = pi; out.push(`🩸 Кровотечение (${fx.turns} х.)`); }
+      if(t==='slow' && proc(fx.over)){ x.tvSlow = Math.max(x.tvSlow||0, fx.turns); out.push(`🐌 Замедление (${fx.turns} х.)`); }
+      if(t==='freeze' && proc(fx.over)) tryFreeze(x, fx.turns, out);
+      if(t==='stun' && proc(fx.over)) tryStun(x, fx.turns, out);
+      if(t==='knock' && proc(fx.over)) doKnock(p, r, c, fx.dist, out);
+      if(t==='stunKnock' && proc(fx.over)){
+        tryStun(x, fx.turns, out);
+        doKnock(p, r, c, fx.dist, out);
+      }
+    }
+    if(t==='ricochet' && proc(fx.over)){
+      let best = null, bd = 1e9;
+      for(let rr=r-(fx.range||2); rr<=r+(fx.range||2); rr++)for(let cc=c-(fx.range||2); cc<=c+(fx.range||2); cc++){
+        if(!inB(rr,cc) || (rr===r && cc===c)) continue;
+        const y = cell(rr,cc); if(!isFoe(y) || (y.hp||0)<=0) continue;
+        const d = cheb(r,c,rr,cc); if(d > (fx.range||2)) continue;
+        if(d < bd){ bd = d; best = [rr,cc]; }
+      }
+      if(best){ hurtMon(p, best[0], best[1], fx.dmg||1, 'Рикошет'); out.push(`✨ Рикошет −${fx.dmg||1} ♥`); }
+    }
+    if(!out.length) return '';
+    const txt = out.join(', ');
+    addLog(`${p.name}: эффект оружия — ${txt}.`);
+    toast(txt, 2400);
+    boardDirty = true; boardFull = true;
+    return ' ' + txt + '.';
+  }
+  // Замедление от «Звёздного жезла»: монстр пропускает следующий ход (отдельное поле, масло не трогаем)
+  function slowSkip(x, name){
+    if(!(x && x.tvSlow>0)) return false;
+    x.tvSlow = x.tvSlow-1>0 ? x.tvSlow-1 : null;
+    addLog(`${name} замедлен и пропускает ход.`);
+    boardDirty = true; boardFull = true;
+    return true;
+  }
+  // Иммунитет к контролю: после окончания frz/stunT — 1 ход; снимается в конце следующей фазы монстров
+  function ccEnd(x){
+    if(!x || !S || !S.tavern) return;
+    x.ccImm = 1; x._ccFresh = 1;
+  }
+  function ccImmTick(){
+    if(!S || !S.tavern) return;
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+      const x = cell(r,c); if(!x || !(x.ccImm>0)) continue;
+      if(x._ccFresh){ x._ccFresh = 0; continue; }
+      x.ccImm = x.ccImm-1>0 ? x.ccImm-1 : null;
+    }
+  }
+
   // t294: 2-й враг на линии за целью (та же логика, что была у пассивного пробития)
   function pierceSecond(p, r, c){
     const dr = Math.sign(r - p.r), dc = Math.sign(c - p.c);
@@ -1053,6 +1181,7 @@
       }
       if(isFoe(x) && !(x.frz>0)) x.frostDeb = null;
     }
+    ccImmTick();   // t298
     if(S.hearth){
       S.hearth.t--;
       if(S.hearth.t <= 0){ S.hearth = null; addLog('🔥 Согревающий очаг погас.'); }
@@ -1129,6 +1258,7 @@
     onMeleeHit,
     onMeleeHurt,
     onRangedHit,
+    weaponDmg, weaponHit, fxHint, slowSkip, ccEnd, ccImmTick,
     monEndTick,
     onHeroTurnStart,
     onHeroStep,
