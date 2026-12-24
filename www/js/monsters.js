@@ -54,7 +54,7 @@ async function bossesAct(){
     if(x.stunT>0){x.stunT--;addLog(`${b.n} оглушён и пропускает ход.`);continue;}
     if(x.stunT>0){x.stunT--;addLog(`${b.n} оглушён и не ходит${x.stunT?'':' — в следующем раунде встанет'}.`);boardDirty=true;boardFull=true;continue;}   // t247: «Натиск» орка
     if(x.iceFall){addLog(`${b.n} лежит на льду и не может встать.`);continue;}   // t235: упал на ледяной луже
-    if(x.oilSk>0){x.oilSk=null;addLog(`${b.n} выбирается из масла — пропускает ход.`);boardDirty=true;continue;}   // t211
+    if(x.oilSk>0){x.oilSk=x.oilSk-1>0?x.oilSk-1:null;addLog(`${b.n} выбирается из масла — пропускает ход${x.oilSk?` (замедлен ещё на ${x.oilSk} х.)`:''}.`);boardDirty=true;continue;}   // t211
     x.bt=(x.bt||0)+1;
     if(b.regen&&x.hp<x.hpMax&&x.bt%2===0){x.hp++;   // t169 (ПРЕДЛОЖЕНИЕ): +1 ♥ раз в 2 раунда — раньше на 10-м этаже отряд не мог пробить реген
       addLog(`${b.n} собирает себя: ${x.hp} из ${x.hpMax} ♥.`);}
@@ -123,7 +123,7 @@ function faceMon(r,c,r2,c2){}
 function lookCell(r,c,ms){}        // 3D (three3d.js) переопределяет: камера к клетке на ms
 async function monstersAct(){
   await bossesAct();
-  const list=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.rev&&x.ev==='monster'&&!x.visited&&x.mon!==7&&x.tag!=='elite'&&!(x.frz>0)){if(x.stunT>0){x.stunT--;addLog(`${MONSTERS[x.mon].n} оглушён и не ходит${x.stunT?'':' — в следующем раунде встанет'}.`);boardDirty=true;boardFull=true;continue;}if(x.iceFall){addLog(`${MONSTERS[x.mon].n} лежит на льду и не может встать.`);continue;}if(x.oilSk>0){x.oilSk=null;addLog(`${MONSTERS[x.mon].n} выбирается из масла — пропускает ход.`);boardDirty=true;continue;}if(x.pois>0&&RNG()<0.3){addLog(`${MONSTERS[x.mon].n} ослаблен ядом — пропускает ход.`);continue;}list.push([r,c]);}}   // t203: масло; t235: лёд
+  const list=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.rev&&x.ev==='monster'&&!x.visited&&x.mon!==7&&x.tag!=='elite'&&!(x.frz>0)){if(x.stunT>0){x.stunT--;addLog(`${MONSTERS[x.mon].n} оглушён и не ходит${x.stunT?'':' — в следующем раунде встанет'}.`);boardDirty=true;boardFull=true;continue;}if(x.iceFall){addLog(`${MONSTERS[x.mon].n} лежит на льду и не может встать.`);continue;}if(x.oilSk>0){x.oilSk=x.oilSk-1>0?x.oilSk-1:null;addLog(`${MONSTERS[x.mon].n} выбирается из масла — пропускает ход${x.oilSk?` (замедлен ещё на ${x.oilSk} х.)`:''}.`);boardDirty=true;continue;}if(x.pois>0&&RNG()<0.3){addLog(`${MONSTERS[x.mon].n} ослаблен ядом — пропускает ход.`);continue;}list.push([r,c]);}}   // t203: масло; t235: лёд
   for(let [r,c] of list){
     let x=cell(r,c);if(x.ev!=='monster'||x.visited)continue;
     const mi=x.mon,m=MONSTERS[mi],rm=roomAt(r,c);

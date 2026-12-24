@@ -303,9 +303,9 @@ function pudStepMon(r,c){const u=pudAt(r,c),x=cell(r,c);if(!u||!isFoe(x))return 
   if(u.k==='ice'){x.iceFall=1;x.oilSk=null;const nm=monName(x);addLog(`${nm} ступает на лёд и падает!`);toast(`${nm} упал на льду!`,1800);boardDirty=true;boardFull=true;return true;}
   if(x.ev==='boss')return false;const n=MONSTERS[x.mon].n;
   if(u.k==='oil'&&u.fire){if(!fireImmune(x)){x.brn=FIRE_BURN;x.brnBy=u.by??null;boardDirty=true;boardFull=true;}return false;}   // t211
-  if(u.k==='oil'&&!u.fire){if(fireImmune(x))return false;x.oilSk=1;addLog(`${n} поскользнулся в масле — пропускает ход.`);toast(`${n} поскользнулся в масле!`,1600);boardDirty=true;boardFull=true;return true;}
+  if(u.k==='oil'&&!u.fire){if(fireImmune(x))return false;x.oilSk=(S&&S.tavern&&u.tvSlow>1)?Math.max(x.oilSk||0,u.tvSlow):1;addLog(`${n} поскользнулся в масле — пропускает ход.`);toast(`${n} поскользнулся в масле!`,1600);boardDirty=true;boardFull=true;return true;}
   if(u.k==='acid'){   // t239: лужа сохнет по таймеру, огненные тоже получают урон
-    if(x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}x.hp--;x._acidHit=S.round;x.acN=(x.acN||0)+1;x.acT=ACID_MON_T;boardDirty=true;boardFull=true;sfx('acidStep');
+    if(x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}x.hp-=(S&&S.tavern&&u.tvDmg>1)?u.tvDmg:1;x._acidHit=S.round;x.acN=(x.acN||0)+1;x.acT=ACID_MON_T;boardDirty=true;boardFull=true;sfx('acidStep');
     addLog(`${n} ступает в кислоту: −1 ♥ (${Math.max(0,x.hp)} из ${x.hpMax}), ${ACID_B*x.acN} к атаке.`);
     if(x.hp<=0){const p=S.players[u.by],g=between(MONSTERS[x.mon].loot);if(p&&alive(p))p.gold+=g;S.kills=(S.kills||0)+1;sfx('kill');addLog(`${n} растворился в кислоте!${p&&alive(p)?` ${p.name}: +${g} золотых.`:''}`);
       Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,tag:null,elit:null,frz:null,brn:null,brnBy:null});monFxClear(x);return true;}}
@@ -317,9 +317,10 @@ function acidTick(){for(const u of S.pud||[]){if(u.k!=='acid')continue;
     if(x._acidHit===S.round)continue;x._acidHit=S.round;
     const boss=x.ev==='boss',n=monName(x);
     if(!boss&&x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}
-    if(boss){if(x.hp<=1){addLog(`${n} стоит в кислоте, но держится на последнем сердце.`);continue;}x.hp--;addLog(`${n} стоит в кислоте: −1 ♥ (${x.hp} из ${x.hpMax}).`);continue;}
-    x.hp--;x.acN=Math.max(1,x.acN||0);x.acT=ACID_MON_T;sfx('poison');
-    addLog(`${n} стоит в кислоте: −1 ♥ (${Math.max(0,x.hp)} из ${x.hpMax}).`);
+    const ad=(S&&S.tavern&&u.tvDmg>1)?u.tvDmg:1;   // t287: Кислота III в Таверне — −2 ♥ за ход
+    if(boss){if(x.hp<=1){addLog(`${n} стоит в кислоте, но держится на последнем сердце.`);continue;}x.hp=Math.max(1,x.hp-ad);addLog(`${n} стоит в кислоте: −${ad} ♥ (${x.hp} из ${x.hpMax}).`);continue;}
+    x.hp-=ad;x.acN=Math.max(1,x.acN||0);x.acT=ACID_MON_T;sfx('poison');
+    addLog(`${n} стоит в кислоте: −${ad} ♥ (${Math.max(0,x.hp)} из ${x.hpMax}).`);
     if(x.hp<=0){const p=S.players[u.by],g=between(MONSTERS[x.mon].loot);if(p&&alive(p))p.gold+=g;S.kills=(S.kills||0)+1;sfx('kill');addLog(`${n} растворился в кислоте!${p&&alive(p)?` ${p.name}: +${g} золотых.`:''}`);
       Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,tag:null,elit:null,frz:null,brn:null,brnBy:null});monFxClear(x);}}}
   boardDirty=true;boardFull=true;}

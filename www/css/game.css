@@ -1841,3 +1841,12 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 .tvhirerole{margin:0 0 5px;font-size:12.5px;color:#d6e1f7;line-height:1.35}
 .tvhirecond{margin:0;font-size:12px;color:#a9bddf;line-height:1.35}
 .tvpickrow.locked .tvpickmain img{filter:grayscale(.78) brightness(.72)}
+
+
+/* t287: лист задания в Таверне — без полосок-картинок story-*.jpg, только текст на пергаменте */
+.tvordhd{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 6px;margin:0 0 5px;padding:0 18px 4px 0;border-bottom:1px dashed rgba(92,54,20,.45)}
+.tavern button.tvord .tvordhd .tvstars{background:none;border:0;padding:0;font-size:12.5px}
+.tavern button.tvord .tvordhd .tvstars.d1{color:#1d6b28}
+.tavern button.tvord .tvordhd .tvstars.d2{color:#8a4a06}
+.tavern button.tvord .tvordhd .tvstars.d3{color:#8a1c0c}
+.tavern button.tvord .tvordhd .tvdepth{color:#4a2d14;font-weight:700;font-size:11px;text-shadow:none}

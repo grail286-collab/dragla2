@@ -54,12 +54,12 @@
     if(g==='oil')   return {id, kind:'alch_oil',  zone:t===1?'1x1':t===2?'1x2':'2x2', range:3, cost:'act', cd:4, cells:true, potMat:'oil', node:n};
     if(g==='acid')  return {id, kind:'alch_acid', zone:t===1?'1x1':t===2?'1x2':'2x2', range:3, cost:'act', cd:4, cells:true, potMat:'acid', node:n};
     // Лучница
-    if(g==='aim')    return {id, kind:'arch_aim',    range:5, min:2, cost:'atk', cd:4, ammo:true, pct:[0,0.15,0.30,0.45][t], node:n};
-    if(g==='volley') return {id, kind:'arch_volley', zone:t===1?'1x2':'2x2', range:5, cost:'atk', cd:4, ammo:true, cells:true, node:n};
-    if(g==='elem')   return {id, kind:'arch_elem',   range:5, min:2, cost:'atk', cd:4, ammo:true, node:n};
+    if(g==='aim')    return {id, kind:'arch_aim',    range:5, min:2, cost:'atk', cd:4, ammo:true, roll:true, pct:[0,0.30,0.50,0.80][t], node:n};   // t287
+    if(g==='volley') return {id, kind:'arch_volley', zone:'2x2', range:5, cost:'atk', cd:4, ammo:true, cells:true, roll:true, through:t>=2, node:n};   // t287: I — 2×2, d20; II+ — сквозь цели (кроме стен)
+    if(g==='elem')   return {id, kind:'arch_smart',  range:5, min:2, cost:'atk', cd:4, ammo:true, node:n};   // t287: «Умная стрела» вместо «Выстрела стихий»
     // Берсерк
-    if(g==='charge') return {id, kind:'orc_charge', range:3, cost:'atk', cd:4, knock:t, stun:t, node:n};
-    if(g==='rage')   return {id, kind:'orc_rage',   range:1, cost:'atk', cd:4, pct:[0,0.33,0.66,1.00][t], bossHalf:true, minHp:2, node:n};
+    if(g==='charge') return {id, kind:'orc_charge', range:3, cost:'atk', cd:4, roll:true, alwaysOn:t===3, knock:t, stun:[0,2,3,3][t], node:n};   // t287: d20; оглушение 2/3/3
+    if(g==='rage')   return {id, kind:'orc_rage',   range:1, cost:'atk', cd:4, pct:[0,0.40,0.66,1.00][t], bossHalf:true, minHp:2, node:n};   // t287: I — 40%
     // Чародейка
     if(g==='fire')    return {id, kind:'mage_fire',    range:5, min:2, cost:'atk', cd:3, burn:t, node:n};
     if(g==='hearth')  return {id, kind:'mage_hearth',  zone:'2x2', range:3, cost:'act', cd:0, once:'hearth', cells:true, node:n};
@@ -81,8 +81,8 @@
     if(g==='back')    return {id, kind:'rng_back',  range:1, cost:'atk', cd:3, pct:t===2?0.50:1.00, bossHalf:true, needStealth:true, node:n};
     if(g==='pois')    return {id, kind:'rng_pois',  range:5, min:2, cost:'atk', cd:4, ammo:true, poisT:2, tier:t, node:n};
     // Воин
-    if(g==='horn')    return {id, kind:'war_horn',  self:true, cost:'act', cd:5, bonus:t===1?2:t===2?3:4, turns:t===1?1:2, node:n};
-    if(g==='whirl')   return {id, kind:'war_whirl', self:true, cost:'atk', cd:4, pctMin:t===1?0.15:t===2?0.25:0.40, pctMax:t===1?0.25:t===2?0.40:0.60, node:n};
+    if(g==='horn')    return {id, kind:'war_horn',  self:true, cost:'act', cd:5, bonus:t===1?2:t===2?3:4, turns:t===1?2:3, node:n};   // t287: 2/3/3 х.
+    if(g==='whirl')   return {id, kind:'war_whirl', self:true, cost:'atk', cd:4, roll:t<3, pct:t===1?0.33:t===2?0.60:0.80, push:t===3?1:0, node:n};   // t287: d20 + 33%/60%; III — 80% и отброс на 1
     if(g==='punch')   return {id, kind:'war_punch', range:1, cost:'act', cd:4, stun:t, node:n};
     return null;
   }
@@ -225,7 +225,7 @@
         const d=cheb(p.r,p.c,r,c); if(d>rng) continue;
         const x=cell(r,c);
         if(!x||!x.rev||x.block||x.col) continue;
-        if(d>0 && !shotLine(p,p.r,p.c,r,c,true)) continue;
+        if(d>0 && !shotLine(p,p.r,p.c,r,c,true)) continue;   // стены закрывают линию, фигуры — нет (Град стрел II: «игнорирует препятствия кроме стен»)
         const foe = isFoe(x);
         out.push({r,c,d,cellT:true,foe,boss:x.ev==='boss',m:{n:foe?(x.ev==='boss'?bossOf(x).n:MONSTERS[x.mon].n):'клетка'}});
       }
@@ -419,6 +419,43 @@
     return true;
   }
 
+  // t287: проверка d20 как при обычной стрельбе / ближнем бою (сложность и бонусы — те же формулы, что в combat.js)
+  async function d20(p, r, c, ranged, title){
+    const x = cell(r,c); if(!x) return true;
+    const boss = x.ev==='boss', m = boss ? bossOf(x) : (x.ev==='monster' ? MONSTERS[x.mon] : null);
+    if(!m) return true;
+    const R = ranged ? (typeof rangedOf==='function' ? rangedOf(p) : null) : null;
+    const dc0 = m.dc-3+Math.min(4,Math.floor((S.depth-1)/2))+scnDcAdj(x);
+    const mods = combatMods(p, x);
+    const dc = Math.max(4, ranged ? dc0 : dc0) - (mods.dcRed||0);
+    const luck = p.luck>0?3:0, cuB = typeof curseB==='function'?curseB(p):0, burn = p.burnTurn?-3:0, sB = typeof scnAtkB==='function'?scnAtkB(p):0;
+    let wb = {b:0,t:''};
+    if(ranged){ if(R) wb = {b:R.b||0, t:R.b?`${R.w} +${R.b}`:''}; }
+    else { const w0 = weaponB(p, m), chB = p.chargeB||0; wb = {b:w0.b+chB, t:w0.t}; }
+    const b = wb.b + luck + cuB + burn + sB + (mods.atkB||0);
+    const bt = [wb.t, luck?'амулет':'', cuB&&typeof penLabel==='function'?penLabel(p):'', burn?'ожог −3':'', sB?'проклятый зал −1':'', ...(mods.tags||[])].filter(Boolean).join(', ');
+    let win = false;
+    await modal({icon: ranged?'🏹':'⇶', tone:'fire', title:`${title}: ${m.n}`, sub:`${ranged?'Проверка на попадание':'Проверка'} d20 · ${p.name}`,
+      text:`Сложность ${dc}. Успех — умение срабатывает, провал — нет.`,
+      roll:{st: ranged ? ((R&&R.st)||'dex') : 'str', pl:p, dc, combat:1, bonus:b, bonusText:bt, forced:p.jinxTurn?1:0, outcome:(rr,w)=>{
+        if(p.luck>0) p.luck--;
+        win = !!w; if(w) sfx('success');
+        addLog(`${p.name}: «${title}» — d20 ${w?'успех':'провал'} (${m.n}).`);
+        return w ? 'Успех!' : 'Провал.';
+      }}});
+    return win;
+  }
+  // t287: перенос монстра на 1 клетку (отбрасывание)
+  function shoveStep(x, cr, cc, dr, dc){
+    const nr = cr + dr, nc = cc + dc;
+    if(!inB(nr,nc)) return null;
+    const nx = cell(nr,nc);
+    if(!nx || !nx.rev || nx.block || nx.col || nx.swall || isFoe(nx) || S.players.some(q=>q.r===nr&&q.c===nc&&(alive(q)||q.mode==='dead'))) return null;
+    Object.assign(nx,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,frz:x.frz,brn:x.brn,brnBy:x.brnBy,bld:x.bld,pois:x.pois,stunT:x.stunT,frostDeb:x.frostDeb,oilSk:x.oilSk});
+    Object.assign(x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,frz:null,brn:null,brnBy:null,bld:null,pois:null,stunT:null,frostDeb:null,oilSk:null});
+    return [nr,nc];
+  }
+
   // ---------- Выполнение всех 72 узлов (cast) ----------
   async function cast(p, d){
     const cid = clsIdOf(p);
@@ -458,6 +495,11 @@
           }
         }
         if(typeof sfx==='function') sfx('potion');
+        if(node.tier===3){   // t287: Лечение III — живительное облако на 3 хода
+          S.tvHeal = {cells, t:3};
+          for(const q of S.players) if(alive(q) && q.mode==='out' && cells.some(([a,b])=>a===q.r&&b===q.c)) q._tvHealTurn = S.round;
+          addLog(`${p.name}: «${node.name}» — живительное облако 2×2 на 3 хода: герои в нём восстанавливают 1 ♥ каждый ход.`);
+        }
         addLog(`${p.name}: «${node.name}» (${sp.zone.replace('x','×')}): ${healed.length?healed.join(', ')+' — исцелены и очищены':'союзников в зоне нет'}.`);
         toast(`🧪 ${node.name}: ${healed.length?healed.join(', '):'облако лечения'}`, 2200);
       }
@@ -466,54 +508,91 @@
         const cells = zoneCells(r, c, sp.zone, orient, [p.r, p.c]);
         if(typeof pudAdd==='function') pudAdd(k, cells, S.players.indexOf(p));
         if(typeof sfx==='function') sfx('alchFlask');
+        // t287: масло замедляет на 2 хода (III — на 3); кислота — каждый ход −1 ♥ (III — −2 ♥)
+        const oilT = node.tier===3 ? 3 : 2, acidD = node.tier===3 ? 2 : 1;
+        const pu = (S.pud||[]).find(u=>u.k===k && u.cells.some(([a,b])=>cells.some(([e,f])=>e===a&&f===b)));
+        if(pu){ if(k==='oil') pu.tvSlow = oilT; else pu.tvDmg = acidD; }
         for(const [cr,cc] of cells){
           const x = cell(cr,cc);
           if(!isFoe(x)) continue;
           if(k==='oil'){
-            if(!(typeof fireImmune==='function' && fireImmune(x))){ x.oilSk = 1; }
+            if(!(typeof fireImmune==='function' && fireImmune(x))){ x.oilSk = Math.max(x.oilSk||0, oilT); }
           }else{
             if(x.ev!=='boss' && x.hpMax==null){ x.hpMax=monHp(x.mon); x.hp=x.hpMax; }
-            if(!(x.ev==='boss' && x.hp<=1)) hurtMon(p, cr, cc, 1, node.name);
-            if(isFoe(x) && x.ev!=='boss'){ x.acN=(x.acN||0)+1; x.acT=3; }
+            if(!(x.ev==='boss' && x.hp<=1)) hurtMon(p, cr, cc, acidD, node.name);
+            const y = cell(cr,cc);
+            if(isFoe(y)){ y._acidHit = S.round; if(y.ev!=='boss'){ y.acN=(y.acN||0)+1; y.acT=3; } }
           }
         }
-        addLog(`${p.name}: «${node.name}» (${sp.zone.replace('x','×')}, ${cells.length} кл.).`);
-        toast(`🧪 ${node.name} (${cells.length} кл.)`, 2200);
+        addLog(`${p.name}: «${node.name}» (${sp.zone.replace('x','×')}, ${cells.length} кл.): ${k==='oil'?`замедление на ${oilT} х.`:`−${acidD} ♥ каждый ход, пока противник в кислоте`}.`);
+        toast(`🧪 ${node.name} (${cells.length} кл.): ${k==='oil'?`замедление ${oilT} х.`:`−${acidD} ♥/ход`}`, 2200);
       }
 
       // ===== 2. ЛУЧНИЦА =====
       else if(sp.kind === 'arch_aim'){
-        const res = dealMonPct(p, r, c, sp.pct, false, node.name);
-        if(window.shotFx) try{ shotFx(p.r, p.c, r, c, true, 'arrow'); }catch(e){}
         if(typeof sfx==='function') sfx('shotBow');
-        onRangedHit(p, {r, c}, res.dmg);
-        toast(`◎ ${node.name}: −${res.dmg} ♥`, 2200);
+        const ok = await d20(p, r, c, true, node.name);   // t287: проверка на попадание d20
+        let res = {dmg:0};
+        if(ok){
+          res = dealMonPct(p, r, c, sp.pct, false, node.name);
+          onRangedHit(p, {r, c}, res.dmg);
+        }
+        if(window.shotFx) try{ shotFx(p.r, p.c, r, c, ok, 'arrow'); }catch(e){}
+        toast(ok ? `◎ ${node.name}: −${res.dmg} ♥ (${Math.round(sp.pct*100)}%)` : `◎ ${node.name}: промах`, 2200);
       }
       else if(sp.kind === 'arch_volley'){
         const cells = zoneCells(r, c, sp.zone, orient, [p.r, p.c]);
+        const foes = cells.filter(([cr,cc])=>isFoe(cell(cr,cc)));
+        if(typeof sfx==='function') sfx('shotBow');
+        let ok = true;
+        if(foes.length){   // t287: проверка d20 как при обычной стрельбе
+          foes.sort((a,b)=>cheb(p.r,p.c,a[0],a[1])-cheb(p.r,p.c,b[0],b[1]));
+          ok = await d20(p, foes[0][0], foes[0][1], true, node.name);
+        }
         let hits = 0;
-        for(const [cr,cc] of cells){
-          if(!isFoe(cell(cr,cc))) continue;
+        if(ok) for(const [cr,cc] of foes){
           hits++;
           dealMonPct(p, cr, cc, 0.25, false, node.name);
           if(window.shotFx) try{ shotFx(p.r, p.c, cr, cc, true, 'arrow'); }catch(e){}
         }
-        if(typeof sfx==='function') sfx('shotBow');
-        toast(`🏹 ${node.name} (${sp.zone.replace('x','×')}): поражено врагов — ${hits}`, 2200);
+        toast(ok ? `🏹 ${node.name} (${sp.zone.replace('x','×')}): поражено врагов — ${hits}` : `🏹 ${node.name}: промах`, 2200);
       }
-      else if(sp.kind === 'arch_elem'){
-        const x = cell(r,c);
-        const res = dealMonPct(p, r, c, 0.25, false, node.name);
-        if(isFoe(x)){
-          if(!(typeof fireImmune==='function' && fireImmune(x))){ x.brn = 2; x.brnBy = S.players.indexOf(p); }
-          x.frz = Math.max(x.frz||0, 2);
-          x.elemCombo = 1;
-        }
-        if(window.shotFx) try{ shotFx(p.r, p.c, r, c, true, 'fire'); }catch(e){}
+      else if(sp.kind === 'arch_smart'){
+        // t287: «Умная стрела» — без d20, до 3 монстров на линии: первый убит наповал, второй рядом — 80%, третий — 60%
         if(typeof sfx==='function') sfx('shotBow');
-        onRangedHit(p, {r, c}, res.dmg);
-        addLog(`${p.name}: «${node.name}» — огонь и лёд охватили цель!`);
-        toast(`🔥❄ ${node.name}: поджог + заморозка!`, 2400);
+        const dr = Math.sign(r - p.r), dc = Math.sign(c - p.c);
+        const chain = [];
+        if(isFoe(cell(r,c))) chain.push([r,c]);
+        let pr = r, pc = c, gap = 0;
+        for(let step=1; step<=6 && chain.length<3 && (dr||dc); step++){
+          const nr = r + dr*step, nc = c + dc*step;
+          if(!inB(nr,nc)) break;
+          const nx = cell(nr,nc);
+          if(!nx || !nx.rev || nx.block || nx.swall) break;
+          if(isFoe(nx)){
+            if(chain.length && gap>0) break;   // «если они рядом» — только соседние клетки линии
+            chain.push([nr,nc]); pr = nr; pc = nc; gap = 0;
+          }else gap++;
+        }
+        if(window.shotFx) try{ shotFx(p.r, p.c, r, c, true, 'arrow'); }catch(e){}
+        const parts = [];
+        chain.forEach(([cr,cc], i) => {
+          const x = cell(cr,cc);
+          if(!isFoe(x)) return;
+          if(i===0){
+            if(x.ev!=='boss' && x.hpMax==null){ x.hpMax = monHp(x.mon); x.hp = x.hpMax; }
+            const nm = monName(x);
+            hurtMon(p, cr, cc, Math.max(1, x.hp||1), `${node.name}: наповал`);
+            parts.push(`${nm} — наповал`);
+          }else{
+            const pct = i===1 ? 0.80 : 0.60;
+            const res = dealMonPct(p, cr, cc, pct, false, `${node.name} (${Math.round(pct*100)}%)`);
+            parts.push(`${res.name} −${res.dmg} ♥ (${Math.round(pct*100)}%)`);
+          }
+          if(i>0 && window.shotFx) try{ shotFx(p.r, p.c, cr, cc, true, 'arrow'); }catch(e){}
+        });
+        addLog(`${p.name}: «${node.name}» — ${parts.length?parts.join('; '):'цели нет'}.`);
+        toast(`🏹 ${node.name}: ${parts.length?parts.join('; '):'нет цели'}`, 2600);
       }
 
       // ===== 3. БЕРСЕРК =====
@@ -525,6 +604,14 @@
           if(p.trail) p.trail.push([p.r, p.c]);
         }
         const x = cell(r,c);
+        let ok = true;
+        if(isFoe(x)){ if(typeof sfx==='function') sfx('orcRoar'); ok = await d20(p, r, c, false, node.name); }   // t287: проверка d20
+        const effect = ok || sp.alwaysOn;   // Натиск III действует даже при провале
+        if(!isFoe(x)){
+          addLog(`${p.name}: «${node.name}» — цель уже повержена.`);
+        }else if(!effect){
+          toast(`⇶ ${node.name}: провал — цель устояла.`, 2200);
+        }else{
         const res = hurtMon(p, r, c, 1, node.name);
         if(isFoe(x)){
           x.stunT = Math.max(x.stunT||0, sp.stun);
@@ -540,10 +627,10 @@
             Object.assign(x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,frz:null,brn:null,brnBy:null,bld:null,pois:null,stunT:null,frostDeb:null});
             cr = nr; cc = nc;
           }
-          addLog(`${p.name}: «${node.name}» — враг отброшен и оглушён на ${sp.stun} х.`);
+          addLog(`${p.name}: «${node.name}» — враг отброшен и оглушён на ${sp.stun} х.${node.tier===1?' (оглушён, не падает)':''}`);
         }
-        if(typeof sfx==='function') sfx('orcRoar');
         toast(`⇶ ${node.name}: −${res.dmg} ♥, оглушение ${sp.stun} х.`, 2300);
+        }
       }
       else if(sp.kind === 'orc_rage'){
         p.hp = Math.max(1, p.hp - 1);
@@ -735,13 +822,26 @@
         toast(`📯 ${node.name}: +${sp.bonus} к бою (${sp.turns} х.)!`, 2400);
       }
       else if(sp.kind === 'war_whirl'){
-        const foes = adjFoes(p);
-        for(const f of foes){
-          const pct = sp.pctMin + RNG() * (sp.pctMax - sp.pctMin);
-          dealMonPct(p, f.r, f.c, pct, false, node.name);
-        }
+        let foes = adjFoes(p);
         if(typeof sfx==='function') sfx('kill');
-        toast(`🌪 ${node.name}: поражено врагов вокруг — ${foes.length}!`, 2400);
+        let ok = true;
+        if(sp.roll && foes.length) ok = await d20(p, foes[0].r, foes[0].c, false, node.name);   // t287: d20 для I–II
+        if(!ok){ toast(`🌪 ${node.name}: провал.`, 2200); }
+        else{
+          foes = adjFoes(p);
+          for(const f of foes) dealMonPct(p, f.r, f.c, sp.pct, false, node.name);
+          let pushed = 0;
+          if(sp.push){   // t287: Вихрь III отталкивает монстров от героя на 1 клетку
+            for(const f of foes){
+              const x = cell(f.r, f.c);
+              if(!isFoe(x)) continue;
+              let dr = Math.sign(f.r - p.r), dc = Math.sign(f.c - p.c);
+              const mv = shoveStep(x, f.r, f.c, dr, dc);
+              if(mv) pushed++;
+            }
+          }
+          toast(`🌪 ${node.name}: поражено врагов вокруг — ${foes.length}${sp.push?`, отброшено — ${pushed}`:''}!`, 2400);
+        }
       }
       else if(sp.kind === 'war_punch'){
         const x = cell(r,c);
@@ -806,9 +906,10 @@
     // Берсерк: Рваные раны I–III
     const bt = groupTier(p, 'bleed');
     if(bt > 0){
-      mx.bld = Math.max(mx.bld||0, bt);
+      const bdur = [0, 2, 3, 3][bt];   // t287: 2/3/3 хода
+      mx.bld = Math.max(mx.bld||0, bdur);
       mx.bldBy = S.players.indexOf(p);
-      addLog(`🩸 Рваные раны (${ROM[bt]}): враг истекает кровью (${bt} х.).`);
+      addLog(`🩸 Рваные раны (${ROM[bt]}): враг истекает кровью (${bdur} х.).`);
     }
     // Огненное оружие
     if((p.fireWpn||0) > 0 && !(typeof fireImmune==='function' && fireImmune(mx))){
@@ -854,7 +955,7 @@
     if(!active() || !p || !t || !baseDmg) return;
     const pt = groupTier(p, 'pierce');
     if(pt <= 0) return;
-    const pct = [0, 0.15, 0.30, 0.45][pt];
+    const pct = [0, 0.30, 0.60, 1.00][pt];   // t287: 30/60/100% урона, полученного первым противником
     const dr = Math.sign(t.r - p.r), dc = Math.sign(t.c - p.c);
     if(!dr && !dc) return;
     for(let step=1; step<=4; step++){
@@ -905,6 +1006,10 @@
       S.hearth.t--;
       if(S.hearth.t <= 0){ S.hearth = null; addLog('🔥 Согревающий очаг погас.'); }
     }
+    if(S.tvHeal){   // t287: живительное облако Алхимика (Лечение III)
+      S.tvHeal.t--;
+      if(S.tvHeal.t <= 0){ S.tvHeal = null; addLog('🧪 Живительное облако рассеялось.'); }
+    }
     boardDirty = true;
   }
 
@@ -921,6 +1026,19 @@
     if((p.vowT||0) > 0){ p.vowT--; if(!p.vowT) p.vowB = 0; }
     if(!(p.mor > 0)) p.moraleB = 0;
     onHeroStep(p);
+    tvHealTick(p);
+  }
+
+  // t287: герой в живительном облаке восстанавливает 1 ♥ в начале своего хода
+  function tvHealTick(p){
+    if(!active() || !p || !alive(p) || p.mode!=='out' || !S.tvHeal) return;
+    if(p._tvHealTurn === S.round) return;
+    if(S.tvHeal.cells.some(([a,b])=>a===p.r && b===p.c)){
+      p._tvHealTurn = S.round;
+      const before = p.hp;
+      p.hp = Math.min(maxHP(p), p.hp + 1);
+      if(p.hp>before){ if(typeof sfx==='function') sfx('potion'); addLog(`🧪 Живительное облако: ${p.name} восстановил +1 ♥.`); }
+    }
   }
 
   // При входе в Согревающий очаг
@@ -962,6 +1080,7 @@
     onRangedHit,
     monEndTick,
     onHeroTurnStart,
-    onHeroStep
+    onHeroStep,
+    tvHealTick
   };
 })();

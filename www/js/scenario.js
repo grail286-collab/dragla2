@@ -755,7 +755,7 @@ async function scnElite(){const sc=S.scn;if(!sc||sc.id!=='hunt'||sc.done)return;
   if(x.rest){x.rest=0;return;}
   if(x.frz>0)return;   // t171: скованная льдом элита стоит
   if(x.stunT>0){x.stunT--;addLog(`${m.n} оглушён и не ходит${x.stunT?'':' — в следующем раунде встанет'}.`);boardDirty=true;boardFull=true;return;}   // t247
-  if(x.oilSk>0){x.oilSk=null;addLog(`${m.n} выбирается из масла — пропускает ход.`);boardDirty=true;return;}   // t211
+  if(x.oilSk>0){x.oilSk=x.oilSk-1>0?x.oilSk-1:null;addLog(`${m.n} выбирается из масла — пропускает ход${x.oilSk?` (замедлен ещё на ${x.oilSk} х.)`:''}.`);boardDirty=true;return;}   // t211
   const home=sc.home||[startRoomI()*RS+1,startRoomI()*RS+1];
   const goal=(a,b)=>a===home[0]&&b===home[1];
   const pth=scnBfs(r,c,goal,(a,b)=>scnFreeCell(a,b)||(cell(a,b).so&&cell(a,b).so.k==='exit'&&!cell(a,b).ev));
