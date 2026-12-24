@@ -15,8 +15,8 @@ const HP_SHOW=3;   // t138: в табличке не больше 3 сердец
 function hpMarks(p){
   const hp=Math.max(0,p.hp|0),cap=maxHP(p);
   const lock=p.lock>0?`<span class="hplock" title="Сердце в залоге у демона: ещё ${p.lock} ${plural(p.lock,'ход','хода','ходов')}">♥</span>`:'';
-  if(hp>HP_SHOW)return `${'♥'.repeat(HP_SHOW)}<span class="hpplus" title="${hp} ♥">+${hp-HP_SHOW}</span>${lock}`;
-  return `${'♥'.repeat(hp)}${'♡'.repeat(Math.max(0,Math.min(HP_SHOW,cap)-hp))}${lock}`;
+  if(hp>HP_SHOW)return `${'♥'.repeat(HP_SHOW)}<span class="hpplus" title="${hp} ♥">+${hp-HP_SHOW}</span>${lock}${armShield(p)}`;
+  return `${'♥'.repeat(hp)}${'♡'.repeat(Math.max(0,Math.min(HP_SHOW,cap)-hp))}${lock}${typeof armShield==='function'?armShield(p):''}`;   // t290: щит с бронёй
 }
 const MAP_SIZES={small:21,medium:31,large:41};
 const D={U:[-1,0],D:[1,0],L:[0,-1],R:[0,1]};
@@ -268,7 +268,7 @@ const P=()=>S.players[S.cur];
 const alive=p=>p.mode==='out'||p.mode==='room'||p.mode==='back';
 
 function mkP(name,short,color,home){const p={name,short,color,home,r:home[0],c:home[1],gold:0,mode:'out',searches:0,calm:0,
-  hp:MAXHP,haste:0,luck:0,sword:false,shield:false,pick:false,silver:false,stun:0,potions:1,medkit:0,lockKey:0,lockpick:0,bleed:0,permaDead:false,bombs:0,scrolls:[],jinx:0,trail:[],moves:1};newLeg(p);return p;}
+  hp:MAXHP,armMax:1,arm:1,haste:0,luck:0,sword:false,shield:false,pick:false,silver:false,stun:0,potions:1,medkit:0,lockKey:0,lockpick:0,bleed:0,permaDead:false,bombs:0,scrolls:[],jinx:0,trail:[],moves:1};newLeg(p);return p;}
 const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c;};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // места по кругу (по часовой): Юг → Запад → Север → Восток
@@ -317,7 +317,27 @@ const ABIL_STAT={surestep:'dex',second:'str',rage:'str',frost:'spi'};   // t131:
 window.HERO_CLASSES=HERO_CLASSES;window.HERO_STATS=STATS;
 const clsOf=p=>p&&p.portrait!=null?HERO_CLASSES[p.portrait]||null:null;
 // t247: Набор первой помощи — 2 использования. p.medkit = всего зарядов (набор = 2): 2 → «2/2», 1 → «1/2»; найденный/купленный набор добавляет 2
-const DMG_STEP=2;   // t247: удар по врагу = 1 ♥ + по 1 ♥ за каждые DMG_STEP очка сверх сложности (было 3)
+const DMG_STEP=2;
+/* ===== t290: броня героя и шаг доп. урона оружия ===== */
+// Броня: по умолчанию 1 у каждого героя (без экипировки). Ленивый фолбэк для старых сохранений.
+function ensureArm(p){if(!p)return;if(p.armMax==null)p.armMax=1;if(p.arm==null)p.arm=p.armMax;if(p.arm>p.armMax)p.arm=p.armMax;if(p.arm<0)p.arm=0;}
+// Урон по герою: сначала сбивает броню, остаток снимает ♥. Возвращает {armLost,hpLost}.
+function damageHero(p,dmg){if(!p)return{armLost:0,hpLost:0};ensureArm(p);
+  dmg=Math.max(0,dmg||0);
+  const armLost=Math.min(p.arm,dmg);p.arm-=armLost;
+  const hpLost=dmg-armLost;p.hp=Math.max(0,p.hp-hpLost);
+  return{armLost,hpLost};}
+// Текст результата урона: «−1 🛡», «−1 🛡, −1 ♥», «−1 ♥»
+function dmgHeroTxt(res){const a=[];if(res&&res.armLost)a.push(`−${res.armLost} 🛡`);if(res&&res.hpLost)a.push(`−${res.hpLost} ♥`);
+  if(!a.length)return 'без урона';return a.join(', ')+(res.armLost&&!res.hpLost?' (броня поглотила удар)':'');}
+// Шаг доп. урона: в Таверне — от экипированного оружия (без оружия 5), в остальных режимах — DMG_STEP (2)
+function heroDmgStep(p){if(typeof S!=='undefined'&&S&&S.tavern)return p&&p.dmgStep>0?p.dmgStep:5;return DMG_STEP;}
+function dmgStepTxt(n){return n===1?'за каждое очко':`за каждые ${n} ${plural(n,'очко','очка','очков')}`;}
+// Щит с цифрой брони внутри (inline SVG)
+function armShield(p,val,cls){const v=val!=null?val:(p?(ensureArm(p),p.arm):1);
+  const mx=p&&p.armMax!=null?p.armMax:v;
+  return `<span class="armsh${v<=0?' broken':''}${cls?' '+cls:''}" title="Броня: ${v}${p?' из '+mx:''}" aria-label="Броня ${v}"><svg viewBox="0 0 24 28" aria-hidden="true"><path class="armsh-b" d="M12 1.2 22.2 4.6v8.2c0 6.3-4.2 11.3-10.2 13.9C6 24.1 1.8 19.1 1.8 12.8V4.6Z"/><path class="armsh-i" d="M12 3.6 19.8 6.2v6.6c0 5-3.2 9-7.8 11.2-4.6-2.2-7.8-6.2-7.8-11.2V6.2Z"/></svg><b>${v}</b></span>`;}
+// t247: удар по врагу = 1 ♥ + по 1 ♥ за каждые DMG_STEP очка сверх сложности (было 3)
 const MK_CH=2,mkCur=p=>{const n=(p&&p.medkit)||0;return n<=0?0:(n%MK_CH||MK_CH);},mkKits=p=>Math.ceil(((p&&p.medkit)||0)/MK_CH);
 const mkLabel=p=>mkKits(p)>1?`${mkCur(p)}/${MK_CH} +${mkKits(p)-1}`:`${mkCur(p)}/${MK_CH}`;
 const statV=(p,k)=>{const c=clsOf(p);return (c&&k?c.st[k]||0:0)+(p&&p.stBonus&&k?p.stBonus[k]||0:0);};   // t260: бонусы Таверны

@@ -42,7 +42,7 @@
   function hasNode(p, id){ return heroSkillIds(p).includes(id); }
 
   // Спецификация каждого из 72 узлов (активка или пассивка, зона, КД, стоимость ОД, раз за партию)
-  const PASSIVE_GROUPS = new Set(['pierce','bleed','aura','def']);
+  const PASSIVE_GROUPS = new Set(['bleed','aura','def']);   // t294: «Сквозной выстрел» — активное умение
   const ONCE_IDS = new Set(['mage_hearth_1','mage_wpn_2','mage_phoenix_3','seer_cocoon_1','seer_wpn_2','seer_vow_3']);
 
   function specOf(n){
@@ -55,6 +55,7 @@
     if(g==='acid')  return {id, kind:'alch_acid', zone:t===1?'1x1':t===2?'1x2':'2x2', range:3, cost:'act', cd:4, cells:true, potMat:'acid', node:n};
     // Лучница
     if(g==='aim')    return {id, kind:'arch_aim',    range:5, min:2, cost:'atk', cd:4, ammo:true, roll:true, pct:[0,0.30,0.50,0.80][t], node:n};   // t287
+    if(g==='pierce') return {id, kind:'arch_pierce', range:5, min:2, cost:'atk', cd:4, ammo:true, roll:true, pct:[0,0.30,0.60,1.00][t], node:n};   // t294: самостоятельная активка, свой d20, КД как у «Прицельного»
     if(g==='volley') return {id, kind:'arch_volley', zone:'2x2', range:5, cost:'atk', cd:4, ammo:true, cells:true, roll:true, through:t>=2, node:n};   // t287: I — 2×2, d20; II+ — сквозь цели (кроме стен)
     if(g==='elem')   return {id, kind:'arch_smart',  range:5, min:2, cost:'atk', cd:4, ammo:true, node:n};   // t287: «Умная стрела» вместо «Выстрела стихий»
     // Берсерк
@@ -420,7 +421,7 @@
   }
 
   // t287: проверка d20 как при обычной стрельбе / ближнем бою (сложность и бонусы — те же формулы, что в combat.js)
-  async function d20(p, r, c, ranged, title){
+  async function d20(p, r, c, ranged, title, info){
     const x = cell(r,c); if(!x) return true;
     const boss = x.ev==='boss', m = boss ? bossOf(x) : (x.ev==='monster' ? MONSTERS[x.mon] : null);
     if(!m) return true;
@@ -437,9 +438,10 @@
     let win = false;
     await modal({icon: ranged?'🏹':'⇶', tone:'fire', title:`${title}: ${m.n}`, sub:`${ranged?'Проверка на попадание':'Проверка'} d20 · ${p.name}`,
       text:`Сложность ${dc}. Успех — умение срабатывает, провал — нет.`,
-      roll:{st: ranged ? ((R&&R.st)||'dex') : 'str', pl:p, dc, combat:1, bonus:b, bonusText:bt, forced:p.jinxTurn?1:0, outcome:(rr,w)=>{
+      roll:{st: ranged ? ((R&&R.st)||'dex') : 'str', pl:p, dc, combat:1, bonus:b, bonusText:bt, forced:p.jinxTurn?1:0, outcome:(rr,w,tot)=>{
         if(p.luck>0) p.luck--;
         win = !!w; if(w) sfx('success');
+        if(info){ info.r = rr; info.tot = tot; info.b = b; info.dc = dc; }   // t294
         addLog(`${p.name}: «${title}» — d20 ${w?'успех':'провал'} (${m.n}).`);
         return w ? 'Успех!' : 'Провал.';
       }}});
@@ -535,10 +537,44 @@
         let res = {dmg:0};
         if(ok){
           res = dealMonPct(p, r, c, sp.pct, false, node.name);
-          onRangedHit(p, {r, c}, res.dmg);
-        }
+            }
         if(window.shotFx) try{ shotFx(p.r, p.c, r, c, ok, 'arrow'); }catch(e){}
         toast(ok ? `◎ ${node.name}: −${res.dmg} ♥ (${Math.round(sp.pct*100)}%)` : `◎ ${node.name}: промах`, 2200);
+      }
+      else if(sp.kind === 'arch_pierce'){
+        // t294: «Сквозной выстрел I–III» — свой d20 как при обычной стрельбе; 1-й враг — обычный урон выстрела, 2-й на линии за ним — 30/60/100%
+        if(typeof sfx==='function') sfx('shotBow');
+        const x = cell(r, c), boss = x.ev==='boss', m = boss ? bossOf(x) : MONSTERS[x.mon];
+        if(!boss && x.hpMax==null){ x.hpMax = monHp(x.mon); x.hp = x.hpMax; }
+        x.awake = true;
+        const info = {};
+        const ok = await d20(p, r, c, true, node.name, info);
+        if(window.shotFx) try{ shotFx(p.r, p.c, r, c, ok, 'arrow'); }catch(e){}
+        if(!ok){
+          const dr0 = Math.sign(r - p.r), dc0 = Math.sign(c - p.c);
+          for(let step=1; step<=4 && (dr0||dc0); step++){
+            const nr=r+dr0*step, nc=c+dc0*step; if(!inB(nr,nc)) break;
+            const nx=cell(nr,nc); if(!nx||!nx.rev||nx.block||nx.swall) break;
+            if(isFoe(nx)){ nx.awake = true; nx.visited = false; break; }
+          }
+          addLog(`${p.name}: «${node.name}» — промах, ${m.n} заметил стрелка.`);
+          toast(`➶ ${node.name}: промах`, 2200);
+        }else{
+          const rr = info.r, T = info.tot!=null ? info.tot : (rr + (info.b||0)), dc = info.dc;
+          const firstDmg = rr===20 ? (x.hp||1) : Math.max(1, 1 + Math.floor(Math.max(0, T-dc)/heroDmgStep(p)) - (m.armor||0));
+          const second = pierceSecond(p, r, c);
+          const r1 = hurtMon(p, r, c, firstDmg, node.name);
+          let s2 = '';
+          if(second){
+            const d2 = Math.max(1, Math.round(r1.dmg * sp.pct));
+            const r2 = hurtMon(p, second[0], second[1], d2, `${node.name} (${Math.round(sp.pct*100)}%)`);
+            if(window.shotFx) try{ shotFx(r, c, second[0], second[1], true, 'arrow'); }catch(e){}
+            s2 = `; 2-я цель ${r2.name} −${r2.dmg} ♥${r2.killed?' (повержен)':''}`;
+          }
+          addLog(`${p.name}: «${node.name}» — ${r1.name} −${r1.dmg} ♥${rr===20?' (20 — наповал)':''}${r1.killed?' (повержен)':''}${s2}${second?'':'; 2-й цели на линии нет'}.`);
+          toast(`➶ ${node.name}: −${r1.dmg} ♥${second?`, 2-я цель −${Math.max(1, Math.round(r1.dmg*sp.pct))} ♥`:''}`, 2400);
+        }
+        boardDirty = true; boardFull = true;
       }
       else if(sp.kind === 'arch_volley'){
         const cells = zoneCells(r, c, sp.zone, orient, [p.r, p.c]);
@@ -950,9 +986,24 @@
     }
   }
 
+  // t294: 2-й враг на линии за целью (та же логика, что была у пассивного пробития)
+  function pierceSecond(p, r, c){
+    const dr = Math.sign(r - p.r), dc = Math.sign(c - p.c);
+    if(!dr && !dc) return null;
+    for(let step=1; step<=4; step++){
+      const nr = r + dr*step, nc = c + dc*step;
+      if(!inB(nr, nc)) break;
+      const nx = cell(nr, nc);
+      if(!nx || !nx.rev || nx.block || nx.swall) break;
+      if(isFoe(nx)) return [nr, nc];
+    }
+    return null;
+  }
+
   // После попадания из лука: Лучница — Сквозной выстрел I–III (+1 враг на линии за целью)
   function onRangedHit(p, t, baseDmg){
     if(!active() || !p || !t || !baseDmg) return;
+    return;   // t294: обычный выстрел больше не пробивает 2-го врага — «Сквозной выстрел» стал активным умением
     const pt = groupTier(p, 'pierce');
     if(pt <= 0) return;
     const pct = [0, 0.30, 0.60, 1.00][pt];   // t287: 30/60/100% урона, полученного первым противником

@@ -139,7 +139,7 @@ async function applyScroll(p,id,q,pickLoot){
     case'massjinx':{const vs=S.players.filter(x=>x!==p&&alive(x)&&!warded(x));vs.forEach(x=>x.jinx=Math.max(x.jinx||0,2));
       addLog(`Массовый заговор: ${vs.map(x=>x.name).join(', ')} — 2 хода проверки равны 1.`);
       await show({text:`Проклятие падает на всех соперников: ${vs.map(x=>x.name).join(', ')||'—'}. Два их следующих хода любая проверка d20 даёт 1.`});break;}
-    case'necro':q.hp--;p.hp=Math.min(MAXHP+2,p.hp+1);buzz(120);sfx('potion');
+    case'necro':damageHero(q,1);p.hp=Math.min(MAXHP+2,p.hp+1);buzz(120);sfx('potion');
       addLog(`Сердце некроманта: ${q.name} −1 ♥, ${p.name} +1 ♥.`);
       await show({text:`Тёмная нить тянется от героя ${q.name}. У него −1 ♥, у тебя +1 ♥.`});break;
     case'greed':{
@@ -253,10 +253,10 @@ async function drink(){
       await modal({icon:'✚',tone:'line',img:'img/item-potion.jpg',title:'Зелье выдохлось',sub:p.name,text:'Ты делаешь глоток… и ничего. Кажется, зелье давно выдохлось. Флакон пуст.'});}
     else if(x<99){sfx('ultra');p.hp=maxHP(p);addLog(`${p.name} выпил чудесное зелье: все сердца восстановлены.`);render();
       await modal({icon:'✚',tone:'good',img:'img/ultra_potion.jpg',title:'Чудесное зелье!',sub:p.name,text:'По жилам разливается тепло, раны затягиваются на глазах. Все сердца восстановлены!'});}
-    else{p.hp-=1;buzz([150,60,150]);sfx('poison');const wd=warded(p);if(!wd)p.stun+=1;
-      addLog(`${p.name} выпил ложное зелье: отрава, −1 ♥${wd?'':', пропуск хода'}.`);render();
+    else{const _dt=dmgHeroTxt(damageHero(p,1));buzz([150,60,150]);sfx('poison');const wd=warded(p);if(!wd)p.stun+=1;
+      addLog(`${p.name} выпил ложное зелье: отрава, ${_dt}${wd?'':', пропуск хода'}.`);render();
       await modal({icon:'☠',tone:'fire',img:'img/bad_potion.jpg',title:'Ложное зелье! Отрава!',sub:p.name,
-        text:`Горький привкус, в глазах темнеет… Это была отрава! −1 ♥.${wd?'\n\nКамень судьбы уберёг от оцепенения.':'\n\nСледующий ход ты пропустишь — пока не придёшь в себя.'}`});
+        text:`Горький привкус, в глазах темнеет… Это была отрава! ${_dt}.${wd?'\n\nКамень судьбы уберёг от оцепенения.':'\n\nСледующий ход ты пропустишь — пока не придёшь в себя.'}`});
       if(p.hp<=0)await die(p,'Отрава оказалась смертельной. Герой выбывает из игры, золото потеряно.','☠','Отравился');}
   }finally{busy=was;}
 }

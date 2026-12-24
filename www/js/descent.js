@@ -256,7 +256,7 @@ async function trapHitAll(who,ti,lead){const tr=TRAPS[ti];
   if(who.length>1)addLog(`«${tr.n}» задевает и соседей: ${who.filter(q=>q!==lead).map(q=>q.name).join(', ')}.`);
   for(const q of who){if(S.over)break;if(alive(q))await trapHit(q,ti);}}
 // газ: увернуться нельзя
-function poisonHarm(p,tr){const parts=[];if(tr.dmg&&shielded(p))parts.push('щит Стража: сердца целы');else if(tr.dmg){p.hp-=tr.dmg;buzz(120*tr.dmg);parts.push(`−${tr.dmg} ♥`);}
+function poisonHarm(p,tr){const parts=[];if(tr.dmg&&shielded(p))parts.push('щит Стража: сердца целы');else if(tr.dmg){const _r=damageHero(p,tr.dmg);buzz(120*tr.dmg);parts.push(dmgHeroTxt(_r));}   // t290
   if(warded(p))parts.push('камень судьбы уберёг от яда');else{p.poison=POISON_T;parts.push(`отравление на ${POISON_T} хода: d4 всегда 1, ${POISON_B} ко всем проверкам`);}
   boardDirty=true;return parts.join(', ');}
 // сеть и зыбучий песок держат героя: соседний соратник может помочь (действие)

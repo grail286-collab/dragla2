@@ -128,10 +128,10 @@ async function quake(p){
       if(p.luck>0)p.luck--;
       let t;
       if(win){sfx('success');t=q.k==='lava'?'Ты отпрыгнул от раскалённой струи!':q.k==='hole'?'Прыжок — и ты на твёрдом камне!':'Ловко увернулся от камней!';}
-      else{p.hp-=1;buzz(150);
-        if(q.k==='rocks')t='Камни задели героя: −1 ♥.';
-        else if(q.k==='hole'){if(warded(p)){t='Пол ушёл из-под ног: −1 ♥. Камень судьбы помог выбраться сразу.';}else{p.skipNow=true;t='Пол ушёл из-под ног: −1 ♥. Весь ход ты выбираешься из провала.';}}
-        else{const l=p.gold>0?Math.ceil(p.gold*0.15):0;p.gold-=l;t=`Лава обожгла героя: −1 ♥${l?`, сгорело ${l} ${plural(l,'золотой','золотых','золотых')}`:''}.`;}}
+      else{const _dt=dmgHeroTxt(damageHero(p,1));buzz(150);   // t290
+        if(q.k==='rocks')t=`Камни задели героя: ${_dt}.`;
+        else if(q.k==='hole'){if(warded(p)){t=`Пол ушёл из-под ног: ${_dt}. Камень судьбы помог выбраться сразу.`;}else{p.skipNow=true;t=`Пол ушёл из-под ног: ${_dt}. Весь ход ты выбираешься из провала.`;}}
+        else{const l=p.gold>0?Math.ceil(p.gold*0.15):0;p.gold-=l;t=`Лава обожгла героя: ${_dt}${l?`, сгорело ${l} ${plural(l,'золотой','золотых','золотых')}`:''}.`;}}
       addLog(`${q.n} (${p.name}): ${t}`);return t;}}});
   render();
   if(p.hp<=0)await die(p,'Подземелье обрушилось на героя. Он выбывает из игры, золото потеряно.','💀','Погиб');
@@ -152,9 +152,9 @@ async function wakeEvents(p){
   // герой уже стоит на краю, когда дракон проснулся, — он у выхода: выбирается сразу, до огня
   if(canEscape(p)){await escapeHero(p,'Герой стоял у самого выхода и выбрался из подземелья, пока пламя не добралось до него,');return;}
   if(S.awake&&heroRing(p)<=S.fire&&!(S.mission&&p.mode==='room')){
-    p.hp-=1;buzz(150);sfx('trap');addLog(`${p.name} в пламени дракона: −1 ♥.`);render();
+    const _dt=dmgHeroTxt(damageHero(p,1));buzz(150);sfx('trap');addLog(`${p.name} в пламени дракона: ${_dt}.`);render();   // t290
     await modal({icon:'🔥',tone:'fire',img:'img/dragon_fire.jpg',title:'Пламя дракона',sub:p.name,
-      text:`Огонь лижет стены вокруг — ты в пламени дракона. −1 ♥.${p.hp>0?'\n\nБеги к краю подземелья, пока огонь не догнал!':''}`});
+      text:`Огонь лижет стены вокруг — ты в пламени дракона. ${_dt}.${p.hp>0?'\n\nБеги к краю подземелья, пока огонь не догнал!':''}`});
     if(p.hp<=0)await die(p,'Пламя дракона настигло героя. Он выбывает из игры, золото потеряно.','🔥','Сгорел в пламени дракона','img/dragon_fire.jpg');
     return;
   }
@@ -197,7 +197,7 @@ function harm(p,h){if(typeof interruptCursedRitual==='function'&&h&&h.dmg)interr
   const _tvBlk=(h.dmg&&S&&S.tavern&&window.TV_SKILLS)?TV_SKILLS.blockDmg(p):'';
   if(_tvBlk)parts.push(_tvBlk);
   else if(h.dmg&&shielded(p))parts.push('щит Стража принял удар — сердца целы');   // t174
-  else if(h.dmg){p.hp-=h.dmg;if(p.hp<=0&&S&&S.tavern&&S.tavern.tr)S.tavern.tr.down++;parts.push(`−${h.dmg} ♥`);}
+  else if(h.dmg){const _r=damageHero(p,h.dmg);if(p.hp<=0&&S&&S.tavern&&S.tavern.tr)S.tavern.tr.down++;parts.push(dmgHeroTxt(_r));}   // t290: сначала броня
   if(h.steal&&p.gold>0){const l=Math.ceil(p.gold*h.steal);p.gold-=l;parts.push(`−${l} золотых`);}
   if(h.skip){if(warded(p))parts.push('камень судьбы уберёг от оцепенения');else{p.stun+=h.skip;parts.push(h.skip>1?`пропуск ${h.skip} ходов`:'пропуск хода');}}
   if(h.hex){   // ведьма утаскивает случайный предмет из сумки; если брать нечего — горсть золота
@@ -301,7 +301,7 @@ async function resolve(ev,p){
       if(coop&&mx.hpMax==null){mx.hpMax=monHp(MONSTERS.indexOf(m));mx.hp=mx.hpMax;}
       if(coop&&!S.monObj&&(mx.elit||mx.tag==='elite'))m={...m,n:`${m.n} (элита)`};   // t169
       if(coop&&scnK()&&m.dmg&&RNG()<.12*scnK())m={...m,dmg:m.dmg+1};   // t169: после 10-го этажа удар монстра иногда сильнее
-      const hpLine=coop?`\n\nЗдоровье: ${'♥'.repeat(mx.hp)}${'♡'.repeat(mx.hpMax-mx.hp)} (${mx.hp} из ${mx.hpMax}). Удар: 1 ♥ и ещё по 1 за каждые ${DMG_STEP} очка сверх сложности; 20 на кубике — сразу наповал.`:'';
+      const hpLine=coop?`\n\nЗдоровье: ${'♥'.repeat(mx.hp)}${'♡'.repeat(mx.hpMax-mx.hp)} (${mx.hp} из ${mx.hpMax}). Удар: 1 ♥ и ещё по 1 ${dmgStepTxt(heroDmgStep(p))} сверх сложности; 20 на кубике — сразу наповал.`:'';
       const _tvM=(coop&&S&&S.tavern&&window.TV_SKILLS)?TV_SKILLS.combatMods(p,mx):{atkB:0,dcRed:0,tags:[]};
       const dc=Math.max(4,(COOP()?m.dc-3+Math.min(4,Math.floor((S.depth-1)/2))+scnDcAdj(mx):m.dc+Math.round(2*(1-dist(p.r,p.c)/(N-1))))-_tvM.dcRed);
       const sB=coop?scnAtkB(p):0,wb=weaponB(p,m),chB=coop&&p.chargeB?p.chargeB:0,b=wb.b+luckB()+cuB+sB+chB+_tvM.atkB;   // t180: «Натиск» +3
@@ -314,7 +314,7 @@ async function resolve(ev,p){
         roll:{st:monStat(m),pl:p,guard:!!m.dmg,combat:1,dc,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{
           if(p.luck>0)p.luck--;
           let t;
-          if(win&&coop){const T=tot!=null?tot:r+b,dmg=r===20?mx.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/DMG_STEP)-(m.armor||0));mx.hp=Math.max(0,mx.hp-dmg);if(S&&S.tavern&&window.TV_SKILLS)TV_SKILLS.onMeleeHit(p,mx);   // t131+t282
+          if(win&&coop){const T=tot!=null?tot:r+b,dmg=r===20?mx.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/heroDmgStep(p))-(m.armor||0));mx.hp=Math.max(0,mx.hp-dmg);if(S&&S.tavern&&window.TV_SKILLS)TV_SKILLS.onMeleeHit(p,mx);   // t131+t282
             if(mx.hp>0){sfx('success');t=`Удар: −${dmg} ♥ монстру. ${m.n} ещё держится — ${mx.hp} из ${mx.hpMax}. Добейте его!`;addLog(`${p.name} ранил: ${m.n} (${mx.hp}/${mx.hpMax}).`);return t;}}
           if(win){sfx('kill');S.kills=(S.kills||0)+1;const g=tvLootGold(between(m.loot));p.gold+=g;t=`${coop?(m.boss?'Босс повержен! В его логове раскрывается лестница вниз. ':'Монстр повержен! '):'Победа! '}Трофей: +${g} золотых.`+trophy(p,m.dc-8);
             if(m.brew){p.potions++;t+=' В котле ведьмы нашлось зелье здоровья ✚.';}
@@ -506,7 +506,7 @@ async function rangedShot(p,t,R0){
   x.awake=true;sfx(fire?'fireball':(p.cls==='ranger'?'shotXbow':'shotBow'));faceHero(p,t.r,t.c);faceMon(t.r,t.c,p.r,p.c);   /* t191/t284 */
   const dc=m.dc-3+Math.min(4,Math.floor((S.depth-1)/2))+scnDcAdj(x),luck=p.luck>0?3:0,cuB=curseB(p),burn=p.burnTurn?-3:0,sB=scnAtkB(p),b=R.b+luck+cuB+burn+sB;
   const bt=[R.b?`${R.w} +${R.b}`:'',luck?'амулет':'',cuB?penLabel(p):'',burn?'ожог −3':'',sB?'проклятый зал −1':''].filter(Boolean).join(', ');
-  const hpLine=`\n\nЗдоровье: ${'♥'.repeat(x.hp)}${'♡'.repeat(Math.max(0,x.hpMax-x.hp))} (${x.hp} из ${x.hpMax}). Попадание: 1 ♥ и ещё по 1 за каждые ${DMG_STEP} очка сверх сложности; 20 на кубике — наповал.`;
+  const hpLine=`\n\nЗдоровье: ${'♥'.repeat(x.hp)}${'♡'.repeat(Math.max(0,x.hpMax-x.hp))} (${x.hp} из ${x.hpMax}). Попадание: 1 ♥ и ещё по 1 ${dmgStepTxt(heroDmgStep(p))} сверх сложности; 20 на кубике — наповал.`;
   let hit=false;
   await modal({icon:R.icon,tone:'fire',img:R.img,title:fire?`${R.n}: ${m.n}`:`Выстрел: ${m.n}`,sub:`${fire?'Заклинание · Разум':'Дальний бой'} · ${R.w} · ${t.d} ${plural(t.d,'клетка','клетки','клеток')}`,
     text:`${fire?`Попадание поджигает цель: −1 ♥ в фазе монстров ${R.burn} раунда. Перезарядка: ${R.cd} хода.`:''}${hpLine}`,
@@ -514,7 +514,7 @@ async function rangedShot(p,t,R0){
       if(p.luck>0)p.luck--;
       let s;
       if(!win){s=`Промах. ${m.n} заметил ${fire?'чародейку':'стрелка'}.`;addLog(`${p.name}: ${fire?'огненный шар':'выстрел'} мимо — ${m.n}.`);return s;}
-      hit=true;const T=tot!=null?tot:r+b,dmg=r===20?x.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/DMG_STEP)-(m.armor||0))+(R.aim?1:0);x.hp=Math.max(0,x.hp-dmg);if(S&&S.tavern&&window.TV_SKILLS)TV_SKILLS.onRangedHit(p,t,dmg);   // t180: прицельный — на 1 ♥ больше (минимум 2)
+      hit=true;const T=tot!=null?tot:r+b,dmg=r===20?x.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/heroDmgStep(p))-(m.armor||0))+(R.aim?1:0);x.hp=Math.max(0,x.hp-dmg);/* t294: пробитие 2-й цели больше не срабатывает от обычного выстрела */   // t180: прицельный — на 1 ♥ больше (минимум 2)
       const wasFrz=!!(x.frz>0);
       if(fire&&wasFrz)x.frz=null;   // t235: огненный шар по замороженному — наносит урон, снимает заморозку, НЕ поджигает
       const brn=x.hp>0&&fire&&R.burn&&!wasFrz&&!(typeof fireImmune==='function'&&fireImmune(x));   // t211: огненные монстры не горят; t235: оттаивающий не загорается

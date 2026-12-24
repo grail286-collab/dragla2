@@ -65,7 +65,7 @@
     if(tv.gold<u.cost)return{ok:false,why:'gold',need:u.cost,have:tv.gold};
     tv.gold-=u.cost;
     unlockHero(tv,hid);
-    if(typeof slotIdx==='number'&&slotIdx>=0&&slotIdx<4&&tv.party[slotIdx]==null&&!tv.party.includes(hid)){
+    if(typeof slotIdx==='number'&&slotIdx>=0&&slotIdx<4&&slotOpen(tv,slotIdx)&&tv.party[slotIdx]==null&&!tv.party.includes(hid)){
       tv.party[slotIdx]=hid;
     }
     save();
@@ -85,6 +85,7 @@
   const SLOT_N={weapon:'Оружие',armor:'Броня',amulet:'Амулет'};
   const RAR_N={1:'Обычный',2:'Необычный',3:'Редкий',4:'Эпический',5:'Легендарный'};
   const SHOP_CATS=[
+    {id:'show',n:'Витрина'},   // t292
     {id:'cons',n:'Расходники'},
     {id:'sword',n:'Мечи'},
     {id:'axe',n:'Топоры'},
@@ -106,75 +107,76 @@
     return specs.map((sp, idx) => ({
       id:`${cat}_${idx+1}`, cat, slot, ic,
       img:`img/gear/${cat}_${idx+1}.webp`,
-      n:sp[0], rar:sp[1], rank:sp[2], cost:sp[3], b:sp[4], d:sp[5]
+      n:sp[0], rar:sp[1], rank:sp[2], cost:sp[3], b:sp[4], d:sp[5],
+      ...(sp.length>6?{dmgStep:sp[6]}:{})   // t290: шаг доп. урона оружия из Excel
     }));
   }
   const GEAR=[
     ...mkGearRow('sword','weapon','⚔',[
-      ['Железный клинок',1,1,65,{str:1},'+1 Сила'],
-      ['Закалённый меч',1,1,80,{str:2},'+2 Сила'],
-      ['Золочёный гладий',2,1,115,{str:2,spi:1},'+2 Сила, +1 Дух'],
-      ['Рыцарский полуторник',2,2,140,{str:3,hp:1},'+3 Сила, +1 ♥ макс'],
-      ['Ледяной рунный меч',3,2,185,{str:4,spi:1},'+4 Сила, +1 Дух'],
-      ['Клинок рассвета',3,3,225,{str:4,spi:1,hp:1},'+4 Сила, +1 Дух, +1 ♥ макс'],
-      ['Меч пустоты',4,3,300,{str:4,dex:1,spi:1,hp:1},'+4 Сила, +1 Ловкость, +1 Дух, +1 ♥ макс'],
-      ['Пламенный фламберг',4,4,350,{str:5,dex:1,spi:1,hp:1},'+5 Сила, +1 Ловкость, +1 Дух, +1 ♥ макс'],
-      ['Меч Двух Стихий',5,5,480,{str:6,dex:1,spi:1,hp:1},'+6 Сила, +1 Ловкость, +1 Дух, +1 ♥ макс']
+      ['Железный клинок',1,1,65,{str:1},'+1 Сила · +1 ♥ / 5 очк.',5],
+      ['Закалённый меч',1,1,80,{str:2},'+2 Сила · +1 ♥ / 4 очк.',4],
+      ['Золочёный гладий',2,1,115,{str:2,spi:1},'+2 Сила, +1 Дух · +1 ♥ / 4 очк.',4],
+      ['Рыцарский полуторник',2,2,140,{str:3,hp:1},'+3 Сила, +1 ♥ макс · +1 ♥ / 4 очк.',4],
+      ['Ледяной рунный меч',3,2,185,{str:4,spi:1},'+4 Сила, +1 Дух · +1 ♥ / 3 очк.',3],
+      ['Клинок рассвета',3,3,225,{str:4,spi:1,hp:1},'+4 Сила, +1 Дух, +1 ♥ макс · +1 ♥ / 2 очк.',2],
+      ['Меч пустоты',4,3,300,{str:4,dex:1,spi:1,hp:1},'+4 Сила, +1 Ловкость, +1 Дух, +1 ♥ макс · +1 ♥ / 2 очк.',2],
+      ['Пламенный фламберг',4,4,350,{str:5,dex:1,spi:1,hp:1},'+5 Сила, +1 Ловкость, +1 Дух, +1 ♥ макс · +1 ♥ / 2 очк.',2],
+      ['Меч Двух Стихий',5,5,480,{str:6,dex:1,spi:1,hp:1},'+6 Сила, +1 Ловкость, +1 Дух, +1 ♥ макс · +1 ♥ / 1 очк.',1]
     ]),
     ...mkGearRow('axe','weapon','🪓',[
-      ['Железный топор',1,1,65,{str:1},'+1 Сила'],
-      ['Секира дровосека',1,1,80,{str:2},'+2 Сила'],
-      ['Кованая боевая секира',2,1,120,{str:2,hp:1},'+2 Сила, +1 ♥ макс'],
-      ['Кровавый тесак',2,2,145,{str:3,spi:1},'+3 Сила, +1 Дух'],
-      ['Секира вечной мерзлоты',3,2,190,{str:4,hp:1},'+4 Сила, +1 ♥ макс'],
-      ['Магмовый колун',3,3,230,{str:4,spi:1,hp:1},'+4 Сила, +1 Дух, +1 ♥ макс'],
-      ['Ядовитая секира болот',4,3,305,{str:4,dex:1,spi:1,hp:1},'+4 Сила, +1 Ловкость, +1 Дух, +1 ♥ макс'],
-      ['Аметистовый крушитель',4,4,355,{str:6,spi:1,hp:1},'+6 Сила, +1 Дух, +1 ♥ макс'],
-      ['Рунная секира титана',5,5,495,{str:6,dex:1,spi:1,hp:1},'+6 Сила, +1 Ловкость, +1 Дух, +1 ♥ макс']
+      ['Железный топор',1,1,65,{str:1},'+1 Сила · +1 ♥ / 5 очк.',5],
+      ['Секира дровосека',1,1,80,{str:2},'+2 Сила · +1 ♥ / 4 очк.',4],
+      ['Кованая боевая секира',2,1,120,{str:2,hp:1},'+2 Сила, +1 ♥ макс · +1 ♥ / 4 очк.',4],
+      ['Кровавый тесак',2,2,145,{str:3,spi:1},'+3 Сила, +1 Дух · +1 ♥ / 4 очк.',4],
+      ['Секира вечной мерзлоты',3,2,190,{str:4,hp:1},'+4 Сила, +1 ♥ макс · +1 ♥ / 4 очк.',4],
+      ['Магмовый колун',3,3,230,{str:4,spi:1,hp:1},'+4 Сила, +1 Дух, +1 ♥ макс · +1 ♥ / 2 очк.',2],
+      ['Ядовитая секира болот',4,3,305,{str:4,dex:1,spi:1,hp:1},'+4 Сила, +1 Ловкость, +1 Дух, +1 ♥ макс · +1 ♥ / 2 очк.',2],
+      ['Аметистовый крушитель',4,4,355,{str:6,spi:1,hp:1},'+6 Сила, +1 Дух, +1 ♥ макс · +1 ♥ / 2 очк.',2],
+      ['Рунная секира титана',5,5,495,{str:6,dex:1,spi:1,hp:1},'+6 Сила, +1 Ловкость, +1 Дух, +1 ♥ макс · +1 ♥ / 1 очк.',1]
     ]),
     ...mkGearRow('bow','weapon','➶',[
-      ['Охотничий лук',1,1,65,{dex:1},'+1 Ловкость'],
-      ['Изогнутый лук',1,1,80,{dex:2},'+2 Ловкость'],
-      ['Лук лесной гадюки',2,1,115,{dex:2,int:1},'+2 Ловкость, +1 Разум'],
-      ['Багровый боевой лук',2,2,140,{str:1,dex:3},'+1 Сила, +3 Ловкость'],
-      ['Теневой лук',3,2,185,{dex:4,int:1},'+4 Ловкость, +1 Разум'],
-      ['Солнечный длинный лук',3,3,225,{dex:4,int:1,spi:1},'+4 Ловкость, +1 Разум, +1 Дух'],
-      ['Лук северного ветра',4,3,300,{dex:5,int:1,spi:1},'+5 Ловкость, +1 Разум, +1 Дух'],
-      ['Огненный лук феникса',4,4,350,{dex:6,int:1,spi:1},'+6 Ловкость, +1 Разум, +1 Дух'],
-      ['Звёздный лук дракона',5,5,485,{str:1,dex:6,int:1,spi:1},'+1 Сила, +6 Ловкость, +1 Разум, +1 Дух']
+      ['Охотничий лук',1,1,65,{dex:1},'+1 Ловкость · +1 ♥ / 5 очк.',5],
+      ['Изогнутый лук',1,1,80,{dex:2},'+2 Ловкость · +1 ♥ / 4 очк.',4],
+      ['Лук лесной гадюки',2,1,115,{dex:2,int:1},'+2 Ловкость, +1 Разум · +1 ♥ / 4 очк.',4],
+      ['Багровый боевой лук',2,2,140,{str:1,dex:3},'+1 Сила, +3 Ловкость · +1 ♥ / 4 очк.',4],
+      ['Теневой лук',3,2,185,{dex:4,int:1},'+4 Ловкость, +1 Разум · +1 ♥ / 4 очк.',4],
+      ['Солнечный длинный лук',3,3,225,{dex:4,int:1,spi:1},'+4 Ловкость, +1 Разум, +1 Дух · +1 ♥ / 2 очк.',2],
+      ['Лук северного ветра',4,3,300,{dex:5,int:1,spi:1},'+5 Ловкость, +1 Разум, +1 Дух · +1 ♥ / 2 очк.',2],
+      ['Огненный лук феникса',4,4,350,{dex:6,int:1,spi:1},'+6 Ловкость, +1 Разум, +1 Дух · +1 ♥ / 2 очк.',2],
+      ['Звёздный лук дракона',5,5,485,{str:1,dex:6,int:1,spi:1},'+1 Сила, +6 Ловкость, +1 Разум, +1 Дух · +1 ♥ / 1 очк.',1]
     ]),
     ...mkGearRow('xbow','weapon','🏹',[
-      ['Простой самострел',1,1,65,{dex:1},'+1 Ловкость'],
-      ['Стальной арбалет',1,1,80,{dex:2},'+2 Ловкость'],
-      ['Гвардейский арбалет',2,1,120,{str:1,dex:2},'+1 Сила, +2 Ловкость'],
-      ['Кровавый арбалет',2,2,145,{dex:3,hp:1},'+3 Ловкость, +1 ♥ макс'],
-      ['Морозный самострел',3,2,190,{str:1,dex:4},'+1 Сила, +4 Ловкость'],
-      ['Золотой арбалет следопыта',3,3,230,{str:1,dex:4,int:1},'+1 Сила, +4 Ловкость, +1 Разум'],
-      ['Арбалет сумрака',4,3,310,{str:1,dex:4,int:1,spi:1},'+1 Сила, +4 Ловкость, +1 Разум, +1 Дух'],
-      ['Ядовитый арбалет',4,4,355,{str:1,dex:6,int:1},'+1 Сила, +6 Ловкость, +1 Разум'],
-      ['Рунный осадный арбалет',5,5,500,{str:1,dex:6,int:1,spi:1},'+1 Сила, +6 Ловкость, +1 Разум, +1 Дух']
+      ['Простой самострел',1,1,65,{dex:1},'+1 Ловкость · +1 ♥ / 5 очк.',5],
+      ['Стальной арбалет',1,1,80,{dex:2},'+2 Ловкость · +1 ♥ / 4 очк.',4],
+      ['Гвардейский арбалет',2,1,120,{str:1,dex:2},'+1 Сила, +2 Ловкость · +1 ♥ / 4 очк.',4],
+      ['Кровавый арбалет',2,2,145,{dex:3,hp:1},'+3 Ловкость, +1 ♥ макс · +1 ♥ / 4 очк.',4],
+      ['Морозный самострел',3,2,190,{str:1,dex:4},'+1 Сила, +4 Ловкость · +1 ♥ / 3 очк.',3],
+      ['Золотой арбалет следопыта',3,3,230,{str:1,dex:4,int:1},'+1 Сила, +4 Ловкость, +1 Разум · +1 ♥ / 2 очк.',2],
+      ['Арбалет сумрака',4,3,310,{str:1,dex:4,int:1,spi:1},'+1 Сила, +4 Ловкость, +1 Разум, +1 Дух · +1 ♥ / 2 очк.',2],
+      ['Ядовитый арбалет',4,4,355,{str:1,dex:6,int:1},'+1 Сила, +6 Ловкость, +1 Разум · +1 ♥ / 2 очк.',2],
+      ['Рунный осадный арбалет',5,5,500,{str:1,dex:6,int:1,spi:1},'+1 Сила, +6 Ловкость, +1 Разум, +1 Дух · +1 ♥ / 1 очк.',1]
     ]),
     ...mkGearRow('staff','weapon','✎',[
-      ['Дубовый посох',1,1,65,{int:1},'+1 Разум'],
-      ['Сапфировый посох рун',1,1,80,{int:2},'+2 Разум'],
-      ['Рубиновый скипетр',2,1,115,{int:2,spi:1},'+2 Разум, +1 Дух'],
-      ['Звёздный жезл',2,2,140,{int:3,hp:1},'+3 Разум, +1 ♥ макс'],
-      ['Посох изумрудной рощи',3,2,185,{int:4,spi:1},'+4 Разум, +1 Дух'],
-      ['Посох тайной магии',3,3,225,{int:4,spi:1,hp:1},'+4 Разум, +1 Дух, +1 ♥ макс'],
-      ['Кристалл вечной зимы',4,3,305,{dex:1,int:4,spi:1,hp:1},'+1 Ловкость, +4 Разум, +1 Дух, +1 ♥ макс'],
-      ['Факел пироманта',4,4,355,{int:6,spi:1,hp:1},'+6 Разум, +1 Дух, +1 ♥ макс'],
-      ['Жезл Архимага',5,5,510,{dex:1,int:6,spi:1,hp:1},'+1 Ловкость, +6 Разум, +1 Дух, +1 ♥ макс']
+      ['Дубовый посох',1,1,65,{int:1},'+1 Разум · +1 ♥ / 5 очк.',5],
+      ['Сапфировый посох рун',1,1,80,{int:2},'+2 Разум · +1 ♥ / 4 очк.',4],
+      ['Рубиновый скипетр',2,1,115,{int:2,spi:1},'+2 Разум, +1 Дух · +1 ♥ / 4 очк.',4],
+      ['Звёздный жезл',2,2,140,{int:3,hp:1},'+3 Разум, +1 ♥ макс · +1 ♥ / 3 очк.',3],
+      ['Посох изумрудной рощи',3,2,185,{int:4,spi:1},'+4 Разум, +1 Дух · +1 ♥ / 3 очк.',3],
+      ['Посох тайной магии',3,3,225,{int:4,spi:1,hp:1},'+4 Разум, +1 Дух, +1 ♥ макс · +1 ♥ / 2 очк.',2],
+      ['Кристалл вечной зимы',4,3,305,{dex:1,int:4,spi:1,hp:1},'+1 Ловкость, +4 Разум, +1 Дух, +1 ♥ макс · +1 ♥ / 2 очк.',2],
+      ['Факел пироманта',4,4,355,{int:6,spi:1,hp:1},'+6 Разум, +1 Дух, +1 ♥ макс · +1 ♥ / 2 очк.',2],
+      ['Жезл Архимага',5,5,510,{dex:1,int:6,spi:1,hp:1},'+1 Ловкость, +6 Разум, +1 Дух, +1 ♥ макс · +1 ♥ / 1 очк.',1]
     ]),
     ...mkGearRow('armor','armor','⛨',[
-      ['Кожаный доспех',1,1,70,{hp:1},'+1 ♥ макс'],
-      ['Кольчуга стража',1,1,85,{hp:2},'+2 ♥ макс'],
-      ['Стальные латы',2,1,125,{str:1,hp:2},'+1 Сила, +2 ♥ макс'],
-      ['Золочёная кираса',2,2,145,{str:1,spi:1,hp:2},'+1 Сила, +1 Дух, +2 ♥ макс'],
-      ['Багровая броня теней',3,2,195,{str:1,spi:1,hp:3},'+1 Сила, +1 Дух, +3 ♥ макс'],
-      ['Ледяные латы',3,3,230,{str:1,spi:1,hp:4},'+1 Сила, +1 Дух, +4 ♥ макс'],
-      ['Чешуя изумрудного змея',4,3,310,{str:1,dex:1,spi:1,hp:4},'+1 Сила, +1 Ловкость, +1 Дух, +4 ♥ макс'],
-      ['Доспех паладина',4,4,360,{str:1,dex:1,spi:1,hp:5},'+1 Сила, +1 Ловкость, +1 Дух, +5 ♥ макс'],
-      ['Обсидиановая броня бездны',5,5,520,{str:1,dex:1,spi:1,hp:6},'+1 Сила, +1 Ловкость, +1 Дух, +6 ♥ макс']
+      ['Кожаный доспех',1,1,70,{arm:2},'+2 Броня'],
+      ['Кольчуга стража',1,1,85,{arm:3},'+3 Броня'],
+      ['Стальные латы',2,1,125,{str:1,arm:3},'+1 Сила, +3 Броня'],
+      ['Золочёная кираса',2,2,145,{str:1,spi:1,arm:3},'+1 Сила, +1 Дух, +3 Броня'],
+      ['Багровая броня теней',3,2,195,{str:1,spi:1,arm:5},'+1 Сила, +1 Дух, +5 Броня'],
+      ['Ледяные латы',3,3,230,{str:1,spi:1,arm:6},'+1 Сила, +1 Дух, +6 Броня'],
+      ['Чешуя изумрудного змея',4,3,310,{str:1,dex:1,spi:1,arm:6},'+1 Сила, +1 Ловкость, +1 Дух, +6 Броня'],
+      ['Доспех паладина',4,4,360,{str:1,dex:1,spi:1,arm:8},'+1 Сила, +1 Ловкость, +1 Дух, +8 Броня'],
+      ['Обсидиановая броня бездны',5,5,520,{str:1,dex:1,spi:1,arm:10},'+1 Сила, +1 Ловкость, +1 Дух, +10 Броня']
     ]),
     ...mkGearRow('amulet','amulet','✦',[
       ['Золотой медальон',1,1,70,{spi:1},'+1 Дух'],
@@ -195,6 +197,90 @@
   };
   const mapGearId=id=>LEGACY_GEAR_MAP[id]||id;
   const gearById=id=>GEAR.find(x=>x.id===mapGearId(id))||null;
+
+  // ===== t292: классы оружия и требование уровня (только Таверна) =====
+  const GEAR_CLS={axe:['warrior'],xbow:['ranger'],bow:['archer'],sword:['guard','orc'],staff:['mage','seer','alch']};
+  const RAR_LVL={1:1,2:2,3:4,4:7,5:10};
+  const SHOP_REROLL=15;
+  function gearAllowedCls(g){return g&&GEAR_CLS[g.cat]?GEAR_CLS[g.cat].slice():null;}
+  function gearMinLvl(g){return (g&&RAR_LVL[g.rar])||1;}
+  function clsNameOf(cid){const c=(typeof HERO_CLASSES!=='undefined'?HERO_CLASSES:[]).find(x=>x&&x.id===cid);return c?c.cls:cid;}
+  function gearClsLabel(g){const a=gearAllowedCls(g);return a?a.map(clsNameOf).join(', '):'Все классы';}
+  function heroClsId(h){const c=h&&typeof HERO_CLASSES!=='undefined'?HERO_CLASSES[h.id]:null;return c?c.id:null;}
+  function canHeroUseGear(hi,g){
+    const h=(hi&&typeof hi==='object')?hi:((TV&&TV.heroes)?TV.heroes[hi]:null)||(load().heroes[hi]);
+    if(typeof g==='string')g=gearById(g);
+    const minLvl=gearMinLvl(g);
+    if(!h||!g)return{ok:false,why:'нет предмета',clsOk:false,lvlOk:false,minLvl};
+    const allow=gearAllowedCls(g);
+    const clsOk=!allow||allow.includes(heroClsId(h));
+    const lvlOk=(h.lvl||1)>=minLvl;
+    let why='';
+    if(!clsOk)why=`Только: ${gearClsLabel(g)}`;
+    else if(!lvlOk)why=`Нужен ур. ${minLvl}`;
+    return{ok:clsOk&&lvlOk,why,clsOk,lvlOk,minLvl};
+  }
+  // мягкая миграция: оружие чужого класса снимается в общий пул (tv.bag), ничего не удаляется
+  function migrateGearCls(tv){
+    const moved=[];
+    for(const h of (tv.heroes||[])){
+      if(!h||!h.eq||!h.eq.weapon)continue;
+      const it=gearById(h.eq.weapon);if(!it)continue;
+      const allow=gearAllowedCls(it);
+      if(allow&&!allow.includes(heroClsId(h))){
+        if(!Array.isArray(tv.bag))tv.bag=[];
+        tv.bag.push(it.id);moved.push({hero:h.id,item:it.id});
+        h.eq.weapon=null;
+      }
+    }
+    if(moved.length)tv._migratedGear=(tv._migratedGear||[]).concat(moved);
+    return moved;
+  }
+  // владение: в общем пуле или надето на героя
+  function ownedGear(tv){
+    const set=new Set(tv.bag||[]);
+    for(const h of tv.heroes||[])for(const sl of ['weapon','armor','amulet'])if(h&&h.eq&&h.eq[sl])set.add(h.eq[sl]);
+    return set;
+  }
+  function rollShopStock(tv){
+    const rk=rankOf(tv.rep||0).cur.r,owned=ownedGear(tv);
+    ensureUnlocked(tv);
+    const openCls=new Set((tv.unlocked||[]).map(id=>HERO_CLASSES[id]&&HERO_CLASSES[id].id).filter(Boolean));
+    const rnd=a=>a[Math.floor(Math.random()*a.length)];
+    const wAll=GEAR.filter(g=>g.slot==='weapon'&&g.rank<=rk);
+    const wOpen=wAll.filter(g=>{const a=gearAllowedCls(g);return !a||a.some(c=>openCls.has(c));});
+    const chosen=[],cats=new Set();
+    const take=(pool)=>{
+      let c=pool.filter(g=>!chosen.includes(g.id)&&!owned.has(g.id)&&!cats.has(g.cat));
+      if(!c.length)c=pool.filter(g=>!chosen.includes(g.id)&&!owned.has(g.id));
+      if(!c.length)c=pool.filter(g=>!chosen.includes(g.id)&&!cats.has(g.cat));
+      if(!c.length)c=pool.filter(g=>!chosen.includes(g.id));
+      if(!c.length)return false;
+      const g=rnd(c);chosen.push(g.id);cats.add(g.cat);return true;
+    };
+    let guard=0;
+    while(chosen.length<4&&guard++<20){if(!take(wOpen))break;}
+    guard=0;
+    while(chosen.length<4&&guard++<20){if(!take(wAll))break;}
+    const one=cat=>{
+      const pool=GEAR.filter(g=>g.cat===cat&&g.rank<=rk);
+      const un=pool.filter(g=>!owned.has(g.id));
+      const src=un.length?un:pool;
+      return src.length?rnd(src).id:null;
+    };
+    tv.shopStock=[...chosen,one('armor'),one('amulet')].filter(Boolean);
+    tv.shopRank=rk;
+    return tv.shopStock;
+  }
+  function ensureShopStock(tv){
+    const rk=rankOf(tv.rep||0).cur.r,st=tv.shopStock;
+    const ok=Array.isArray(st)&&st.length===6&&new Set(st).size===6&&st.every(id=>{const g=GEAR.find(x=>x.id===id);return g&&g.rank<=rk;})
+      &&st.filter(id=>gearById(id).slot==='weapon').length===4
+      &&st.filter(id=>gearById(id).cat==='armor').length===1
+      &&st.filter(id=>gearById(id).cat==='amulet').length===1;
+    if(!ok){rollShopStock(tv);return true;}
+    return false;
+  }
   const consById=id=>CONS.find(x=>x.id===id)||null;
 
   // t273: тематические стаи монстров (реальные id из MONSTERS в js/core.js)
@@ -329,6 +415,30 @@
     }
     return out;
   }
+  // ===== t294: постепенное открытие слотов отряда (только Таверна) =====
+  // слот 1 — всегда; слот 2 — после 1-й победы; слот 3 — ранг 2; слот 4 — ранг 3. Купить слоты нельзя.
+  const SLOT_LOCK_TXT=['','После 1-й победы','Ранг 2','Ранг 3'];
+  function naturalSlotOpen(tv,i){
+    if(i<=0)return true;
+    const rk=rankOf(tv.rep||0).cur.r;
+    if(i===1)return (tv.wins||0)>=1;
+    if(i===2)return rk>=2;
+    return rk>=3;
+  }
+  function naturalSlotLimit(tv){let n=0;for(let i=0;i<4;i++)if(naturalSlotOpen(tv,i))n++;return n;}
+  // мягкая миграция: слоты, занятые героями в старом сохранении, не отбираются
+  function migrateSlots(tv){
+    if(typeof tv.slotKeep==='number')return false;
+    let keep=1;
+    (tv.party||[]).forEach((id,i)=>{if(id!=null&&i+1>keep)keep=i+1;});
+    tv.slotKeep=keep;
+    return true;
+  }
+  function slotOpen(tv,i){return naturalSlotOpen(tv,i)||i<(tv.slotKeep||1);}
+  function slotLimit(tv){let n=0;for(let i=0;i<4;i++)if(slotOpen(tv,i))n++;return n;}
+  function openSlotIdxs(tv){const o=[];for(let i=0;i<4;i++)if(slotOpen(tv,i))o.push(i);return o;}
+  const SLOT_ORD=['первый','2-й','3-й','4-й'];
+
   function activeParty(tv){
     return(tv.party||[]).filter(id=>typeof id==='number'&&id>=0&&id<8);
   }
@@ -345,14 +455,14 @@
     }
     return{
       v:1,gold:50,rep:0,runs:0,wins:0,
-      party:[0,1,null,null],unlocked:STARTER_HEROES.slice(),selectedOrder:0,
+      party:[0,null,null,null],slotKeep:1,unlocked:STARTER_HEROES.slice(),selectedOrder:0,   // t294: старт с 1 героем
       heroes,bag:[],
       cons:{potion:1,medkit:1,haste:0,lockpick:0,luck:0},
       orders:genOrders(0,true,heroes)
     };
   }
 
-  let TV=null,TAB='orders',SHOP_FLT='cons',OPEN_RES=null;
+  let TV=null,TAB='orders',SHOP_FLT='show',OPEN_RES=null;   // t292: Лавка открывается на «Витрине»
 
   function load(){
     if(TV)return TV;
@@ -361,6 +471,8 @@
       if(raw){
         const v=JSON.parse(raw);
         if(v&&v.v===1&&Array.isArray(v.heroes)&&v.heroes.length===8){
+          const freshParty=Array.isArray(v.party)?v.party.filter(id=>id!=null).length:0;
+          if(freshParty===0)v.party=[0,null,null,null];   // t294: пустой отряд — Страж в 1-м слоте
           v.party=normalizeParty(v.party);
           if(!Array.isArray(v.bag))v.bag=[];
           v.cons=Object.assign(emptyCons(),v.cons||{});
@@ -384,11 +496,16 @@
           v.orders.forEach(migrateOrder);   // t265
           if(typeof v.selectedOrder!=='number'||v.selectedOrder<0||v.selectedOrder>2)v.selectedOrder=0;
           ensureUnlocked(v);sanitizeParty(v);
-          TV=v;return TV;
+          TV=v;
+          const slotsMig=migrateSlots(v);   // t294
+          const moved=migrateGearCls(v);   // t292
+          const rolled=ensureShopStock(v);   // t292
+          if(moved.length||rolled||slotsMig)save();
+          return TV;
         }
       }
     }catch(e){}
-    TV=defaultState();save();return TV;
+    TV=defaultState();rollShopStock(TV);save();return TV;
   }
 
   function save(){
@@ -397,7 +514,7 @@
   }
 
   function heroBonuses(h){
-    const st={str:0,dex:0,int:0,spi:0};let hp=0,cdRed=0;
+    const st={str:0,dex:0,int:0,spi:0};let hp=0,cdRed=0,arm=0,dmgStep=0;
     for(const u of (h.ups||[])){
       if(u==='str'||u==='dex'||u==='int'||u==='spi')st[u]++;
       else if(u==='hp')hp++;
@@ -406,12 +523,16 @@
     for(const slot of ['weapon','armor','amulet']){
       const it=h.eq&&h.eq[slot]?gearById(h.eq[slot]):null;
       if(!it||!it.b)continue;
+      if(!canHeroUseGear(h,it).ok)continue;   // t292: чужой класс или нужен выше уровень — бонус не действует
       for(const k of ['str','dex','int','spi'])if(it.b[k])st[k]+=it.b[k];
       if(it.b.hp)hp+=it.b.hp;
+      if(slot==='armor'&&it.b.arm>0)arm=it.b.arm;   // t290: броня заменяет базовую 1
     }
+    {const w=h.eq&&h.eq.weapon?gearById(h.eq.weapon):null; dmgStep=(w&&w.dmgStep>0&&canHeroUseGear(h,w).ok)?w.dmgStep:5;}   // t290: без оружия шаг 5
+    const armMax=arm>0?arm:1;
     const maxHp=Math.max(1,(typeof MAXHP!=='undefined'?MAXHP:3)+hp-(h.injured?1:0));
     const baseHp=(typeof MAXHP!=='undefined'?MAXHP:3)+hp;
-    return{st,hp,hpBonus:hp-(h.injured?1:0),cdRed,maxHp,baseHp};
+    return{st,hp,hpBonus:hp-(h.injured?1:0),cdRed,maxHp,baseHp,arm,armMax,dmgStep};
   }
 
   function canLvlUp(h){
@@ -469,7 +590,7 @@
       </div>
       <div class="tvtabs" role="tablist">
         <button type="button" role="tab" class="${TAB==='orders'?'on':''}" data-tab="orders"><img class="tvtabic" src="img/ui/tab-orders.webp" alt=""><span>Заказы</span></button>
-        <button type="button" role="tab" class="${TAB==='party'?'on':''}" data-tab="party"><img class="tvtabic" src="img/ui/tab-party.webp" alt=""><span>Отряд</span><em>${pIds.length}/4</em>${tv.heroes.some(h=>canLvlUp(h)||skillPtsOf(h)>0)?'<i class="tvdot"></i>':''}</button>
+        <button type="button" role="tab" class="${TAB==='party'?'on':''}" data-tab="party"><img class="tvtabic" src="img/ui/tab-party.webp" alt=""><span>Отряд</span><em>${pIds.length}/${slotLimit(tv)}</em>${tv.heroes.some(h=>canLvlUp(h)||skillPtsOf(h)>0)?'<i class="tvdot"></i>':''}</button>
         <button type="button" role="tab" class="${TAB==='shop'?'on':''}" data-tab="shop"><img class="tvtabic" src="img/ui/tab-shop.webp" alt=""><span>Лавка</span></button>
       </div>
     </div>`;
@@ -535,6 +656,16 @@
   function paintParty(tv){
     const pIds=activeParty(tv);
     const slotsHtml=tv.party.map((hid,idx)=>{
+      if(!slotOpen(tv,idx)){
+        return `<div class="tvslotcol">
+          <button type="button" class="tvslot locked" data-slotlock="${idx}" aria-disabled="true" aria-label="Слот ${idx+1} закрыт: ${esc(SLOT_LOCK_TXT[idx])}">
+            <span class="tvlockic">🔒</span>
+            <span class="tvlocktxt">${esc(SLOT_LOCK_TXT[idx])}</span>
+          </button>
+          <button type="button" class="tvinvbtn empty" disabled>🎒<span>—</span></button>
+          <button type="button" class="tvskbtn empty" disabled>🌟<span>—</span></button>
+        </div>`;
+      }
       if(hid==null){
         return `<div class="tvslotcol">
           <button type="button" class="tvslot empty" data-slot="${idx}" aria-label="Выбрать героя в слот ${idx+1}">
@@ -559,14 +690,14 @@
             ${h.injured?'<span class="tvslotinj" title="Травма −1 ♥">🩹</span>':''}
           </div>
           <div class="tvslotnm">${esc(c.cls)}</div>
-          <div class="tvslothp">♥ ${b.maxHp}</div>
+          <div class="tvslothp">♥ ${b.maxHp} ${armShield(null,b.armMax,'tv')}</div>
           <div class="tvxpbar"><i style="width:${xpPct}%"></i></div>
         </button>
         <button type="button" class="tvinvbtn" data-inv="${h.id}" aria-label="Инвентарь: ${esc(c.cls)}">
-          🎒<span>Инвентарь</span><em>${eqCnt}/3</em>
+          <span class="tvbl">🎒 Инвентарь</span><em>${eqCnt}/3</em>
         </button>
         <button type="button" class="tvskbtn ${skPts?'glow':''}" data-skills="${h.id}" aria-label="Навыки: ${esc(c.cls)}">
-          🌟<span>Навыки</span><em>${skPts?`+${skPts}`:`${skCnt}/9`}</em>
+          <span class="tvbl">🌟 Навыки</span><em>${skPts?`+${skPts}`:`${skCnt}/9`}</em>
         </button>
       </div>`;
     }).join('');
@@ -587,7 +718,7 @@
       const stTxt=['str','dex','int','spi'].map(k=>`${STATS[k].s} ${fmtStat((c.st[k]||0)+(b.st[k]||0))}`).join(' · ');
       return `<div class="tvpsrow">
         <b>${esc(c.cls)} <small>ур.${h.lvl}</small></b>
-        <span>${stTxt} · ♥${b.maxHp}</span>
+        <span>${stTxt} · ♥${b.maxHp} · ${armShield(null,b.armMax,'tv')} · +1♥/${b.dmgStep} очк.</span>
         <em>⚔${eqCnt}/3</em>
       </div>`;
     }).join(''):'<div class="tvpempty">Отряд пуст — нажмите на любой слот выше, чтобы выбрать героев.</div>';
@@ -609,7 +740,7 @@
         </button>`;
       }).join('')}</div>
     </div>`:'';
-    return `<div class="tvsec">Активный отряд (${pIds.length}/4) · тап на слот — выбрать героя</div>
+    return `<div class="tvsec">Активный отряд (${pIds.length}/${slotLimit(tv)}) · тап на слот — выбрать героя</div>
       <div class="tvslots">${slotsHtml}</div>
       ${quickHtml}
       <div class="tvpsummary">
@@ -621,11 +752,46 @@
   }
 
   // t275: вкладка «Лавка» — 8 фильтров-чипов, круглые .webp иконки, редкость 1..5, верх витрина / низ общий пул
+  // t292: компактные метки требований предмета
+  function gearReqHtml(it){
+    const ml=gearMinLvl(it),cls=gearAllowedCls(it);
+    return `<span class="tvreq">${ml>1?`<i class="tvreqlvl">Ур. ${ml}+</i>`:''}${cls?`<i class="tvreqcls">Для: ${esc(gearClsLabel(it))}</i>`:''}</span>`;
+  }
+  function gearCard(tv,it,rk,showcase){
+    const lock=it.rank>rk;
+    const inStock=(tv.shopStock||[]).includes(it.id);
+    const inPool=tv.bag.filter(x=>x===it.id).length;
+    const worn=tv.heroes.filter(h=>h.eq&&Object.values(h.eq).includes(it.id)).map(h=>HERO_CLASSES[h.id].cls);
+    let btn;
+    if(lock)btn=`<button type="button" class="tvbuy" disabled>Ранг ${it.rank}</button>`;
+    else if(!inStock&&(inPool||worn.length))btn=`<button type="button" class="tvbuy tvnostock tvowned" disabled>Куплено</button>`;
+    else if(!inStock)btn=`<button type="button" class="tvbuy tvnostock" disabled>Нет в наличии</button>`;
+    else btn=`<button type="button" class="tvbuy" data-buyg="${it.id}" ${tv.gold<it.cost?'disabled':''}>${it.cost} 🪙</button>`;
+    return `<div class="tvitem rar-row-${it.rar} ${lock?'lock':''} ${!lock&&!inStock?'nostock':''} ${showcase?'show':''}">
+          <img class="tvgimg rar-${it.rar}" src="${it.img}" alt="">
+          <div class="tvitinf">
+            <b class="rar-t-${it.rar}">${esc(it.n)}</b>
+            <em class="rar-b-${it.rar}">${RAR_N[it.rar]}</em>${showcase?` <em class="tvcatn">${esc(SLOT_N[it.slot]==='Оружие'?(SHOP_CATS.find(c=>c.id===it.cat)||{}).n||'':SLOT_N[it.slot])}</em>`:''}${inPool?` <em>×${inPool}</em>`:''}${worn.length?` <em class="tvworn">надет: ${esc(worn.join(', '))}</em>`:''}
+            <small>${esc(it.d)}${lock?` · Ранг ${it.rank}`:''}</small>
+            ${gearReqHtml(it)}
+          </div>
+          ${btn}
+        </div>`;
+  }
+
   function paintShop(tv){
     const rk=rankOf(tv.rep).cur.r;
+    if(ensureShopStock(tv))save();
     const chips=SHOP_CATS.map(c=>`<button type="button" class="${SHOP_FLT===c.id?'on':''}" data-sflt="${c.id}">${esc(c.n)}</button>`).join('');
     let vitrine='';
-    if(SHOP_FLT==='cons'){
+    if(SHOP_FLT==='show'){
+      const stock=(tv.shopStock||[]).map(gearById).filter(Boolean);
+      vitrine=`<div class="tvshowbar">
+          <span class="tvshownote">Обновляется после каждого похода</span>
+          <button type="button" class="tvbuy tvreroll" data-shopreroll="1" ${tv.gold<SHOP_REROLL?'disabled':''}>Обновить · ${SHOP_REROLL} 🪙</button>
+        </div>
+        <div class="tvlist">${stock.map(it=>gearCard(tv,it,rk,true)).join('')}</div>`;
+    }else if(SHOP_FLT==='cons'){
       const consHtml=CONS.map(it=>{
         const lock=it.rank>rk,cnt=(tv.cons&&tv.cons[it.id])||0;
         return `<div class="tvitem ${lock?'lock':''}">
@@ -637,19 +803,7 @@
       vitrine=`<div class="tvlist">${consHtml}</div>`;
     }else{
       const list=GEAR.filter(g=>g.cat===SHOP_FLT);
-      const gearHtml=list.map(it=>{
-        const lock=it.rank>rk;
-        const inPool=tv.bag.filter(x=>x===it.id).length;
-        return `<div class="tvitem rar-row-${it.rar} ${lock?'lock':''}">
-          <img class="tvgimg rar-${it.rar}" src="${it.img}" alt="">
-          <div class="tvitinf">
-            <b class="rar-t-${it.rar}">${esc(it.n)}</b>
-            <em class="rar-b-${it.rar}">${RAR_N[it.rar]}</em>${inPool?` <em>×${inPool}</em>`:''}
-            <small>${esc(it.d)}${lock?` · Ранг ${it.rank}`:''}</small>
-          </div>
-          <button type="button" class="tvbuy" data-buyg="${it.id}" ${lock||tv.gold<it.cost?'disabled':''}>${lock?`Ранг ${it.rank}`:`${it.cost} 🪙`}</button>
-        </div>`;
-      }).join('');
+      const gearHtml=list.map(it=>gearCard(tv,it,rk,false)).join('');
       vitrine=`<div class="tvlist">${gearHtml}</div>`;
     }
 
@@ -825,12 +979,16 @@
         :`<div class="tvinvslot"><small>${SLOT_N[sl]}</small><span>Пусто</span></div>`;
     }).join('');
 
-    const poolGear=tv.bag.map((id,idx)=>{
-      const it=gearById(id);if(!it)return'';
-      return `<div class="tvinvrow">
+    const poolGear=tv.bag.map((id,idx)=>({id,idx,it:gearById(id)})).filter(x=>x.it)
+      .map(x=>({...x,use:canHeroUseGear(h,x.it)}))
+      .sort((a,b)=>(b.use.ok-a.use.ok)||(a.idx-b.idx))
+      .map(({idx,it,use})=>{
+      const ml=gearMinLvl(it),cls=gearAllowedCls(it);
+      return `<div class="tvinvrow ${use.ok?'':'tvlocked'}" ${use.ok?'':`title="${esc(use.why)}"`}>
         <img class="tvgimg sm rar-${it.rar}" src="${it.img}" alt="">
-        <div class="tvpoolinf"><b class="rar-t-${it.rar}">${esc(it.n)}</b><small>${SLOT_N[it.slot]} · ${RAR_N[it.rar]} · ${esc(it.d)}</small></div>
-        <button type="button" class="tvinvact" data-inveq="${h.id}:${idx}">Надеть</button>
+        <div class="tvpoolinf"><b class="rar-t-${it.rar}">${esc(it.n)}</b><small>${SLOT_N[it.slot]} · ${RAR_N[it.rar]} · ${esc(it.d)}</small>
+          <small class="tvreqline">${ml>1?`Ур. ${ml}+`:''}${ml>1&&cls?' · ':''}${cls?`Для: ${esc(gearClsLabel(it))}`:''}${use.ok?'':` · <b class="tvwhy">${esc(use.why)}</b>`}</small></div>
+        ${use.ok?`<button type="button" class="tvinvact" data-inveq="${h.id}:${idx}">Надеть</button>`:`<button type="button" class="tvinvact tvno" disabled>Недоступно</button>`}
       </div>`;
     }).join('');
 
@@ -840,7 +998,7 @@
           <div class="tvinvh">
             <img src="${PORTRAITS[h.id]}" alt="">
             <div><b>${esc(c.cls)}</b> <span class="tvlvl">Ур.${h.lvl}</span>${h.injured?' <span class="tvinj">🩹 −1♥</span>':''}
-            <small>♥ ${b.maxHp} · КД умения ${cdNow}</small></div>
+            <small>♥ ${b.maxHp} · ${armShield(null,b.armMax,'tv')} ${b.armMax} · +1 ♥ / ${b.dmgStep} очк. · КД умения ${cdNow}</small></div>
           </div>
           <button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button>
         </div>
@@ -1003,12 +1161,20 @@
         }
         return;
       }
-      if(b.dataset.tab){TAB=b.dataset.tab;paint();return;}
+      if(b.dataset.tab){TAB=b.dataset.tab;if(TAB==='shop')SHOP_FLT='show';paint();return;}
+      if(b.dataset.shopreroll){
+        if(tv.gold<SHOP_REROLL){toast(`Нужно ${SHOP_REROLL} 🪙`,1800);return;}
+        tv.gold-=SHOP_REROLL;rollShopStock(tv);save();paint();
+        if(typeof sfx==='function')sfx('gold');
+        toast(`Витрина обновлена (−${SHOP_REROLL} 🪙).`,2000);
+        return;
+      }
       if(b.dataset.sflt){SHOP_FLT=b.dataset.sflt;paint();return;}
       if(b.dataset.ord!=null){tv.selectedOrder=+b.dataset.ord;save();paint();return;}
 
       // t280: 3D-выбор героя в слот отряда (как в Спуске), fallback на openSlotPop
-      if(b.dataset.slot!=null){openSlot3d(+b.dataset.slot);return;}
+      if(b.dataset.slotlock!=null){const i=+b.dataset.slotlock;toast(`🔒 Слот ${i+1} закрыт: ${SLOT_LOCK_TXT[i]==='После 1-й победы'?'откроется после 1-й победы':'откроется на ранге гильдии '+SLOT_LOCK_TXT[i].replace('Ранг ','')}.`,2400);return;}
+      if(b.dataset.slot!=null){if(!slotOpen(tv,+b.dataset.slot))return;openSlot3d(+b.dataset.slot);return;}
       if(b.dataset.hirepop){
         const parts=b.dataset.hirepop.split(':');
         openHirePop(+parts[0],parts[1]!=null?+parts[1]:null);
@@ -1045,6 +1211,8 @@
         const [hid,bi]=b.dataset.inveq.split(':').map(Number);
         const id=tv.bag[bi],it=gearById(id),h=tv.heroes[hid];
         if(it&&h){
+          const use=canHeroUseGear(h,it);
+          if(!use.ok){toast(`${it.n}: ${use.why}.`,2200);return;}
           tv.bag.splice(bi,1);
           const prev=h.eq[it.slot];if(prev)tv.bag.push(prev);
           h.eq[it.slot]=it.id;save();paint();openInvPop(hid);
@@ -1099,7 +1267,7 @@
       }
       if(b.dataset.buyg){
         const it=gearById(b.dataset.buyg),rk=rankOf(tv.rep).cur.r;
-        if(it&&it.rank<=rk&&tv.gold>=it.cost){
+        if(it&&it.rank<=rk&&tv.gold>=it.cost&&(tv.shopStock||[]).includes(it.id)){   // t292: только из витрины
           tv.gold-=it.cost;tv.bag.push(it.id);save();paint();
           if(typeof sfx==='function')sfx('gold');
           toast(`В общий пул: ${it.n}.`,1800);
@@ -1141,6 +1309,11 @@
     root.hidden=false;
     if(typeof $('rollpop')!=='undefined'&&$('rollpop'))$('rollpop').hidden=true;
     paint();
+    if(TV&&Array.isArray(TV._migratedGear)&&TV._migratedGear.length){
+      const names=TV._migratedGear.map(m=>{const it=gearById(m.item);return `${it?it.n:'предмет'} (${HERO_CLASSES[m.hero]?HERO_CLASSES[m.hero].cls:''})`;});
+      delete TV._migratedGear;save();
+      toast(`Снято в общий пул — не подходит классу: ${names.join(', ')}.`,4200);
+    }
     return new Promise(res=>{OPEN_RES=res;});
   }
 
@@ -1200,6 +1373,8 @@
       q.stBonus={...b.st};
       q.hpBonus=b.hpBonus;
       q.cdRed=b.cdRed;
+      q.armMax=b.arm>0?b.arm:1;q.arm=q.armMax;   // t290: броня полная на старте похода
+      q.dmgStep=b.dmgStep>0?b.dmgStep:5;
       q.hp=maxHP(q);
       // t270: проксируем 5 типов расходников каждого героя на общую сумку отряда S.tavern.pool
       ['potions','medkit','hasteP','lockpick','luck'].forEach(k=>{
@@ -1234,6 +1409,8 @@
     const xpGain=win?ord.xp:Math.floor(ord.xp*0.3);
     const repGain=win?Math.round(ord.rep*mods.goldMul):0;
     const oldRank=rankOf(tv.rep).cur.r;
+    migrateSlots(tv);
+    const oldSlots=openSlotIdxs(tv);   // t294
 
     tv.gold+=goldTotal;tv.rep+=repGain;tv.runs=(tv.runs||0)+1;if(win)tv.wins=(tv.wins||0)+1;
     const newRank=rankOf(tv.rep).cur.r;
@@ -1262,6 +1439,7 @@
     }
     tv.orders=genOrders(tv.rep,false,tv.heroes);
     tv.selectedOrder=0;
+    rollShopStock(tv);   // t292: витрина обновляется после каждого похода (победа, поражение, отступление)
     save();
 
     if(typeof sfx==='function')sfx(win?'tavernWin':'tavernFail');
@@ -1274,6 +1452,8 @@
       `<div class="tvsumnote">Опыт по героям${win?'':' (30%)'}:</div>`,...perHero,
       `<div class="tvsumrow"><span>Ранг гильдии</span><b>${rk.cur.r} · ${esc(rk.cur.n)}${repGain?` (+${repGain})`:''}</b></div>`
     ];
+    const newSlots=openSlotIdxs(tv).filter(i=>!oldSlots.includes(i));   // t294
+    if(newSlots.length)lines.push(`<p class="tvsumnote good tvslotopen">🎉 ${newSlots.map(i=>`Открыт ${SLOT_ORD[i]} слот отряда`).join('! ')}! Поставьте туда героя во вкладке «Отряд».</p>`);
     if(newRank>oldRank)lines.push(`<p class="tvsumnote good">🎉 Новый ранг гильдии: ${newRank}! В Лавке открылись новые товары.</p>`);
     if(rankUnlocked.length)lines.push(`<p class="tvsumnote good">✨ Новый герой в Таверне: ${esc(rankUnlocked.map(u=>HERO_CLASSES[u.id].cls).join(', '))}!</p>`);
     if(prisUnlocked)lines.push(`<p class="tvsumnote good">🤝 Спасённый пленник присоединился к отряду: ${esc(HERO_CLASSES[prisUnlocked.id].cls)}!</p>`);
@@ -1302,7 +1482,8 @@
     open,close,startRun,applyHeroBonuses,onRunEnd,
     getState:()=>load(),
     save,
-    reset:()=>{TV=defaultState();save();paint();},
+    reset:()=>{TV=defaultState();rollShopStock(TV);save();paint();},
+    slotLimit:()=>slotLimit(load()),slotOpen:i=>slotOpen(load(),i),naturalSlotLimit:()=>naturalSlotLimit(load()),
     heroBonuses,
     activeParty:()=>activeParty(load()),
     rollOrders:()=>{const tv=load();tv.orders=genOrders(tv.rep,false,tv.heroes);tv.selectedOrder=0;save();paint();return tv.orders;},   // t265
@@ -1314,6 +1495,7 @@
     openSkillPop,
     CONS,
     GEAR,
+    gearAllowedCls,gearMinLvl,gearClsLabel,canHeroUseGear,rollShopStock,ensureShopStock,RAR_LVL,
     STARTER_HEROES,UNLOCK_ORDER,isUnlocked:hid=>isUnlocked(load(),hid),hireHero,openHirePop,syncRankUnlocks:()=>{const tv=load();const r=syncRankUnlocks(tv);save();return r;},unlockNextLocked:()=>{const tv=load();const r=unlockNextLocked(tv);save();return r;}
   };
 })();

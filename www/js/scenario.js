@@ -1036,7 +1036,7 @@ function scnStep(p){const sc=S.scn;if(!COOP()||!sc||!alive(p))return;const x=cel
   if(sc.id==='artifact'&&roleB(p,'scout')){const rm=roomAt(p.r,p.c);for(const [r,c] of scnCells('cache')){const so=cell(r,c).so;if(so.art&&!so.hint&&roomAt(r,c)===rm){so.hint=1;boardDirty=true;boardFull=true;addLog(`${p.name} (разведчик) замечает: артефакт — в этом тайнике!`);}}}
   scnCheck();}
 async function scnHole(p){addLog(`${p.name} ныряет в лаз — отряд съезжает вниз, обдирая бока.`);
-  S.players.forEach(q=>{if(alive(q)&&q.hp>1)q.hp--;});toast('Лаз вниз: каждый герой теряет 1 ♥',2400);await descend(p);}
+  S.players.forEach(q=>{if(alive(q)&&(q.hp>1||(ensureArm(q),q.arm>0)))damageHero(q,1);});toast('Лаз вниз: каждый герой теряет 1 ♥ (или единицу брони)',2400);await descend(p);}
 // подсказки для ИИ: куда идти (несколько клеток — к ближайшей)
 function scnGoals(p){const sc=S.scn,out=[];if(!COOP()||!sc)return null;
   const home=sc.home||[startRoomI()*RS+1,startRoomI()*RS+1];
