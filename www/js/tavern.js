@@ -997,11 +997,14 @@
 
     const head=`<div class="tvhead">
       <div class="tvtop">
-        <div class="tvtitle"><i>🍺</i><div><b>Таверна</b><small>Ранг ${rk.cur.r} · ${esc(rk.cur.n)}</small></div></div>
-        <div class="tvgold" title="Золото гильдии">🪙 <b>${tv.gold}</b></div>
+        <div class="tvtitle">
+          <span class="tv304keeper"><img class="tv304dwarf" src="img/tavern/tv-dwarf.webp" alt=""><img class="tv304mug" src="img/tavern/tv-mug.webp" alt=""></span>
+          <div><b>Таверна</b><small><img class="tv304ic xs" src="img/tavern/tv-rep.webp" alt="">Ранг ${rk.cur.r} · ${esc(rk.cur.n)}</small></div>
+        </div>
+        <div class="tvgold" title="Золото гильдии"><img class="tv304ic" src="img/tavern/tv-gold.webp" alt=""><b>${tv.gold}</b></div>
         <div class="tvhacts">
-          <button type="button" class="tvibtn" data-a="reset" title="Сбросить кампанию" aria-label="Сбросить кампанию">↺</button>
-          <button type="button" class="tvibtn" data-a="menu" title="В главное меню" aria-label="В главное меню">✕</button>
+          <button type="button" class="tvibtn tv304ibtn" data-a="reset" title="Сбросить кампанию" aria-label="Сбросить кампанию"><img src="img/tavern/tv-btn-reset.webp" alt=""></button>
+          <button type="button" class="tvibtn tv304ibtn" data-a="menu" title="В главное меню" aria-label="В главное меню"><img src="img/tavern/tv-btn-close.webp" alt=""></button>
         </div>
       </div>
       <div class="tvrep">
@@ -1042,7 +1045,7 @@
           <b>${esc(o.n)}</b>
           <small><i class="tv301tier">${'★'.repeat(o.tier)} ${esc(o.tierN||'')}</i> · Рек. ур. ${o.minLvl}–${o.maxLvl} · Гл. ${o.depth}</small>
         </span>
-        <span class="tv301skulls" aria-label="Сложность ${o.tier}">${'<img src="img/ui/ui-skull.webp" alt="">'.repeat(o.tier)}</span>
+        <span class="tv301skulls" aria-label="Сложность ${o.tier}">${'<img src="img/tavern/tv-skull.webp" alt="">'.repeat(o.tier)}</span>
       </button>`;
     }).join('');
     const o=tv.orders[sel];
@@ -1054,7 +1057,7 @@
         <div class="tv301ribbon"><span>${'★'.repeat(o.tier)} ${esc(o.n)}</span></div>
         <div class="tv301otop">
           <div class="tv301oinfo">
-            <div class="tv301kv"><small>Сложность</small><b class="tv301skulls">${'<img src="img/ui/ui-skull.webp" alt="">'.repeat(o.tier)} <em>${esc(o.tierN||'')}</em></b></div>
+            <div class="tv301kv"><small>Сложность</small><b class="tv301skulls">${'<img src="img/tavern/tv-skull.webp" alt="">'.repeat(o.tier)} <em>${esc(o.tierN||'')}</em></b></div>
             <div class="tv301kv"><small>Рек. уровень</small><b>${o.minLvl}–${o.maxLvl}</b></div>
             <div class="tv301kv"><small>Глубина</small><b>${o.depth}</b></div>
           </div>
@@ -1069,18 +1072,19 @@
         ${o.bonus&&o.bonus.d?`<div class="tv301bond">${esc(o.bonus.d)}</div>`:''}
         <blockquote class="tv302lore">${esc(orderLore(o))}</blockquote>
         <div class="tv301rew">
-          <div><small>Золото</small><b>🪙 ${mb.m.over?`<s>+${o.gold}</s> `:''}+${g}</b></div>
-          <div><small>Опыт</small><b>⭐ +${o.xp}</b></div>
-          <div><small>Репутация</small><b>🏅 +${rep}</b></div>
+          <div><small>Золото</small><b><img class="tv304ic" src="img/tavern/tv-gold.webp" alt="">${mb.m.over?`<s>+${o.gold}</s> `:''}+${g}</b></div>
+          <div><small>Опыт</small><b><img class="tv304ic xp" src="img/tavern/tv-xp.webp" alt="">+${o.xp}</b></div>
+          <div><small>Репутация</small><b><img class="tv304ic" src="img/tavern/tv-rep.webp" alt="">+${rep}</b></div>
         </div>
         ${mb.h}
-        <div class="tv301party">Отряд: ${pIds.map(i=>esc(HERO_CLASSES[i].cls)).join(', ')||'не выбран'}</div>
+        <div class="tv301party"><img class="tv304ic xs" src="img/tavern/tv-shield.webp" alt="">Отряд: ${pIds.map(i=>esc(HERO_CLASSES[i].cls)).join(', ')||'не выбран'}</div>
         <button type="button" class="tvgo tv301go" data-a="go" ${canGo?'':'disabled'}>В поход (${pIds.length}/4)</button>
       </div>`;
     }
     return `<div class="tv301 tv301orders">
       <div class="tv301hd">Доска заказов · выберите контракт</div>
       <div class="tv301ordlist">${rows}</div>
+      <div class="tv304div" aria-hidden="true"><img src="img/tavern/tv-divider.webp" alt=""></div>
       ${detail}
     </div>`;
   }
@@ -1260,7 +1264,7 @@
         return `<button type="button" class="tv301row ${on?'on':''} ${lock?'lock':''}" data-ssel="${key}">
           <img class="tvgimg sm rar-1" src="${it.img}" alt="">
           <span class="tv301rtxt"><b>${esc(it.n)}${cnt?` <em>×${cnt}</em>`:''}</b><small>${esc(shopShort(it,true))}</small></span>
-          <span class="tv301rprice">${lock?`Ранг ${it.rank}`:`${it.cost} 🪙`}</span>
+          <span class="tv301rprice">${lock?`Ранг ${it.rank}`:`${it.cost} <img class="tv304ic sm" src="img/tavern/tv-gold.webp" alt="">`}</span>
         </button>`;
       }
       const it=gearById(id),lock=it.rank>rk,inStock=(tv.shopStock||[]).includes(it.id);
@@ -1268,7 +1272,7 @@
       let price;
       if(lock)price=`<i class="tv301muted">Ранг ${it.rank}</i>`;
       else if(!inStock)price=`<i class="tv301muted">${inPool?'Куплено':'Нет в наличии'}</i>`;
-      else price=`${it.cost} 🪙`;
+      else price=`${it.cost} <img class="tv304ic sm" src="img/tavern/tv-gold.webp" alt="">`;
       return `<button type="button" class="tv301row rar-row-${it.rar} ${on?'on':''} ${lock?'lock':''} ${!lock&&!inStock?'nostock':''}" data-ssel="${key}">
         <img class="tvgimg sm rar-${it.rar}" src="${it.img}" alt="">
         <span class="tv301rtxt"><b class="rar-t-${it.rar}">${esc(it.n)}</b>${inPool?` <em>×${inPool}</em>`:''}<small>${esc(shopShort(it,false))}</small></span>

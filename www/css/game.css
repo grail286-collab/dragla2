@@ -2141,3 +2141,143 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 .tv302lore{font-size:13px;line-height:1.33;padding:4px 8px 4px 21px}
 .tv301ocard .tv301rew>div{padding:3px 3px}
 #tavern .tv301ocard .tv301go{min-height:46px;border-width:9px 16px 10px;border-image-width:9px 16px 10px}
+
+/* ===== t304: оформление Таверны спрайтами атласа img/tavern/*.webp (только #tavern) ===== */
+#tavern{
+  background:linear-gradient(180deg,rgba(22,12,6,.76),rgba(14,7,3,.9)),url(../img/tavern/tv-bg.webp) center/cover no-repeat;
+}
+#tavern .tvin{
+  background:linear-gradient(180deg,rgba(46,27,13,.88),rgba(28,16,8,.94) 80%),url(../img/tavern/tv-bg.webp) center top/cover no-repeat;
+  box-shadow:0 0 36px rgba(0,0,0,.75);
+}
+#tavern .tvhead{
+  background:linear-gradient(180deg,rgba(56,31,15,.82),rgba(34,19,9,.93)),url(../img/tavern/tv-bg.webp) center 38%/cover no-repeat;
+  border-bottom:2px solid var(--wd-brass);
+}
+
+/* портрет трактирщика-дворфа + кружка в шапке */
+.tv304keeper{position:relative;flex:none;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center}
+.tv304dwarf{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1.5px solid #d9a85a;box-shadow:0 2px 6px rgba(0,0,0,.65);display:block}
+.tv304mug{position:absolute;right:-5px;bottom:-3px;width:19px;height:19px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85));pointer-events:none}
+#tavern .tvtitle small{display:flex;align-items:center;gap:3px}
+
+/* иконки атласа */
+.tv304ic{width:17px;height:17px;object-fit:contain;vertical-align:-3px;display:inline-block;flex:none;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+.tv304ic.sm{width:15px;height:15px;vertical-align:-2px}
+.tv304ic.xs{width:13px;height:13px;vertical-align:-2px}
+.tv304ic.xp{width:19px;height:19px;vertical-align:-4px;filter:drop-shadow(0 0 4px rgba(175,80,255,.55))}
+#tavern .tvgold{display:inline-flex;align-items:center;gap:4px}
+#tavern .tv301rew b{display:inline-flex;align-items:center;justify-content:center;gap:3px}
+#tavern .tv301party{display:flex;align-items:center;justify-content:center;gap:4px}
+#tavern .tv301rprice{display:inline-flex;align-items:center;gap:3px}
+#tavern .tv301skulls img{width:17px;height:17px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+
+/* синие квадратные кнопки сброса и закрытия из атласа */
+:root #tavern button.tv304ibtn{
+  width:34px;height:32px;min-height:0;padding:0;border:0;border-image:none;border-radius:0;background:none;box-shadow:none;
+  display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));
+}
+:root #tavern button.tv304ibtn img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+:root #tavern button.tv304ibtn:hover{filter:brightness(1.12) drop-shadow(0 2px 4px rgba(0,0,0,.7))}
+
+/* главные вкладки и подвкладки: деревянная и золотая плашки из атласа */
+:root #tavern .tvtabs button{
+  border-style:solid;border-color:transparent;border-width:7px 12px;border-radius:0;
+  border-image:url(../img/tavern/tv-woodbar.webp) 18 34 18 34 fill / 7px 12px / 0 stretch;
+  background:none;box-shadow:none;color:#f3ddb3;min-height:36px;padding:1px 4px;
+  text-shadow:0 1px 2px #000;
+}
+:root #tavern .tvtabs button.on{
+  border-width:7px 11px;
+  border-image:url(../img/tavern/tv-goldbar.webp) 16 24 16 24 fill / 7px 11px / 0 stretch;
+  background:none;color:#fff8e0;box-shadow:none;
+  filter:drop-shadow(0 0 7px rgba(255,205,70,.65));
+  text-shadow:0 1px 2px rgba(40,18,0,.95),0 0 6px rgba(0,0,0,.6);
+}
+:root #tavern .tv301subtabs button{
+  border-style:solid;border-color:transparent;border-width:6px 12px;border-radius:0;
+  border-image:url(../img/tavern/tv-woodbar.webp) 18 34 18 34 fill / 6px 12px / 0 stretch;
+  background:none;box-shadow:none;color:#f3ddb3;min-height:30px;padding:0 4px;text-shadow:0 1px 2px #000;
+}
+:root #tavern .tv301subtabs button.on{
+  border-width:6px 10px;
+  border-image:url(../img/tavern/tv-goldbar.webp) 16 24 16 24 fill / 6px 10px / 0 stretch;
+  background:none;color:#fff8e0;box-shadow:none;filter:drop-shadow(0 0 6px rgba(255,205,70,.6));
+  text-shadow:0 1px 2px rgba(40,18,0,.95);
+}
+:root #tavern .tv301cats button.on{
+  border-style:solid;border-color:transparent;border-width:5px 8px;border-radius:0;
+  border-image:url(../img/tavern/tv-goldbar.webp) 16 24 16 24 fill / 5px 8px / 0 stretch;
+  background:none;color:#fff8e0;box-shadow:none;padding:0 2px;
+  filter:drop-shadow(0 0 6px rgba(255,205,70,.65));
+  text-shadow:0 1px 2px rgba(40,18,0,.95);
+}
+
+/* декоративный металлический разделитель */
+.tv304div{flex:none;height:13px;display:flex;align-items:center;justify-content:center;margin:-2px 0;pointer-events:none}
+.tv304div img{width:92%;max-width:340px;height:13px;object-fit:contain;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.65))}
+
+/* пергаментные строки с заклёпками (Заказы и Лавка) — 9-slice без растяжения углов */
+:root #tavern button.tv301ord{
+  border-style:solid;border-color:transparent;border-width:6px 10px;border-radius:0;
+  border-image:url(../img/tavern/tv-row.webp) 14 22 14 22 fill / 6px 10px / 0 stretch;
+  background:none;box-shadow:none;padding:0 4px 0 0;height:52px;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));
+}
+:root #tavern button.tv301ord.on{
+  box-shadow:none;
+  filter:drop-shadow(0 0 3px #ffd34a) drop-shadow(0 0 8px rgba(255,205,70,.85));
+}
+:root #tavern button.tv301row{
+  border-style:solid;border-color:transparent;border-width:6px 10px;border-radius:0;
+  border-image:url(../img/tavern/tv-row.webp) 14 22 14 22 fill / 6px 10px / 0 stretch;
+  background:none;box-shadow:none;padding:0 2px 0 0;min-height:48px;
+}
+:root #tavern button.tv301row.nostock{filter:saturate(.6) brightness(.9)}
+:root #tavern button.tv301row.on{
+  box-shadow:none;
+  filter:drop-shadow(0 0 3px #ffd34a) drop-shadow(0 0 7px rgba(255,205,70,.85));
+}
+
+/* деревянная рамка с металлическими уголками + пергамент на карточках деталей (Заказы и Лавка) */
+#tavern .tv301detail{
+  border-style:solid;border-color:transparent;border-width:11px 11px 12px 11px;border-radius:0;
+  border-image:url(../img/tavern/tv-frame.webp) 64 64 68 64 / 11px 11px 12px 11px / 0 stretch;
+  background:linear-gradient(180deg,rgba(246,232,198,.32),rgba(235,212,164,.28)),url(../img/tavern/tv-parchment.webp) center/108% 108% no-repeat,#eed8ab;
+  background-clip:padding-box;
+  box-shadow:0 6px 18px rgba(0,0,0,.65);
+}
+#tavern .tv301ocard{padding:26px 9px 6px;gap:3px}
+#tavern .tv301sdetail{padding:7px 8px;min-height:146px}
+
+/* свиток-лента заголовка карточки заказа: текст ровно в светлом центре свитка */
+#tavern .tv301ribbon{
+  top:-9px;min-width:210px;max-width:94%;height:34px;padding:0 34px;
+  display:flex;align-items:center;justify-content:center;
+  background:url(../img/tavern/tv-ribbon.webp) center/100% 100% no-repeat;
+  border:0;border-radius:0;box-shadow:none;
+  color:#2c1c0f;font:800 14.5px/1 var(--display,Forum,serif);
+  text-shadow:0 1px 0 rgba(255,244,214,.7);
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.55));
+}
+#tavern .tv301ribbon span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-2px}
+
+/* зелёная плашка с золотой оправой для бейджа «в отряде» */
+#tavern .tv301tagp{
+  border-style:solid;border-color:transparent;border-width:3px 7px;border-radius:0;
+  border-image:url(../img/tavern/tv-greenbar.webp) 16 32 16 32 fill / 3px 7px / 0 stretch;
+  background:none;color:#f5ffe8;text-shadow:0 1px 1px rgba(0,0,0,.85);padding:0 2px;
+}
+
+/* пергамент на карточках героев в сетке «Отряда» */
+:root #tavern .tv301hero{
+  background:linear-gradient(180deg,rgba(246,232,198,.28),rgba(235,212,164,.22)),url(../img/tavern/tv-parchment.webp) center/112% 112% no-repeat,#eed8ab;
+}
+/* t304 polish: контрастные бейджи редкости на пергаменте + аккуратная посадка свитка-ленты */
+:root #tavern .tv301sdetail .rar-b-1{color:#3b2514!important;background:rgba(120,78,34,.16)!important;border-color:#8a5a2c!important}
+:root #tavern .tv301sdetail .rar-b-2{color:#175420!important;background:rgba(40,140,60,.16)!important;border-color:#3a8a46!important}
+:root #tavern .tv301sdetail .rar-b-3{color:#153d7d!important;background:rgba(40,100,200,.16)!important;border-color:#3a6eb8!important}
+:root #tavern .tv301sdetail .rar-b-4{color:#551e7a!important;background:rgba(130,50,180,.15)!important;border-color:#7d42a6!important}
+:root #tavern .tv301sdetail .rar-b-5{color:#7a3b04!important;background:rgba(200,120,20,.2)!important;border-color:#b06818!important}
+#tavern .tv301ribbon{top:-3px}
+#tavern .tv301ocard{padding-top:30px}
