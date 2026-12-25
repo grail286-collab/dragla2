@@ -1104,18 +1104,67 @@ function syncAimCells(){const A=typeof AIM!=='undefined'?AIM:null;const on=!!(A&
   if(aimCellsFor===A)return;aimCellsFor=A;let L=[];try{L=spellTargets(P(),A.pot);}catch(e){}const mat=aimCellMats[A.pot||A.k]||aimCellMats.sneak;
   while(aimCells.length<L.length){const m=new THREE.Mesh(aimCellGeo,mat);m.renderOrder=3;m.visible=false;SC.add(m);aimCells.push(m);}
   aimCells.forEach((m,i)=>{const q=L[i];m.visible=!!q;if(q){const [x,z]=cellXZ(q.r,q.c);m.material=mat;m.renderOrder=A.pot==='wall'?20:3;m.position.set(x,A.pot==='wall'?.09:.072,z);}});}
-// t207 (t208u): предпросмотр лужи 2×2 под курсором мыши (на телефоне курсора нет — клетки лужи появятся после броска)
-const pudPrevMat={oil:new THREE.MeshBasicMaterial({color:0xffd070,transparent:true,opacity:.5,depthWrite:false,toneMapped:false}),acid:new THREE.MeshBasicMaterial({color:0xb8ff70,transparent:true,opacity:.5,depthWrite:false,toneMapped:false})};
-const pudPrev=[];let pudHov=null;
-for(let i=0;i<4;i++){const m=new THREE.Mesh(aimCellGeo,pudPrevMat.oil);m.visible=false;m.renderOrder=4;m.position.y=.078;SC.add(m);pudPrev.push(m);}
-function pudPrevSync(){const A=typeof AIM!=='undefined'?AIM:null;let L=[];
-  if(A&&A.cells&&(A.pot==='oil'||A.pot==='acid')&&pudHov&&S&&S.rules==='descent'){try{const p=P();if(spellTargets(p,A.pot).some(t=>t.r===pudHov[0]&&t.c===pudHov[1]))L=pudCells(pudHov[0],pudHov[1],[p.r,p.c]);}catch(e){}}
-  pudPrev.forEach((m,i)=>{const q=L[i];m.visible=!!q;if(q){const [x,z]=cellXZ(q[0],q[1]);m.material=pudPrevMat[A.pot]||pudPrevMat.oil;m.position.set(x,.078,z);}});}
-cv.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const A=typeof AIM!=='undefined'?AIM:null;if(!A||!A.cells||!A.pot){if(pudHov){pudHov=null;pudPrevSync();}return;}
+// t308: единый предпросмотр области AoE на 3D-доске (тап на телефоне + hover на ПК до фиксации, до 16 клеток)
+const pudPrevMat={
+  oil:new THREE.MeshBasicMaterial({color:0xffcf55,transparent:true,opacity:.56,depthWrite:false,toneMapped:false}),
+  acid:new THREE.MeshBasicMaterial({color:0x9dff52,transparent:true,opacity:.56,depthWrite:false,toneMapped:false}),
+  heal:new THREE.MeshBasicMaterial({color:0x52ff9d,transparent:true,opacity:.54,depthWrite:false,toneMapped:false}),
+  ice:new THREE.MeshBasicMaterial({color:0x78dcff,transparent:true,opacity:.56,depthWrite:false,toneMapped:false}),
+  atk:new THREE.MeshBasicMaterial({color:0xff9838,transparent:true,opacity:.56,depthWrite:false,toneMapped:false}),
+  foe:new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,opacity:.72,depthWrite:false,toneMapped:false}),
+  allyWarn:new THREE.MeshBasicMaterial({color:0xffe042,transparent:true,opacity:.72,depthWrite:false,toneMapped:false})
+};
+const aoeRingGeo=new THREE.RingGeometry(.31,.45,24);aoeRingGeo.rotateX(-Math.PI/2);
+const pudPrev=[],aoeRings=[];let pudHov=null,aoeLastCells=[];
+for(let i=0;i<16;i++){
+  const m=new THREE.Mesh(aimCellGeo,pudPrevMat.atk);m.visible=false;m.renderOrder=5;m.position.y=.082;SC.add(m);pudPrev.push(m);
+  const g=new THREE.Mesh(aoeRingGeo,pudPrevMat.foe);g.visible=false;g.renderOrder=6;g.position.y=.088;SC.add(g);aoeRings.push(g);
+}
+function aoeMatOf(info){
+  if(!info)return pudPrevMat.atk;
+  if(info.friendly)return pudPrevMat.heal;
+  if(info.kind==='oil')return pudPrevMat.oil;
+  if(info.kind==='acid')return pudPrevMat.acid;
+  if(info.kind==='seer_spikes')return pudPrevMat.ice;
+  return pudPrevMat.atk;
+}
+function pudPrevSync(){
+  const A=typeof AIM!=='undefined'?AIM:null;
+  let info=null;
+  if(A&&S&&!S.over&&S.rules==='descent'&&typeof isAoeAim==='function'&&isAoeAim(A)&&typeof aoePreviewInfo==='function'){
+    try{
+      if(A.preview){info=aoePreviewInfo(A,A.preview.r,A.preview.c);}
+      else if(pudHov){
+        const p=P();
+        const valid=A.cells?spellTargets(p,A.pot).some(t=>t.r===pudHov[0]&&t.c===pudHov[1]):A.list.some(t=>t.r===pudHov[0]&&t.c===pudHov[1]);
+        if(valid)info=aoePreviewInfo(A,pudHov[0],pudHov[1]);
+      }
+    }catch(e){}
+  }
+  const L=(info&&info.cells)||[];
+  aoeLastCells=L.map(q=>[q[0],q[1]]);
+  const baseMat=aoeMatOf(info);
+  const foeSet=new Set(((info&&info.foes)||[]).map(q=>q[0]+','+q[1]));
+  const allySet=new Set(((info&&info.allies)||[]).map(q=>q[0]+','+q[1]));
+  pudPrev.forEach((m,i)=>{
+    const q=L[i],g=aoeRings[i];
+    m.visible=!!q;
+    if(!q){g.visible=false;return;}
+    const [x,z]=cellXZ(q[0],q[1]),key=q[0]+','+q[1];
+    const hasFoe=foeSet.has(key),hasAlly=allySet.has(key);
+    m.material=(hasFoe&&!info.friendly)?pudPrevMat.foe:(hasAlly&&info.warnAlly)?pudPrevMat.allyWarn:baseMat;
+    m.position.set(x,.082,z);
+    const ringOn=info.friendly?hasAlly:(hasFoe||(hasAlly&&info.warnAlly));
+    g.visible=ringOn;
+    if(ringOn){g.material=info.friendly?pudPrevMat.heal:(hasAlly&&info.warnAlly)?pudPrevMat.allyWarn:pudPrevMat.foe;g.position.set(x,.09,z);}
+  });
+}
+cv.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const A=typeof AIM!=='undefined'?AIM:null;if(!A||A.preview||!(typeof isAoeAim==='function'&&isAoeAim(A))){if(pudHov){pudHov=null;pudPrevSync();}return;}
   const b=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},cam);
   if(!ray.ray.intersectPlane(plane,hit))return;const c=Math.round(hit.x)+C,r=Math.round(hit.z)+C;pudHov=inB(r,c)?[r,c]:null;pudPrevSync();activeUntil=performance.now()+200;});
 cv.addEventListener('pointerleave',()=>{pudHov=null;pudPrevSync();});
 window.__pudPrev=()=>pudPrev.filter(m=>m.visible).length;
+window.__aoePrev=()=>({count:pudPrev.filter(m=>m.visible).length,rings:aoeRings.filter(m=>m.visible).length,cells:aoeLastCells.slice()});
 // t203: «Скрытое перемещение» — дымка на старой и новой клетке, фишка переносится сразу (без скольжения)
 window.sneakFx=function(i,r0,c0,r1,c1){if(!S)return;const T=tokens.get(i);if(T)T.x=null;const t0=performance.now(),T_=650,ps=[];
   for(const [r,c] of [[r0,c0],[r1,c1]]){const [x,z]=cellXZ(r,c);const m=new THREE.Mesh(scnGeo('snkRing',()=>new THREE.RingGeometry(.15,.42,28)),new THREE.MeshBasicMaterial({color:0x9fd4ff,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));

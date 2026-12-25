@@ -295,8 +295,11 @@ async function resolve(ev,p){
         await modal({icon:'⛧',tone:'line',title:'Ты отказался',sub:'Демон исчезает',text:'«Мы ещё встретимся», — шипит демон и растворяется в дыму.'});}
       break;}
     case'monster':{
-      const mk=cell(p.r,p.c);let m=S.monObj?S.monObj:S.monFix!=null?MONSTERS[S.monFix]:S.lesMon!=null?MONSTERS[S.lesMon]:mk.mon!=null?MONSTERS[mk.mon]:MONSTERS[pickMon(p.r,p.c)];sfx('monster');
+      const mk=cell(p.r,p.c);let m=S.monObj?S.monObj:S.monFix!=null?MONSTERS[S.monFix]:S.lesMon!=null?MONSTERS[S.lesMon]:mk.mon!=null?MONSTERS[mk.mon]:MONSTERS[pickMon(p.r,p.c)];
       const coop=COOP(),mc=S.monCell||[p.r,p.c],mx=cell(mc[0],mc[1]);if(p.r!=null){faceHero(p,mc[0],mc[1]);faceMon(mc[0],mc[1],p.r,p.c);}   /* t191: лицом к противнику */
+      const mimicAmbush=!!(coop&&!S.monObj&&mx.ev==='monster'&&mx.mon===7&&!mx.mimicOpen);
+      const heroAtk=!!(coop&&!S._monAmbush&&!mimicAmbush&&(S.dph||'hero')!=='mon');   // t308: герой атакует сам — отдельное окно атаки героя
+      if(heroAtk){if(!p.chargeB&&typeof playHeroAtkSfx==='function')playHeroAtkSfx(p,'melee');}else sfx('monster');
       if(coop&&!S.monObj&&mx.ev==='monster'&&mx.mon===7)mx.mimicOpen=true;   // t133: мимик себя выдал — дальше он виден как монстр
       if(coop&&mx.hpMax==null){mx.hpMax=monHp(MONSTERS.indexOf(m));mx.hp=mx.hpMax;}
       if(coop&&!S.monObj&&(mx.elit||mx.tag==='elite'))m={...m,n:`${m.n} (элита)`};   // t169
@@ -308,9 +311,13 @@ async function resolve(ev,p){
       const bt=[wb.t,luckB()?'амулет':'',cuB?penLabel(p):'',sB?'проклятый зал −1':'',chB?'натиск +'+chB:'',..._tvM.tags].filter(Boolean).join(', ');
       const pen=[m.dmg?`−${m.dmg} ♥`:'',m.steal?`потеря ${m.steal*100}% золота`:'',m.skip?'пропуск хода':'',m.rot?`трупный яд — ${m.rot} хода на 1 шаг меньше`:'',m.hex?'ведьма утащит предмет из сумки':'',m.burn?`ожог на ${m.burn} хода (−3 к d20 в бою, +1 к d4)`:'',m.voidTp?`телепорт на случайную клетку в радиусе ${m.voidTp}`:''].filter(Boolean).join(', ');
       if(typeof interruptCursedRitual==='function'&&S.monCell&&S.dph==='mon')interruptCursedRitual(p);
-      // t247: без художественного текста; в окне — аватарка героя, на которого нападает монстр
-      await modal({icon:'☠',iconImg2:p.portrait!=null?PORTRAITS[p.portrait]:null,tone:'fire',img:m.img,title:m.n,sub:`Нападает на: ${p.name}`,
-        text:`${m.noSword&&p.sword&&!wb.b?'Меч здесь бесполезен. ':''}${m.undead&&p.silver?'Серебро жжёт нежить! ':''}При поражении: ${pen}.${p.shield?' Щит примет удар.':''}${hpLine}`,
+      // t308: когда атакует герой — окно атаки героя (без картинки монстра, с портретом героя); когда нападает монстр — прежнее окно защиты
+      const _mOpt=heroAtk
+        ? {icon:'⚔',iconImg:p.portrait!=null?PORTRAITS[p.portrait]:null,tone:'fire',title:`${p.chargeB?'Натиск':'Атака'}: ${m.n}`,sub:`${p.name} · ${p.chargeB?'Натиск':'Ближний бой'}`,
+           text:`${m.noSword&&p.sword&&!wb.b?'Меч здесь бесполезен. ':''}${m.undead&&p.silver?'Серебро жжёт нежить! ':''}При промахе: ${pen}.${p.shield?' Щит примет удар.':''}${hpLine}`}
+        : {icon:'☠',iconImg2:p.portrait!=null?PORTRAITS[p.portrait]:null,tone:'fire',img:m.img,title:m.n,sub:`Нападает на: ${p.name}`,
+           text:`${m.noSword&&p.sword&&!wb.b?'Меч здесь бесполезен. ':''}${m.undead&&p.silver?'Серебро жжёт нежить! ':''}При поражении: ${pen}.${p.shield?' Щит примет удар.':''}${hpLine}`};
+      await modal({..._mOpt,
         roll:{st:monStat(m),pl:p,guard:!!m.dmg,combat:1,dc,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{
           let _wfxT='';   // t298
           if(p.luck>0)p.luck--;
@@ -401,7 +408,7 @@ async function secretRoom(p){
     await show('§','good','img/item-scroll.jpg','Свиток',`На полке лежит свиток «${SCROLLS[id].n}». ${SCROLLS[id].d} Он в сумке свитков.`);return;}
   sfx('monster');addLog(`${p.name}: в тайнике сидел монстр!`);
   await show('☠','fire','img/secret_door.jpg','Засада!','Из темноты тайника на тебя бросается его страж!');
-  await resolve('monster',p);
+  S._monAmbush=true;try{await resolve('monster',p);}finally{S._monAmbush=false;}
 }
 const RAT_RUN=0.3;   // проиграв, крысюк может удрать с обеими ставками
 async function ratDice(p){
@@ -504,12 +511,12 @@ async function shootAct(d){
 async function rangedShot(p,t,R0){
   const R=R0||rangedOf(p),x=cell(t.r,t.c),boss=x.ev==='boss',m=t.m,fire=R.k==='fire';   // t171: R0 — «Огненный шар» Чародейки
   if(!boss&&x.hpMax==null){x.hpMax=monHp(x.mon);x.hp=x.hpMax;}
-  x.awake=true;sfx(fire?'fireball':(p.cls==='ranger'?'shotXbow':'shotBow'));faceHero(p,t.r,t.c);faceMon(t.r,t.c,p.r,p.c);   /* t191/t284 */
+  x.awake=true;if(typeof playHeroAtkSfx==='function')playHeroAtkSfx(p,fire?'fire':(R.aim?'aim':'ranged'));else sfx(fire?'fireball':(p.cls==='ranger'?'shotXbow':'shotBow'));faceHero(p,t.r,t.c);faceMon(t.r,t.c,p.r,p.c);   /* t191/t284/t308 */
   const dc=m.dc-3+Math.min(4,Math.floor((S.depth-1)/2))+scnDcAdj(x),luck=p.luck>0?3:0,cuB=curseB(p),burn=p.burnTurn?-3:0,sB=scnAtkB(p),b=R.b+luck+cuB+burn+sB;
   const bt=[R.b?`${R.w} +${R.b}`:'',luck?'амулет':'',cuB?penLabel(p):'',burn?'ожог −3':'',sB?'проклятый зал −1':''].filter(Boolean).join(', ');
   const hpLine=`\n\nЗдоровье: ${'♥'.repeat(x.hp)}${'♡'.repeat(Math.max(0,x.hpMax-x.hp))} (${x.hp} из ${x.hpMax}). Попадание: 1 ♥ и ещё по 1 ${dmgStepTxt(heroDmgStep(p))} сверх сложности; 20 на кубике — наповал.`+(S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.fxHint&&!fire?TV_SKILLS.fxHint(p):'');   // t298
   let hit=false;
-  await modal({icon:R.icon,tone:'fire',img:R.img,title:fire?`${R.n}: ${m.n}`:`Выстрел: ${m.n}`,sub:`${fire?'Заклинание · Разум':'Дальний бой'} · ${R.w} · ${t.d} ${plural(t.d,'клетка','клетки','клеток')}`,
+  await modal({icon:R.icon,iconImg:p.portrait!=null?PORTRAITS[p.portrait]:null,tone:'fire',title:fire?`${R.n}: ${m.n}`:`Выстрел: ${m.n}`,sub:`${p.name} · ${fire?'Заклинание · Разум':'Дальний бой'} · ${R.w} · ${t.d} ${plural(t.d,'клетка','клетки','клеток')}`,
     text:`${fire?`Попадание поджигает цель: −1 ♥ в фазе монстров ${R.burn} раунда. Перезарядка: ${R.cd} хода.`:''}${hpLine}`,
     roll:{st:R.st||'dex',pl:p,dc,combat:1,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{
       if(p.luck>0)p.luck--;

@@ -349,8 +349,90 @@
     el.__turn = S.turnNo; el.__cur = S.cur; el.hidden = false;
   }
 
+  // t308: единые функции расчёта клеток AoE (общие для предпросмотра и реального cast)
+  function smartChain(p, r, c){
+    const dr = Math.sign(r - p.r), dc = Math.sign(c - p.c);
+    const chain = [];
+    if(isFoe(cell(r,c))) chain.push([r,c]);
+    let gap = 0;
+    for(let step=1; step<=6 && chain.length<3 && (dr||dc); step++){
+      const nr = r + dr*step, nc = c + dc*step;
+      if(!inB(nr,nc)) break;
+      const nx = cell(nr,nc);
+      if(!nx || !nx.rev || nx.block || nx.swall) break;
+      if(isFoe(nx)){
+        if(chain.length && gap>0) break;
+        chain.push([nr,nc]); gap = 0;
+      }else gap++;
+    }
+    return chain;
+  }
+  function whirlCells(p){
+    const out = [];
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+      if(!dr&&!dc) continue;
+      const r=p.r+dr, c=p.c+dc;
+      if(!inB(r,c)) continue;
+      const x=cell(r,c);
+      if(x && x.rev && !x.block && !x.col) out.push([r,c]);
+    }
+    return out;
+  }
+  function isAoeSpec(sp){
+    if(!sp) return false;
+    return !!(sp.zone || sp.kind==='war_whirl' || sp.kind==='arch_pierce' || sp.kind==='arch_smart');
+  }
+  function previewInfo(A, r, c){
+    const sp = A && A.tvSpec, p = P();
+    if(!sp || !p) return null;
+    const orient = (A && A.orient) || 'h';
+    let cells = [], zoneLabel = '', friendly = false, warnAlly = false;
+    if(sp.zone){
+      cells = zoneCells(r, c, sp.zone, orient, [p.r, p.c]);
+      zoneLabel = sp.zone.replace('x','×');
+      friendly = (sp.kind==='alch_heal' || sp.kind==='mage_hearth');
+    }else if(sp.kind==='war_whirl'){
+      cells = whirlCells(p);
+      zoneLabel = '3×3 вокруг';
+    }else if(sp.kind==='arch_pierce'){
+      cells = [[r,c]];
+      const sec = pierceSecond(p, r, c);
+      if(sec){
+        const dr = Math.sign(sec[0]-r), dc = Math.sign(sec[1]-c);
+        for(let sr=r+dr, sc=c+dc; ; sr+=dr, sc+=dc){
+          cells.push([sr,sc]);
+          if(sr===sec[0] && sc===sec[1]) break;
+        }
+      }
+      zoneLabel = 'линия';
+    }else if(sp.kind==='arch_smart'){
+      cells = smartChain(p, r, c);
+      zoneLabel = 'цепь до 3';
+    }else return null;
+    const foes = cells.filter(([a,b])=>isFoe(cell(a,b)));
+    const allies = cells.filter(([a,b])=>S.players.some(q=>alive(q)&&q.mode==='out'&&q.r===a&&q.c===b));
+    return {cells, foes, allies, friendly, warnAlly, title: sp.node.name, zoneLabel, kind: sp.potMat || sp.kind};
+  }
+
   // Запуск прицеливания или мгновенного применения
   function armSkill(p, sp){
+    if(sp.kind === 'war_whirl'){
+      AIM = {
+        turn: S.turnNo,
+        list: [],
+        k: 'tv',
+        pot: sp.kind,
+        tv: sp.id,
+        tvSpec: sp,
+        orient: 'h',
+        cells: false,
+        preview: {r: p.r, c: p.c}
+      };
+      aimFrame(true);
+      aimPaint();
+      render();
+      return;
+    }
     if(sp.self){
       act('shoot', {r:p.r, c:p.c, k:'tv', tv:sp.id});
       return;
@@ -371,11 +453,12 @@
     aimFrame(true);
     aimPaint();
     const zTxt = sp.zone ? ` (зона ${sp.zone.replace('x','×')})` : '';
-    toast(`${sp.node.name}${zTxt}: выберите ${sp.cells?'клетку на поле':'цель'}.`, 2600);
+    const hint = isAoeSpec(sp) ? 'выберите клетку для предпросмотра области, затем нажмите «Применить».' : `выберите ${sp.cells?'клетку на поле':'цель'}.`;
+    toast(`${sp.node.name}${zTxt}: ${hint}`, 2600);
     render();
   }
 
-  // Дополнительная кнопка поворота 1×2 в #aimLayer
+  // Дополнительная кнопка поворота 1×2 в #aimLayer (пока клетка ещё не выбрана)
   function paintAimExtra(L){
     if(!AIM || !AIM.tvSpec) return;
     const sp = AIM.tvSpec;
@@ -402,16 +485,23 @@
   function aimTap(r, c){
     if(!AIM || !AIM.tvSpec) return false;
     const p = P(), sp = AIM.tvSpec;
+    if(sp.kind === 'war_whirl'){
+      return true;
+    }
     const ts = targets(p, sp);
     const t = ts.find(x => x.r===r && x.c===c);
     if(t){
+      if(isAoeSpec(sp)){
+        if(typeof aimSetPreview==='function') aimSetPreview(t.r, t.c);
+        return true;
+      }
       const orient = AIM.orient || 'h';
       aimOff();
       act('shoot', {r:t.r, c:t.c, k:'tv', tv:sp.id, orient});
       render();
       return true;
     }
-    if(sp.kind==='rng_step' || (p && p.r===r && p.c===c)){
+    if(sp.kind==='rng_step' || (!isAoeSpec(sp) && p && p.r===r && p.c===c)){
       aimOff(); render();
       toast('Выбор цели отменён — ход и перезарядка не потрачены.', 1800);
       return true;
@@ -436,8 +526,8 @@
     const b = wb.b + luck + cuB + burn + sB + (mods.atkB||0);
     const bt = [wb.t, luck?'амулет':'', cuB&&typeof penLabel==='function'?penLabel(p):'', burn?'ожог −3':'', sB?'проклятый зал −1':'', ...(mods.tags||[])].filter(Boolean).join(', ');
     let win = false;
-    await modal({icon: ranged?'🏹':'⇶', tone:'fire', title:`${title}: ${m.n}`, sub:`${ranged?'Проверка на попадание':'Проверка'} d20 · ${p.name}`,
-      text:`Сложность ${dc}. Успех — умение срабатывает, провал — нет.`,
+    await modal({icon: ranged?'🏹':'⇶', iconImg: p.portrait!=null?PORTRAITS[p.portrait]:null, tone:'fire', title:`${title}: ${m.n}`, sub:`${p.name} · ${ranged?'Проверка на попадание':'Проверка'} d20`,
+      text:`Сложность ${dc}. Успех — умение срабатывает, провал — нет.${fxHint(p)}`,
       roll:{st: ranged ? ((R&&R.st)||'dex') : 'str', pl:p, dc, combat:1, bonus:b, bonusText:bt, forced:p.jinxTurn?1:0, outcome:(rr,w,tot)=>{
         if(p.luck>0) p.luck--;
         win = !!w; if(w) sfx('success');
@@ -509,7 +599,7 @@
         const k = sp.kind==='alch_oil' ? 'oil' : 'acid';
         const cells = zoneCells(r, c, sp.zone, orient, [p.r, p.c]);
         if(typeof pudAdd==='function') pudAdd(k, cells, S.players.indexOf(p));
-        if(typeof sfx==='function') sfx('alchFlask');
+        if(typeof playHeroAtkSfx==='function') playHeroAtkSfx(p, k); else if(typeof sfx==='function') sfx('alchFlask');
         // t287: масло замедляет на 2 хода (III — на 3); кислота — каждый ход −1 ♥ (III — −2 ♥)
         const oilT = node.tier===3 ? 3 : 2, acidD = node.tier===3 ? 2 : 1;
         const pu = (S.pud||[]).find(u=>u.k===k && u.cells.some(([a,b])=>cells.some(([e,f])=>e===a&&f===b)));
@@ -532,7 +622,7 @@
 
       // ===== 2. ЛУЧНИЦА =====
       else if(sp.kind === 'arch_aim'){
-        if(typeof sfx==='function') sfx('shotBow');
+        if(typeof playHeroAtkSfx==='function') playHeroAtkSfx(p, 'aim'); else if(typeof sfx==='function') sfx('shotBow');
         const ok = await d20(p, r, c, true, node.name);   // t287: проверка на попадание d20
         let res = {dmg:0};
         if(ok){
@@ -543,7 +633,7 @@
       }
       else if(sp.kind === 'arch_pierce'){
         // t294: «Сквозной выстрел I–III» — свой d20 как при обычной стрельбе; 1-й враг — обычный урон выстрела, 2-й на линии за ним — 30/60/100%
-        if(typeof sfx==='function') sfx('shotBow');
+        if(typeof playHeroAtkSfx==='function') playHeroAtkSfx(p, 'pierce'); else if(typeof sfx==='function') sfx('shotBow');
         const x = cell(r, c), boss = x.ev==='boss', m = boss ? bossOf(x) : MONSTERS[x.mon];
         if(!boss && x.hpMax==null){ x.hpMax = monHp(x.mon); x.hp = x.hpMax; }
         x.awake = true;
@@ -581,7 +671,7 @@
       else if(sp.kind === 'arch_volley'){
         const cells = zoneCells(r, c, sp.zone, orient, [p.r, p.c]);
         const foes = cells.filter(([cr,cc])=>isFoe(cell(cr,cc)));
-        if(typeof sfx==='function') sfx('shotBow');
+        if(typeof playHeroAtkSfx==='function') playHeroAtkSfx(p, 'volley'); else if(typeof sfx==='function') sfx('shotBow');
         let ok = true;
         if(foes.length){   // t287: проверка d20 как при обычной стрельбе
           foes.sort((a,b)=>cheb(p.r,p.c,a[0],a[1])-cheb(p.r,p.c,b[0],b[1]));
@@ -597,21 +687,8 @@
       }
       else if(sp.kind === 'arch_smart'){
         // t287: «Умная стрела» — без d20, до 3 монстров на линии: первый убит наповал, второй рядом — 80%, третий — 60%
-        if(typeof sfx==='function') sfx('shotBow');
-        const dr = Math.sign(r - p.r), dc = Math.sign(c - p.c);
-        const chain = [];
-        if(isFoe(cell(r,c))) chain.push([r,c]);
-        let pr = r, pc = c, gap = 0;
-        for(let step=1; step<=6 && chain.length<3 && (dr||dc); step++){
-          const nr = r + dr*step, nc = c + dc*step;
-          if(!inB(nr,nc)) break;
-          const nx = cell(nr,nc);
-          if(!nx || !nx.rev || nx.block || nx.swall) break;
-          if(isFoe(nx)){
-            if(chain.length && gap>0) break;   // «если они рядом» — только соседние клетки линии
-            chain.push([nr,nc]); pr = nr; pc = nc; gap = 0;
-          }else gap++;
-        }
+        if(typeof playHeroAtkSfx==='function') playHeroAtkSfx(p, 'smart'); else if(typeof sfx==='function') sfx('shotBow');
+        const chain = smartChain(p, r, c);
         if(window.shotFx) try{ shotFx(p.r, p.c, r, c, true, 'arrow'); }catch(e){}
         const parts = [];
         chain.forEach(([cr,cc], i) => {
@@ -643,7 +720,7 @@
         }
         const x = cell(r,c);
         let ok = true;
-        if(isFoe(x)){ if(typeof sfx==='function') sfx('orcRoar'); ok = await d20(p, r, c, false, node.name); }   // t287: проверка d20
+        if(isFoe(x)){ if(typeof playHeroAtkSfx==='function') playHeroAtkSfx(p, 'charge'); else if(typeof sfx==='function') sfx('orcRoar'); ok = await d20(p, r, c, false, node.name); }   // t287: проверка d20
         const effect = ok || sp.alwaysOn;   // Натиск III действует даже при провале
         if(!isFoe(x)){
           addLog(`${p.name}: «${node.name}» — цель уже повержена.`);
@@ -673,7 +750,7 @@
       else if(sp.kind === 'orc_rage'){
         p.hp = Math.max(1, p.hp - 1);
         const res = dealMonPct(p, r, c, sp.pct, true, `${node.name} (−1 ♥ себе)`);
-        if(typeof sfx==='function') sfx('orcRoar');
+        if(typeof playHeroAtkSfx==='function') playHeroAtkSfx(p, 'rage'); else if(typeof sfx==='function') sfx('orcRoar');
         toast(`🩸 ${node.name}: −${res.dmg} ♥ врагу!`, 2400);
       }
 
@@ -845,7 +922,7 @@
         const res = hurtMon(p, r, c, dmg, node.name);
         if(isFoe(x)){ x.pois = sp.poisT; x.poisBy = S.players.indexOf(p); }
         if(window.shotFx) try{ shotFx(p.r, p.c, r, c, true, 'arrow'); }catch(e){}
-        if(typeof sfx==='function') sfx('shotXbow');
+        if(typeof playHeroAtkSfx==='function') playHeroAtkSfx(p, 'pois'); else if(typeof sfx==='function') sfx('shotXbow');
         addLog(`${p.name}: «${node.name}» — яд на ${sp.poisT} х. (−1 ♥/ход, 30% пропуск хода).`);
         toast(`☠ ${node.name}: яд на ${sp.poisT} х.`, 2300);
       }
@@ -861,7 +938,7 @@
       }
       else if(sp.kind === 'war_whirl'){
         let foes = adjFoes(p);
-        if(typeof sfx==='function') sfx('kill');
+        if(typeof playHeroAtkSfx==='function') playHeroAtkSfx(p, 'whirl'); else if(typeof sfx==='function') sfx('kill');
         let ok = true;
         if(sp.roll && foes.length) ok = await d20(p, foes[0].r, foes[0].c, false, node.name);   // t287: d20 для I–II
         if(!ok){ toast(`🌪 ${node.name}: провал.`, 2200); }
@@ -1247,6 +1324,10 @@
     zoneCells,
     whySpec,
     targets,
+    isAoeSpec,
+    previewInfo,
+    smartChain,
+    whirlCells,
     openMenu,
     armSkill,
     paintAimExtra,

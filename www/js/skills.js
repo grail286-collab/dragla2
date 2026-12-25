@@ -102,7 +102,7 @@ async function flaskCast(p,t,R){
   await modal({icon:'⚗',tone:'good',iconImg:q.portrait!=null?PORTRAITS[q.portrait]:null,title:`${R.n}: ${q.name}`,sub:`Алхимик · ${p.name}`,
     text:`${p.name} ${q===p?'залпом выпивает':'бросает соратнику'} склянку с целебным зельем — оно снимает все недуги и отрицательные эффекты.\n\n${q.name}: ${tx}.\n\nПерезарядка зелий: ${R.cd} ${plural(R.cd,'ход','хода','ходов')}.`});}
 // t180: «Натиск» — рывок по прямой (ловушки на пути срабатывают), затем бой с +3 к Силе
-async function chargeCast(p,t,R){const rm0=roomAt(p.r,p.c);addLog(`${p.name}: «${R.n}» — рывок к цели: ${t.m.n}!`);sfx('orcRoar');
+async function chargeCast(p,t,R){const rm0=roomAt(p.r,p.c);addLog(`${p.name}: «${R.n}» — рывок к цели: ${t.m.n}!`);if(typeof playHeroAtkSfx==='function')playHeroAtkSfx(p,'charge');else sfx('orcRoar');
   for(const [r,c] of t.path){p.r=r;p.c=c;newLeg(p);p.trail=[[r,c]];boardDirty=true;render();await wait(160);
     const x=cell(r,c);if(x.ev==='trap'){x.visited=true;await wait(120);await descCellTrap(p,x);if(!alive(p)||p.stun>0)return;}}
   try{follow();}catch(e){}
@@ -181,23 +181,79 @@ function aimFrame(on,z0){try{const p=P();
   if(on){let r=p.r,c=p.c;AIM.list.forEach(t=>{r+=t.r;c+=t.c;});r/=AIM.list.length+1;c/=AIM.list.length+1;AIM.z=zoom;
     if(zoom>=2){zoom=1;if(window.camPreset)camPreset(1);size();}lookCell(r,c,600000);}
   else{lookCell(p.r,p.c,1);if(z0!=null&&zoom!==z0){zoom=z0;if(window.camPreset)camPreset(zoom);size();}}}catch(e){}}
+// t308: единый 2-шаговый предпросмотр области для ВСЕХ атак по площади (AoE)
+function isAoeAim(A){
+  if(!A)return false;
+  if(A.tvSpec&&window.TV_SKILLS&&TV_SKILLS.isAoeSpec)return TV_SKILLS.isAoeSpec(A.tvSpec);
+  return !!(A.k==='flask'&&(A.pot==='oil'||A.pot==='acid'));
+}
+function aoePreviewInfo(A,r,c){
+  if(!A||r==null||c==null)return null;
+  if(A.tvSpec&&window.TV_SKILLS&&TV_SKILLS.previewInfo)return TV_SKILLS.previewInfo(A,r,c);
+  if(A.k==='flask'&&(A.pot==='oil'||A.pot==='acid')){
+    const p=P();if(!p)return null;
+    const cells=pudCells(r,c,[p.r,p.c]);
+    const foes=cells.filter(([a,b])=>isFoe(cell(a,b)));
+    const allies=cells.filter(([a,b])=>S.players.some(q=>alive(q)&&q.mode==='out'&&q.r===a&&q.c===b));
+    return{cells,foes,allies,friendly:false,warnAlly:allies.length>0,title:(POT[A.pot]&&POT[A.pot].n)||'Бутыль',zoneLabel:'2×2',kind:A.pot};
+  }
+  return null;
+}
+window.isAoeAim=isAoeAim;window.aoePreviewInfo=aoePreviewInfo;
+function aimSetPreview(r,c){
+  if(!AIM)return;
+  AIM.preview={r,c};
+  aimPaint();
+  if(window.render)render();
+}
+function aimConfirm(){
+  if(!AIM||!AIM.preview)return;
+  const {r,c}=AIM.preview;
+  aimShoot({r,c});
+}
+window.aimSetPreview=aimSetPreview;window.aimConfirm=aimConfirm;
 function aimPaint(){const L=$('aimLayer');if(!L)return;
   if(!AIM){L.innerHTML='';L.hidden=true;return;}
-  L.hidden=false;L.innerHTML=AIM.list.map((t,i)=>`<div class="aimt${t.boss?' boss':''}" role="button" tabindex="0" data-i="${i}" aria-label="Выстрелить: ${esc(t.m.n)}"><i></i><span>${esc(t.m.n)}</span></div>`).join('');
-  L.insertAdjacentHTML('beforeend','<button type="button" class="aimcancel" aria-label="Отмена выбора цели">✕ Отмена</button>');   // t254: явная отмена выбора цели/клетки
-  L.querySelector('.aimcancel').onclick=e=>{e.stopPropagation();aimOff();render();toast('Выбор цели отменён — ход и перезарядка не потрачены.',1800);};
-  L.querySelectorAll('.aimt').forEach(b=>b.onclick=e=>{e.stopPropagation();aimShoot(AIM&&AIM.list[+b.dataset.i]);});
-  if(AIM&&AIM.tvSpec&&window.TV_SKILLS)TV_SKILLS.paintAimExtra(L);
+  L.hidden=false;
+  const aoe=isAoeAim(AIM),pv=aoe&&AIM.preview?aoePreviewInfo(AIM,AIM.preview.r,AIM.preview.c):null;
+  L.innerHTML=AIM.list.map((t,i)=>{
+    const sel=!!(AIM.preview&&AIM.preview.r===t.r&&AIM.preview.c===t.c);
+    return `<div class="aimt${t.boss?' boss':''}${sel?' sel':''}" role="button" tabindex="0" data-i="${i}" aria-label="Выбрать: ${esc(t.m.n)}"><i></i><span>${esc(t.m.n)}</span></div>`;
+  }).join('');
+  if(pv){
+    const cnt=pv.friendly?pv.allies.length:pv.foes.length;
+    const cntTxt=pv.friendly?(cnt?`Союзников: <b>${cnt}</b>`:'Нет союзников'):(cnt?`Заденет врагов: <b>${cnt}</b>`:'Нет целей');
+    const warnHtml=pv.warnAlly?`<span class="aoewarn">⚠ Заденет союзника!</span>`:'';
+    const rotHtml=(AIM.tvSpec&&AIM.tvSpec.zone==='1x2')?`<button type="button" class="aoerot" aria-label="Повернуть зону 1×2">↻ ${AIM.orient==='h'?'Гориз.':'Верт.'}</button>`:'';
+    L.insertAdjacentHTML('beforeend',
+      `<div class="aoebar" role="dialog" aria-label="Подтверждение области">
+        <div class="aoehd"><span class="aoename">${esc(pv.title)}</span>${pv.zoneLabel?`<span class="aoezone">${esc(pv.zoneLabel)}</span>`:''}<span class="aoecnt">${cntTxt}</span>${warnHtml}</div>
+        <div class="aoebtns">${rotHtml}<button type="button" class="aoeok" data-aoe="ok">✓ Применить</button><button type="button" class="aoeno" data-aoe="no">✕ Отмена</button></div>
+      </div>`);
+    L.querySelector('.aoeok').onclick=e=>{e.stopPropagation();aimConfirm();};
+    L.querySelector('.aoeno').onclick=e=>{e.stopPropagation();aimOff();render();toast('Выбор области отменён — ход и перезарядка не потрачены.',1800);};
+    const rb=L.querySelector('.aoerot');
+    if(rb)rb.onclick=e=>{e.stopPropagation();AIM.orient=AIM.orient==='h'?'v':'h';aimPaint();render();};
+  }else{
+    L.insertAdjacentHTML('beforeend','<button type="button" class="aimcancel" aria-label="Отмена выбора цели">✕ Отмена</button>');   // t254: явная отмена выбора цели/клетки
+    L.querySelector('.aimcancel').onclick=e=>{e.stopPropagation();aimOff();render();toast('Выбор цели отменён — ход и перезарядка не потрачены.',1800);};
+    if(AIM&&AIM.tvSpec&&window.TV_SKILLS)TV_SKILLS.paintAimExtra(L);
+  }
+  L.querySelectorAll('.aimt').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();const t=AIM&&AIM.list[+b.dataset.i];if(!t)return;
+    if(isAoeAim(AIM))aimSetPreview(t.r,t.c);else aimShoot(t);
+  });
   if(!aimRaf)aimRaf=requestAnimationFrame(aimPlace);}
 function aimShoot(t){if(!t)return;if(AIM&&AIM.tv){const tv=AIM.tv,orient=AIM.orient||'h';aimOff();act('shoot',{r:t.r,c:t.c,k:'tv',tv,orient});return;}const k=AIM&&AIM.k,pot=AIM&&AIM.pot;aimOff();act('shoot',k?(pot?{r:t.r,c:t.c,k,pot}:{r:t.r,c:t.c,k}):{r:t.r,c:t.c});}   // t171: k — заклинание (тот же a:'shoot')
-window.aimTap=(r,c)=>{if(!AIM)return false;if(AIM.tvSpec&&window.TV_SKILLS)return TV_SKILLS.aimTap(r,c);if(AIM.cells){const t=spellTargets(P(),AIM.pot).find(x=>x.r===r&&x.c===c);if(t){aimShoot(t);render();return true;}
-    const p=P();if(AIM.k==='sneak'||(p&&p.r===r&&p.c===c)){aimOff();render();toast('Выбор клетки отменён — ход и перезарядка не потрачены.',1800);return true;}   // t258: Следопыт — тап мимо подсвеченных клеток (или по себе) отменяет «Скрытое перемещение»
+window.aimTap=(r,c)=>{if(!AIM)return false;if(AIM.tvSpec&&window.TV_SKILLS)return TV_SKILLS.aimTap(r,c);if(AIM.cells){const t=spellTargets(P(),AIM.pot).find(x=>x.r===r&&x.c===c);
+    if(t){if(isAoeAim(AIM)){aimSetPreview(t.r,t.c);return true;}aimShoot(t);render();return true;}
+    const p=P();if(AIM.k==='sneak'||(p&&p.r===r&&p.c===c&&!isAoeAim(AIM))){aimOff();render();toast('Выбор клетки отменён — ход и перезарядка не потрачены.',1800);return true;}   // t258: Следопыт — тап мимо подсвеченных клеток (или по себе) отменяет «Скрытое перемещение»
     toast(AIM.pot==='wall'?'Щит-баррикада ставится на свободную клетку в зале, в проходе или напротив него (до 3 кл.). Отмена — «✕ Отмена» или тап по своему герою.':`Слишком далеко или закрытая клетка: бросок — до ${PUD_R} клеток. Отмена — «✕ Отмена».`,2200);render();return true;}   // t203: бутыль — на любую клетку
-  const t=AIM.list.find(x=>x.r===r&&x.c===c);if(t)aimShoot(t);else aimOff();render();return true;};
+  const t=AIM.list.find(x=>x.r===r&&x.c===c);if(t){if(isAoeAim(AIM))aimSetPreview(t.r,t.c);else aimShoot(t);}else aimOff();render();return true;};
 function cellScreenPos(r,c,h){if(window.cellScreen&&document.body.classList.contains('three'))return cellScreen(r,c,h);
   const b=$('board');if(!b)return null;const q=b.getBoundingClientRect();return{x:q.left+(c+.5)*q.width/N,y:q.top+(r+.5)*q.height/N};}
 function aimPlace(){aimRaf=0;if(!AIM)return;const L=$('aimLayer'),bx=$('box').getBoundingClientRect();
-  [...L.children].forEach((el,i)=>{if(el.classList.contains('aimcancel'))return;const t=AIM.list[i];const q=t&&cellScreenPos(t.r,t.c,t.boss?2.1:1.6);
+  [...L.querySelectorAll('.aimt')].forEach((el)=>{const t=AIM.list[+el.dataset.i];const q=t&&cellScreenPos(t.r,t.c,t.boss?2.1:1.6);
     const ok=!!q&&q.x>=bx.left-4&&q.x<=bx.right+4&&q.y>=bx.top-4&&q.y<=bx.bottom+4;el.style.display=ok?'':'none';if(ok){el.style.left=q.x+'px';el.style.top=q.y+'px';}});
   aimRaf=requestAnimationFrame(aimPlace);}
 function weaponB(p,m={}){
@@ -433,7 +489,7 @@ function aimPot(pot){potMenuClose();const p=P(),SP=spellOf(p);if(!SP||!SP.menu)r
     toast(`Щит стража: нажми на прицел над героем (до ${SP.range} клеток, можно на себя).`,2600);render();return;}
   if(pot==='heal'&&!all.length){toast(`${POT.heal.n}: нет союзника или пленника в пределах ${SP.range} клеток.`,2600);return;}
   AIM={turn:S.turnNo,list:pot==='heal'?all:all.filter(t=>t.foe),k:'flask',pot,cells:pot!=='heal'};aimFrame(true);aimPaint();
-  toast(pot==='heal'?`${POT.heal.n}: нажми на прицел над героем или пленником (до ${SP.range} клеток).`:`${POT[pot].n}: нажми на любую открытую клетку в пределах ${PUD_R} клеток — лужа 2×2.`,2800);render();}
+  toast(pot==='heal'?`${POT.heal.n}: нажми на прицел над героем или пленником (до ${SP.range} клеток).`:`${POT[pot].n}: выбери клетку (до ${PUD_R} кл.) для предпросмотра зоны 2×2, затем нажми «Применить».`,2800);render();}
 
 /* t203: Следопыт — «Скрытое перемещение» (вместо «Чутья следопыта»). ПРЕДЛОЖЕНИЕ: до 4 клеток (по Чебышёву); t217: до 3 клеток, как телепорт — стены и фигуры не мешают;
    только открытые свободные клетки: без монстра, героя, глыбы, колонны, объекта сценария, вещи/ловушки, лестницы. Действие, перезарядка 4. Свободных ударов нет.

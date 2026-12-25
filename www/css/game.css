@@ -2284,3 +2284,23 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 
 /* ===== t307: иллюстрации заданий img/orders/*.webp (~4:5) — кадрируем верхнюю часть, чтобы не срезать головы ===== */
 #tavern .tv301thumb img,#tavern .tv301oart img{object-fit:cover;object-position:center 22%}
+
+/* ===== t308: плашка подтверждения области AoE (над нижней панелью, внутри 390×844) ===== */
+#aimLayer .aimt.sel i{transform:scale(1.18);box-shadow:0 0 0 3px rgba(255,216,102,.85),0 0 14px rgba(255,90,40,.9)}
+#aimLayer .aoebar{position:fixed;left:50%;bottom:calc(108px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:62;pointer-events:auto;
+  width:min(368px,calc(100vw - 18px));padding:9px 11px 10px;border-radius:14px;
+  background:linear-gradient(180deg,rgba(19,28,48,.96),rgba(10,16,30,.97));
+  border:2px solid #c99b49;box-shadow:0 6px 22px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,232,165,.35);
+  display:flex;flex-direction:column;gap:8px;color:#f5ebd6;font-family:var(--ui,inherit)}
+#aimLayer .aoehd{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 8px;font-size:13px;line-height:1.25;text-align:center}
+#aimLayer .aoename{font-weight:800;color:#ffe296;font-size:14px}
+#aimLayer .aoezone{padding:1px 7px;border-radius:10px;background:rgba(120,165,245,.2);border:1px solid rgba(135,185,255,.45);color:#cfe4ff;font-size:11px;font-weight:700}
+#aimLayer .aoecnt{color:#e7effc;font-weight:600}
+#aimLayer .aoecnt b{color:#ffcf66;font-weight:800}
+#aimLayer .aoewarn{width:100%;padding:2px 8px;border-radius:8px;background:rgba(214,68,42,.26);border:1px solid rgba(255,112,82,.65);color:#ffd2c2;font-size:12px;font-weight:700}
+#aimLayer .aoebtns{display:flex;align-items:center;justify-content:center;gap:8px}
+#aimLayer .aoeok,#aimLayer .aoeno,#aimLayer .aoerot{min-height:40px;padding:7px 14px;border-radius:10px;font:800 14px var(--ui,inherit);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+#aimLayer .aoeok{flex:1 1 auto;color:#fff8e6;text-shadow:0 1px 2px rgba(0,0,0,.75);
+  border:10px solid transparent;border-image:url('../img/btn-stone.png') 18 28 20 28 fill stretch;border-width:8px 14px 9px;border-image-width:8px 14px 9px;background:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
+#aimLayer .aoeno{flex:0 0 auto;background:rgba(26,34,54,.92);border:1.5px solid rgba(210,175,115,.65);color:#f3d696}
+#aimLayer .aoerot{flex:0 0 auto;padding:7px 10px;background:rgba(20,40,76,.92);border:1.5px solid #e0b75a;color:#ffe28a;font-size:12px}

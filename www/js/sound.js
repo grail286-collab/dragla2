@@ -70,6 +70,29 @@ function sfx(name){
     aVol(a,'sfx',1);a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}
 }
 window.playSfx=sfx;window.SFX=SFX;
+// t308: единая карта звуков атак героев (по классу и типу атаки).
+// Для лучницы, орка, следопыта, чародейки, воина и алхимика подключены уже готовые SFX;
+// для остальных классов/атак достаточно вписать ключ из SFX — боевое ядро править не нужно.
+const HERO_ATK_SFX={
+  archer:{melee:null,ranged:'shotBow',aim:'shotBow',pierce:'shotBow',volley:'shotBow',smart:'shotBow'},
+  orc:{melee:null,charge:'orcRoar',rage:'orcRoar'},
+  ranger:{melee:null,ranged:'shotXbow',pois:'shotXbow',back:'rangerSkill',sneak:'rangerSkill'},
+  mage:{melee:null,fire:'fireball'},
+  seer:{melee:null,frost:null,spikes:null},
+  guard:{melee:null},
+  warrior:{melee:null,whirl:'kill',punch:null,horn:'dwarfHorn'},
+  alch:{melee:null,oil:'alchFlask',acid:'alchFlask'}
+};
+function playHeroAtkSfx(hero,atkKey){
+  const key=atkKey||'melee';
+  const cls=hero&&(hero.cls||(typeof clsOf==='function'&&clsOf(hero)&&clsOf(hero).id))||null;
+  const map=cls&&HERO_ATK_SFX[cls];
+  const k=(map&&(key in map?map[key]:map.melee))||null;
+  if(typeof window.__heroAtkSfxHook==='function'){try{window.__heroAtkSfxHook(cls,key,k);}catch(e){}}
+  if(k)sfx(k);
+  return k;
+}
+window.HERO_ATK_SFX=HERO_ATK_SFX;window.playHeroAtkSfx=playHeroAtkSfx;
 // звуки: самые частые — сразу, остальные — фоном по одному, чтобы не забивать сеть на старте
 {const first=['btn','dice','step','monster','trap','coins','success','fail','kill','chest'];
  const pre=k=>{if(window.AudioContext||window.webkitAudioContext)return;   // t135: с Web Audio элементы <audio> заранее не нужны
