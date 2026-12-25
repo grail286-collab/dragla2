@@ -2281,3 +2281,6 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 :root #tavern .tv301sdetail .rar-b-5{color:#7a3b04!important;background:rgba(200,120,20,.2)!important;border-color:#b06818!important}
 #tavern .tv301ribbon{top:-3px}
 #tavern .tv301ocard{padding-top:30px}
+
+/* ===== t307: иллюстрации заданий img/orders/*.webp (~4:5) — кадрируем верхнюю часть, чтобы не срезать головы ===== */
+#tavern .tv301thumb img,#tavern .tv301oart img{object-fit:cover;object-position:center 22%}

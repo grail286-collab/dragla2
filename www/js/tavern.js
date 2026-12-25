@@ -340,13 +340,11 @@
     {id:'giants',ic:'🪨',n:'Логово великанов',mons:[2,10,13,0]},
     {id:'mire',ic:'🕷',n:'Топкое гнездо',mons:[1,4,5,12]}
   ];
+  // t307: у каждого типа задания своя иллюстрация img/orders/<scnId>.webp (старые img/story-*.jpg остаются для других экранов)
   const ART_BY_SCN={
-    scout:'img/story-entrance.jpg',levers:'img/story-entrance.jpg',hold:'img/story-entrance.jpg',
-    clear:'img/story-corridor.jpg',raid:'img/story-hoard.jpg',prisoner:'img/story-lose.jpg',
-    boss:'img/story-kobold.jpg',hunt:'img/story-kobold.jpg',nests:'img/story-kobold.jpg',
-    caches:'img/story-hoard.jpg',artifact:'img/story-hoard.jpg',
-    rifts:'img/story-collapse.jpg',destroy:'img/story-collapse.jpg',defend:'img/story-collapse.jpg',
-    escort:'img/story-tavern.jpg'
+    clear:'img/orders/clear.webp',scout:'img/orders/scout.webp',caches:'img/orders/caches.webp',boss:'img/orders/boss.webp',levers:'img/orders/levers.webp',
+    prisoner:'img/orders/prisoner.webp',raid:'img/orders/raid.webp',rifts:'img/orders/rifts.webp',nests:'img/orders/nests.webp',artifact:'img/orders/artifact.webp',
+    escort:'img/orders/escort.webp',defend:'img/orders/defend.webp',destroy:'img/orders/destroy.webp',hold:'img/orders/hold.webp',hunt:'img/orders/hunt.webp'
   };
   function mkBonus(tierN){
     const lim=tierN===1?12:14;
@@ -817,7 +815,8 @@
     if(!o.depth)o.depth=t.depth[0];
     if(!o.pack){const pk=pick(PACKS);o.pack={id:pk.id,ic:pk.ic,n:pk.n};}
     if(!o.bonus)o.bonus=mkBonus(o.tier);
-    if(!o.art)o.art=ART_BY_SCN[o.scnId]||'img/story-tavern.jpg';
+    // t307: пустая картинка или старая img/story-*.jpg из сохранения → новая иллюстрация задания
+    if(!o.art||/^img\/story-[^/]*\.jpg(?:[?#].*)?$/.test(String(o.art)))o.art=ART_BY_SCN[o.scnId]||o.art||'img/orders/escort.webp';
     return o;
   }
 
