@@ -700,7 +700,8 @@ function addEvent(g,k,r,c){
   let lift=0,host=g;
   if(mon&&spec){host=new THREE.Group();g.add(host);   // монстр с подставкой — отдельной группой: её можно сдвинуть, когда монстр идёт
     const b=new THREE.Mesh(monBaseGeo,monBaseMat),rim=new THREE.Mesh(monRimGeo,boss?bossRimMat:monRimMat);if(boss){b.scale.set(1.45,1,1.45);rim.scale.set(1.45,1.45,1);}b.position.y=.04;rim.rotation.x=Math.PI/2;rim.position.y=.08;b.castShadow=b.receiveShadow=true;host.add(b,rim);lift=.08;
-    if(k.from){const [fx,fz]=cellXZ(k.from[0],k.from[1]),[tx,tz]=cellXZ(r,c);host.position.set(fx-tx,0,fz-tz);g.userData.slide={o:host,t0:performance.now(),ms:k.fly?650:450,hop:k.fly?.42:.12};
+    if(k.from){const [fx,fz]=cellXZ(k.from[0],k.from[1]),[tx,tz]=cellXZ(r,c),distC=Math.max(1,Math.hypot(r-k.from[0],c-k.from[1]));
+      host.position.set(fx-tx,0,fz-tz);g.userData.slide={o:host,t0:performance.now(),ms:k.fly?Math.round(280+Math.min(2,distC-1)*70):450,hop:k.fly?(.34+Math.min(.14,(distC-1)*.06)):.12,fly:!!k.fly};
       B.monYaw.set(r*N+c,Math.atan2(tx-fx,tz-fz)+(k.fly?Math.PI:0));k.from=null;k.fly=null;}}
   if(ev==='ammo'){   /* t195: связка стрел/болтов — модель из примитивов (общие геометрии и материалы), парит и вращается как другие вещи */
     const w=new THREE.Group();
@@ -1737,8 +1738,9 @@ function frame(){
     if(T&&u.carW){u.carW.position.set(T.g.position.x-d.g.position.x,T.g.position.y+.5,T.g.position.z-d.g.position.z);u.carW.rotation.set(0,(T.hd||0)+Math.PI/2,1.3);u.carW.matrixAutoUpdate=true;u.carW.updateMatrix();u.carW.updateMatrixWorld(true);shadowDirty=true;}});
   sayTick(now);
   B.deco.forEach(d=>{if(!d)return;const u=d.g.userData,w=u.kob||u.face;if(w)w.rotation.y=Math.atan2(cam.position.x-d.g.position.x,cam.position.z-d.g.position.z)-.35;
-    if(u.slide){const k=Math.min(1,(performance.now()-u.slide.t0)/(u.slide.ms||450)),e=1-Math.pow(1-k,3),o=u.slide.o;   // монстр делает шаг
-      if(!u.slide.p0)u.slide.p0=o.position.clone();o.position.copy(u.slide.p0).multiplyScalar(1-e);o.position.y=Math.sin(k*Math.PI)*(u.slide.hop||.12);if(k>=1){o.position.set(0,0,0);u.slide=null;}shadowDirty=true;}
+    if(u.slide){const k=Math.min(1,(performance.now()-u.slide.t0)/(u.slide.ms||450)),e=1-Math.pow(1-k,3),o=u.slide.o;   // t311: шаг или плавное отлетание монстра
+      if(!u.slide.p0)u.slide.p0=o.position.clone();o.position.copy(u.slide.p0).multiplyScalar(1-e);o.position.y=Math.sin(k*Math.PI)*(u.slide.hop||.12);
+      activeUntil=Math.max(activeUntil,now+350);if(k>=1){o.position.set(0,0,0);u.slide=null;}shadowDirty=true;}
     if(u.spin){if(curLt&&d.g.position.distanceToSquared(curLt)<25)rareShadow=true;u.spin.rotation.y+=dt*.9;u.spin.position.y=.08+Math.sin(t*2+d.g.position.x)*.03;}});
   // метки ходов
   const tg=targets();marks.forEach((m,i)=>{const q=tg[i];m.visible=!!q;if(q){const bz=S.phase==='move'&&bossStepCell(q[0],q[1]);m.material=bz?markBossMat:markMat;m.userData.boss=bz;const [x,z]=cellXZ(q[0],q[1]);m.position.set(x,inRoom(q[0],q[1])?.24:cell(q[0],q[1]).rev?(S.rules==='descent'?.07:.03):blockTopY(q[0],q[1])+.025,z);m.scale.setScalar(1+Math.sin(t*5)*.08);}});
@@ -1793,7 +1795,8 @@ function frame(){
   moon.position.set(tgt.x-8,14,tgt.z+6);moon.target.position.set(tgt.x,0,tgt.z);
   // камера сдвинулась (пан/зум/вращение/следование) — полный FPS; фигурки «лицом к игроку» поворачиваются — тень пересчитаем один раз, когда камера остановится
   const camMoved=cam.position.distanceToSquared(camPrev)>1e-6;camPrev.copy(cam.position);if(camMoved)camMovedAt=now;
-  const moving=shadowDirty||camMoved||B.anim.length>0||ptr.size>0||!!S.awake||(typeof busy!=='undefined'&&busy)||now<focusUntil;
+  const hasSlide=!!(B&&B.deco&&B.deco.some(d=>d&&d.g.userData.slide));
+  const moving=shadowDirty||camMoved||B.anim.length>0||hasSlide||ptr.size>0||!!S.awake||(typeof busy!=='undefined'&&busy)||now<focusUntil;
   if(moving)activeUntil=Math.max(activeUntil,now+300);
   // тени: только при реальных изменениях; редкий пересчёт (1.5 с) — лишь когда рядом со светом героя дышит дракон или крутится предмет
   if(shadowDirty||(rareShadow&&now-lastShadow>1500)||(camMovedAt>lastShadow&&now-camMovedAt>200)){R.shadowMap.needsUpdate=true;shadowDirty=false;lastShadow=now;}
@@ -1833,5 +1836,35 @@ window.__3d={R,cam,cv,loader,B:()=>B,FIG:()=>FIG,tokens:()=>tokens,edgeOpen,info
     return Promise.all([...figKeys].map(k=>loadFig(k).then(tick,tick)));
   }).then(()=>loader.hide());
 })();
+
+// t311: плавный перелёт монстра при отталкивании (если клетка уже перестроена или будет перестроена в syncDeco)
+window.monKnockAnim=function(fromR,fromC,toR,toC){
+  try{
+    if(fromR===toR&&fromC===toC)return false;
+    const k=typeof cell==='function'&&cell(toR,toC);
+    if(k){k.from=[fromR,fromC];k.fly=1;}
+    if(B&&B.deco){
+      const d=B.deco[toR*N+toC];
+      if(d&&d.g&&d.g.children&&d.g.children.length){
+        const host=d.g.children.find(ch=>ch&&ch.isGroup&&ch.children&&ch.children.length>=2)||d.g.children[0];
+        if(host&&k&&k.from){
+          const [fx,fz]=cellXZ(fromR,fromC),[tx,tz]=cellXZ(toR,toC),distC=Math.max(1,Math.hypot(toR-fromR,toC-fromC));
+          host.position.set(fx-tx,0,fz-tz);
+          d.g.userData.slide={o:host,t0:performance.now(),ms:Math.round(280+Math.min(2,distC-1)*70),hop:.34+Math.min(.14,(distC-1)*.06),fly:true};
+          k.from=null;k.fly=null;shadowDirty=true;activeUntil=Math.max(activeUntil,performance.now()+600);
+        }
+      }
+    }
+    return true;
+  }catch(e){return false;}
+};
+window.__monSlideInfo=function(r,c){
+  if(!B||!B.deco)return null;
+  const d=B.deco[r*N+c];if(!d)return null;
+  const sl=d.g.userData.slide;
+  const host=sl?sl.o:(d.g.children.find(ch=>ch&&ch.isGroup&&ch.children&&ch.children.length>=2)||d.g.children[0]);
+  return {active:!!sl,ms:sl?sl.ms:0,fly:sl?!!sl.fly:false,pos:host?[+host.position.x.toFixed(3),+host.position.y.toFixed(3),+host.position.z.toFixed(3)]:null};
+};
+
 })();
 // t226: снежная рамка поля (.xmasframe) убрана — снег только в меню

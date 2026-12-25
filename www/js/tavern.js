@@ -100,7 +100,11 @@
     {id:'medkit',n:'Набор первой помощи',ic:'🩹',img:'img/gear/medkit.webp',cost:25,rank:1,d:'+2 заряда поднятия павших союзников'},
     {id:'haste',n:'Зелье скорости',ic:'»',img:'img/gear/pot_4.webp',cost:20,rank:1,d:'+1 зелье скорости в сумку на поход'},
     {id:'lockpick',n:'Отмычка',ic:'🗝',img:'img/gear/lockpick.webp',cost:20,rank:1,d:'+1 отмычка для закрытых дверей и сундуков'},
-    {id:'luck',n:'Талисман удачи',ic:'☘',img:'img/gear/pot_9.webp',cost:35,rank:2,d:'+3 заряда удачи (+3 к проверкам d20)'}
+    {id:'luck',n:'Талисман удачи',ic:'☘',img:'img/gear/pot_9.webp',cost:35,rank:2,d:'+3 заряда удачи (+3 к проверкам d20)'},
+    // t311: свитки «Спуска» (COOP_SCROLLS) в Лавке Таверны
+    {id:'scroll_harmony',scrollId:'harmony',n:'Свиток «Гармония духа»',ic:'✦',img:'img/gear/scroll.webp',cost:25,rank:1,d:'Снимает все негативные эффекты и даёт +1 ко всем d20 на 2 хода'},
+    {id:'scroll_teleport',scrollId:'teleport',n:'Свиток «Телепортация»',ic:'✧',img:'img/gear/scroll.webp',cost:30,rank:1,d:'Переносит героя на выбранную клетку в радиусе 3 клеток'},
+    {id:'scroll_necro',scrollId:'necro',n:'Свиток «Сердце некроманта»',ic:'♥',img:'img/gear/scroll.webp',cost:40,rank:2,d:'Забирает 1 ♥ у монстра или босса рядом и отдаёт герою (кроме нежити)'}
   ];
   // t275: 7 категорий снаряжения × 9 предметов (63 предмета) с редкостью 1..5
   function mkGearRow(cat, slot, ic, specs){
@@ -857,7 +861,7 @@
   function activeParty(tv){
     return(tv.party||[]).filter(id=>typeof id==='number'&&id>=0&&id<8);
   }
-  function emptyCons(){return{potion:0,medkit:0,haste:0,lockpick:0,luck:0};}
+  function emptyCons(){return{potion:0,medkit:0,haste:0,lockpick:0,luck:0,scroll_harmony:0,scroll_teleport:0,scroll_necro:0};}
   function heroGearCount(h){return['weapon','armor','amulet'].filter(s=>h&&h.eq&&h.eq[s]).length;}
   function poolConsCount(tv){return Object.values((tv&&tv.cons)||{}).reduce((a,b)=>a+(b||0),0);}
   function poolConsTxt(tv){return CONS.filter(it=>(tv.cons&&tv.cons[it.id]||0)>0).map(it=>`${it.ic}×${tv.cons[it.id]}`).join(', ');}
@@ -1191,13 +1195,8 @@
         <span>⚔ Пул: <b>${gCnt}</b></span>
       </button>${h&&lvlReady?`<button type="button" class="tvupbtn sm tv301lvl" data-lvl="${h.id}">⬆ ${who}: ур. ${h.lvl+1}</button>`:''}</div>`;
     return `<div class="tv301 tv301party">
-      <div class="tv301hd">Отряд ${pIds.length}/${lim} · выберите слот, затем героя</div>
+      <div class="tv301hd">Отряд ${pIds.length}/${lim} · нажмите на слот или ⇄ для смены и найма</div>
       <div class="tv301slots">${slotsHtml}</div>
-      <div class="tv301subtabs">
-        <button type="button" class="${PARTY_TAB==='avail'?'on':''}" data-ptab="avail">Доступные <em>${avail.length}</em></button>
-        <button type="button" class="${PARTY_TAB==='hire'?'on':''}" data-ptab="hire">Найм <em>${lockedList.length}</em></button>
-      </div>
-      <div class="tv301heroes tvshop-scroll">${PARTY_TAB==='hire'?hireHtml:availHtml}</div>
       ${poolLine}
       ${shared}
       <button type="button" class="tvgo tv301go" data-a="go" ${canGo?'':'disabled'}>В поход (${pIds.length}/4)${o?` · ${esc(o.n)}`:''}</button>
@@ -1875,12 +1874,19 @@
     const tv=load();
     const mk=typeof MK_CH!=='undefined'?MK_CH:2;
     // t270: общая сумка расходников отряда на весь поход
+    const scrolls=[];
+    for(const it of CONS){
+      if(!it.scrollId)continue;
+      const n=Math.max(0,tv.cons[it.id]||0);
+      for(let k=0;k<n;k++)scrolls.push(it.scrollId);
+    }
     const pool={
       potions:tv.cons.potion||0,
       medkit:(tv.cons.medkit||0)*mk,
       hasteP:tv.cons.haste||0,
       lockpick:tv.cons.lockpick||0,
-      luck:(tv.cons.luck||0)*3
+      luck:(tv.cons.luck||0)*3,
+      scrolls
     };
     const seats=SEATS_FOR[run.party.length]||SEATS_FOR[1];
     const players=run.party.map((hid,idx)=>({
@@ -1924,7 +1930,8 @@
       q.armMax=b.arm>0?b.arm:1;q.arm=q.armMax;   // t290: броня полная на старте похода
       q.dmgStep=b.dmgStep>0?b.dmgStep:5;
       q.hp=maxHP(q);
-      // t270: проксируем 5 типов расходников каждого героя на общую сумку отряда S.tavern.pool
+      // t270/t311: проксируем расходники и свитки каждого героя на общую сумку отряда S.tavern.pool
+      if(!Array.isArray(pool.scrolls))pool.scrolls=[];
       ['potions','medkit','hasteP','lockpick','luck'].forEach(k=>{
         Object.defineProperty(q,k,{
           configurable:true,
@@ -1932,6 +1939,12 @@
           get(){return pool[k]||0;},
           set(v){pool[k]=Math.max(0,+v||0);}
         });
+      });
+      Object.defineProperty(q,'scrolls',{
+        configurable:true,
+        enumerable:true,
+        get(){return pool.scrolls;},
+        set(v){pool.scrolls=Array.isArray(v)?v:[];}
       });
     });
     const ord=S.tavern.order;
@@ -2064,6 +2077,11 @@
       tv.cons.haste=Math.max(0,pl.hasteP||0);
       tv.cons.lockpick=Math.max(0,pl.lockpick||0);
       tv.cons.luck=Math.ceil(Math.max(0,pl.luck||0)/3);
+      const scArr=Array.isArray(pl.scrolls)?pl.scrolls:[];
+      for(const it of CONS){
+        if(!it.scrollId)continue;
+        tv.cons[it.id]=scArr.filter(x=>x===it.scrollId).length;
+      }
     }
     tv.orders=genOrders(tv.rep,false,tv.heroes);
     tv.selectedOrder=0;

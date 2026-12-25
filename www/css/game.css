@@ -1367,8 +1367,14 @@ button:focus-visible,.pick:focus-visible{outline:none}
 #mainmenu .xmassnow img{position:absolute;inset:0;width:100%;height:100%;display:block}
 #mainmenu .xmasgarl{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #mainmenu .xmaswire{fill:none;stroke:rgba(40,30,20,.55);stroke-width:2}
-#mainmenu .xmashalo{fill:#ffc35a;opacity:.28}
-#mainmenu .xmaslight{fill:#ffd98a;stroke:#fff3cf;stroke-width:1.2}
+#mainmenu .xmashalo{fill:#ffc35a;opacity:.34;filter:blur(2px)}
+#mainmenu .xmaslight{fill:#ffd98a;stroke:#fff7e0;stroke-width:1.2}
+/* t311: разноцветные лампочки гирлянды (красный, золотой, изумрудный, голубой, пурпурный) */
+#mainmenu .xmasbulb.c0 .xmaslight{fill:#ff4b4b;stroke:#ffd2d2}#mainmenu .xmasbulb.c0 .xmashalo{fill:#ff3838}
+#mainmenu .xmasbulb.c1 .xmaslight{fill:#ffd644;stroke:#fff6cc}#mainmenu .xmasbulb.c1 .xmashalo{fill:#ffb820}
+#mainmenu .xmasbulb.c2 .xmaslight{fill:#3ce87a;stroke:#d6ffe4}#mainmenu .xmasbulb.c2 .xmashalo{fill:#24d664}
+#mainmenu .xmasbulb.c3 .xmaslight{fill:#46c4ff;stroke:#d8f4ff}#mainmenu .xmasbulb.c3 .xmashalo{fill:#22a8ff}
+#mainmenu .xmasbulb.c4 .xmaslight{fill:#d966ff;stroke:#f7dcff}#mainmenu .xmasbulb.c4 .xmashalo{fill:#c23bff}
 #mainmenu .xmasbulb{animation:xmasTw 3.2s ease-in-out infinite}
 #mainmenu .xmasbulb.b1{animation-duration:2.6s}#mainmenu .xmasbulb.b2{animation-duration:3.8s}
 @keyframes xmasTw{0%,100%{opacity:.55}50%{opacity:1}}
@@ -2304,3 +2310,42 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
   border:10px solid transparent;border-image:url('../img/btn-stone.png') 18 28 20 28 fill stretch;border-width:8px 14px 9px;border-image-width:8px 14px 9px;background:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
 #aimLayer .aoeno{flex:0 0 auto;background:rgba(26,34,54,.92);border:1.5px solid rgba(210,175,115,.65);color:#f3d696}
 #aimLayer .aoerot{flex:0 0 auto;padding:7px 10px;background:rgba(20,40,76,.92);border:1.5px solid #e0b75a;color:#ffe28a;font-size:12px}
+
+/* ===== t311: новые металлические вкладки Таверны, свиток-подложка наград, ровные круглые иконки ===== */
+:root #tavern .tvtabs{gap:5px;margin-top:8px}
+:root #tavern .tvtabs button{
+  min-height:40px;padding:4px 8px;border:none;border-image:none;border-radius:6px;
+  background:url(../img/tavern/tv-tab-off.webp) center/100% 100% no-repeat;
+  color:#eadbc0;text-shadow:0 1px 2px rgba(0,0,0,.95);box-shadow:none;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.65));
+}
+:root #tavern .tvtabs button.on{
+  border:none;border-image:none;
+  background:url(../img/tavern/tv-tab-on.webp) center/100% 100% no-repeat;
+  color:#fff9e6;text-shadow:0 1px 2px rgba(38,16,0,.98),0 0 6px rgba(60,24,0,.9);
+  box-shadow:none;filter:drop-shadow(0 2px 6px rgba(255,195,45,.5));
+}
+#tavern .tvtabs button em{color:#f5d98a}
+#tavern .tvtabs button.on em{color:#fff3c4}
+
+/* t311: подложка-свиток под 3 награды в заказе */
+#tavern .tv301rew{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;
+  margin-top:auto;padding:7px 24px 9px;min-height:58px;box-sizing:border-box;align-items:center;
+  background:url(../img/tavern/tv-rewards-scroll.webp) center/100% 100% no-repeat;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.35));
+}
+#tavern .tv301rew>div{
+  background:transparent;border:none;box-shadow:none;border-radius:0;padding:2px 3px;
+}
+#tavern .tv301rew>div+div{border-left:1px solid rgba(112,68,26,.3)}
+#tavern .tv301rew small{font-size:10px;font-weight:800;color:#5c3614;text-shadow:0 1px 0 rgba(255,244,210,.55)}
+#tavern .tv301rew b{font-size:14px;font-weight:900;color:#2b1506;text-shadow:0 1px 0 rgba(255,244,210,.6)}
+#tavern .tv301rew s{color:#7a4a24}
+
+/* t311: защита от сплющивания круглых иконок предметов/зелий/свитков */
+.tvgimg,.tv301mini,.tv302bagit img,.tvtabic{aspect-ratio:1/1;flex:0 0 auto;object-fit:contain}
+.tv301mini{width:22px;height:22px;border-radius:50%}
+.tv301mini img{width:100%;height:100%;aspect-ratio:1/1;object-fit:contain;display:block}
+.tv301party .tv301slots{margin-top:4px}
+.tv301party .tv301poolwrap{margin-top:auto}

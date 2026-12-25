@@ -543,8 +543,9 @@
     if(!inB(nr,nc)) return null;
     const nx = cell(nr,nc);
     if(!nx || !nx.rev || nx.block || nx.col || nx.swall || isFoe(nx) || S.players.some(q=>q.r===nr&&q.c===nc&&(alive(q)||q.mode==='dead'))) return null;
-    Object.assign(nx,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,frz:x.frz,brn:x.brn,brnBy:x.brnBy,bld:x.bld,pois:x.pois,stunT:x.stunT,frostDeb:x.frostDeb,oilSk:x.oilSk,ccImm:x.ccImm,bldBy:x.bldBy,poisBy:x.poisBy,tvSlow:x.tvSlow});   // t298
-    Object.assign(x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,frz:null,brn:null,brnBy:null,bld:null,pois:null,stunT:null,frostDeb:null,oilSk:null,ccImm:null,bldBy:null,poisBy:null,tvSlow:null});
+    const _from = x.from || [cr, cc];   // t311: сохраняем исходную клетку для плавного перелёта при отталкивании
+    Object.assign(nx,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,from:_from,fly:1,frz:x.frz,brn:x.brn,brnBy:x.brnBy,bld:x.bld,pois:x.pois,stunT:x.stunT,frostDeb:x.frostDeb,oilSk:x.oilSk,ccImm:x.ccImm,bldBy:x.bldBy,poisBy:x.poisBy,tvSlow:x.tvSlow});   // t298/t311
+    Object.assign(x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,from:null,fly:null,frz:null,brn:null,brnBy:null,bld:null,pois:null,stunT:null,frostDeb:null,oilSk:null,ccImm:null,bldBy:null,poisBy:null,tvSlow:null});
     return [nr,nc];
   }
 
@@ -730,17 +731,13 @@
         const res = hurtMon(p, r, c, 1, node.name);
         if(isFoe(x)){
           x.stunT = Math.max(x.stunT||0, sp.stun);
-          // Отбрасываем на sp.knock клеток в направлении от Берсерка
+          // Отбрасываем на sp.knock клеток в направлении от Берсерка (t311: пошагово через shoveStep + плавный перелёт)
           const dr = Math.sign(r - p.r), dc = Math.sign(c - p.c);
-          let cr = r, cc = c;
+          let cr = r, cc = c, curX = x;
           for(let step=0; step<sp.knock; step++){
-            const nr = cr + dr, nc = cc + dc;
-            if(!inB(nr,nc)) break;
-            const nx = cell(nr,nc);
-            if(!nx || !nx.rev || nx.block || nx.col || nx.swall || isFoe(nx) || S.players.some(q=>q.r===nr&&q.c===nc&&(alive(q)||q.mode==='dead'))) break;
-            Object.assign(nx,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,frz:x.frz,brn:x.brn,brnBy:x.brnBy,bld:x.bld,pois:x.pois,stunT:x.stunT,frostDeb:x.frostDeb});
-            Object.assign(x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,frz:null,brn:null,brnBy:null,bld:null,pois:null,stunT:null,frostDeb:null});
-            cr = nr; cc = nc;
+            const mv = shoveStep(curX, cr, cc, dr, dc);
+            if(!mv) break;
+            cr = mv[0]; cc = mv[1]; curX = cell(cr, cc);
           }
           addLog(`${p.name}: «${node.name}» — враг отброшен и оглушён на ${sp.stun} х.${node.tier===1?' (оглушён, не падает)':''}`);
         }

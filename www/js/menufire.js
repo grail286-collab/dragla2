@@ -345,7 +345,7 @@ sync();
   for(let i=0;i<N;i++){const t=(i+.5)/N,u=1-t;pts.push([u*u*P0[0]+2*u*t*P1[0]+t*t*P2[0],u*u*P0[1]+2*u*t*P1[1]+t*t*P2[1]]);}
   let d=`M${P0[0]},${P0[1]} Q${P1[0]},${P1[1]} ${P2[0]},${P2[1]}`;
   const wire=document.createElementNS(NS,'path');wire.setAttribute('d',d);wire.setAttribute('class','xmaswire');svg.appendChild(wire);
-  pts.forEach(([x,y],i)=>{const g=document.createElementNS(NS,'g');g.setAttribute('class','xmasbulb b'+(i%3));g.style.animationDelay=(i*.37).toFixed(2)+'s';
+  pts.forEach(([x,y],i)=>{const g=document.createElementNS(NS,'g');g.setAttribute('class','xmasbulb b'+(i%3)+' c'+(i%5));g.style.animationDelay=(i*.37).toFixed(2)+'s';   // t311: разноцветные лампочки
     const halo=document.createElementNS(NS,'circle');halo.setAttribute('cx',x);halo.setAttribute('cy',y+12);halo.setAttribute('r',17);halo.setAttribute('class','xmashalo');
     const b=document.createElementNS(NS,'ellipse');b.setAttribute('cx',x);b.setAttribute('cy',y+12);b.setAttribute('rx',6);b.setAttribute('ry',8);b.setAttribute('class','xmaslight');
     g.appendChild(halo);g.appendChild(b);svg.appendChild(g);});

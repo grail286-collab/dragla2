@@ -137,16 +137,16 @@ async function descAction(k,d={}){
 
 Нужен Ключ от двери 🔑 (100%) или Воровские отмычки 🗝 (ищите в шкафах и ящиках).`,
         buttons:btns,cpuPick:()=>hasK?'key':hasP?'pick':'cancel'});
-      if(v==='key'&&p.lockKey>0){p.ap.act--;p.lockKey--;did=true;gx.locked=null;sfx('door');
+      if(v==='key'&&p.lockKey>0){p.ap.act--;p.lockKey--;did=true;gx.locked=null;   // t311: без скрипа двери при открытии зала
         revealRoomAt(dd.r,dd.c,OPP[dd.d]);boardFull=true;boardDirty=true;
         addLog(`${p.name} открывает запертую дверь ключом (100%)!`);toast('🔑 Запертая дверь открыта ключом!',2400);render();follow();await wait(350);}
       else if(v==='pick'&&p.lockpick>0){p.ap.act--;p.lockpick--;did=true;const ok=RNG()*100<ch;
-        if(ok){gx.locked=null;sfx('door');revealRoomAt(dd.r,dd.c,OPP[dd.d]);boardFull=true;boardDirty=true;
+        if(ok){gx.locked=null;revealRoomAt(dd.r,dd.c,OPP[dd.d]);   // t311: без скрипа двериboardFull=true;boardDirty=true;
           addLog(`${p.name} взламывает запертую дверь отмычкой (шанс ${ch}% — успех)!`);toast(`🗝 Замок взломан (${ch}%)!`,2400);render();follow();await wait(350);}
         else{sfx('lockedDoor');addLog(`${p.name} пытается взломать запертую дверь отмычкой (шанс ${ch}% — неудача, отмычка сломалась).`);toast(`🗝 Отмычка сломалась (шанс был ${ch}%)`,2400);render();}}
       else{busy=false;return;}}
     else if(k==='door'&&jamAt(p,descDoor(p))){const dd=descDoor(p),gx=cell(p.r,p.c);p.ap.act--;did=true;   // t171: заклинившая дверь — только силой
-      const rb=roleB(p,'warrior'),b=(p.luck>0?3:0)+curseB(p)+rb;let okd=false;sfx('door');
+      const rb=roleB(p,'warrior'),b=(p.luck>0?3:0)+curseB(p)+rb;let okd=false;   // t311: без скрипа двери при открытии зала
       if(doorStrong(p)){okd=true;sfx('success');const who=p.cls==='orc'?'Берсерк':'Воин';   // t217: без проверки и без броска
         addLog(`${p.name} (${who}) выбивает заклинившую дверь без проверки: дверь с треском распахнулась!`);
         await modal({icon:'⛓',tone:'good',img:'img/secret_door.jpg',title:'Заклинившая дверь',sub:`Действие · ${p.name}`,text:`${who} налегает плечом — и дверь с треском распахивается. Без проверки.`});}
@@ -157,7 +157,7 @@ async function descAction(k,d={}){
           if(p.luck>0)p.luck--;okd=win;const s2=win?'Дверь с треском распахнулась!':'Дверь не поддалась.';if(win)sfx('success');
           addLog(`${p.name} выбивает заклинившую дверь: ${s2}`);return s2;}}});
       if(okd){gx.jam=null;revealRoomAt(dd.r,dd.c,OPP[dd.d]);boardFull=true;boardDirty=true;render();follow();await wait(350);}}
-    else if(k==='door'){const dd=descDoor(p);if(!dd)return;p.ap.act--;did=true;sfx('door');
+    else if(k==='door'){const dd=descDoor(p);if(!dd)return;p.ap.act--;did=true;   // t311: без скрипа двери при открытии зала
       revealRoomAt(dd.r,dd.c,OPP[dd.d]);boardFull=true;
       addLog(`${p.name} открывает дверь в соседний зал (действие). Войти можно за обычные шаги.`);render();follow();await wait(350);}
     else if(k==='revive'){const q=S.players[d.q]||descDown(p)[0];
