@@ -1111,7 +1111,7 @@ function scnProg(){const sc=S.scn;   // t177: строка прогресса �
     if(sc.lim)pr+=` · раунд ${Math.min(sc.lim,sc.t+1)}/${sc.lim}`;}
   return pr;}
 function scnHud(){const sc=S.scn,T=SCN[sc.id],mod=scnMod(),pr=scnProg();
-  if(S.tavern&&S.tvFree)return `<button type="button" class="tvbackbtn" data-tvback="1">🍺 В Таверну</button><b>✓ Заказ выполнен</b><span>🪙 ${S.players.reduce((a,q)=>a+(q.gold||0),0)}</span>`;   // t299
+  if(S.tavern&&S.tvFree)return `<b>✓ Заказ выполнен</b><span>🪙 ${S.players.reduce((a,q)=>a+(q.gold||0),0)}</span>`;   // t314: возврат — круглая кнопка img/btn-tavern.webp над ОД
   return `<i>${T.ic}</i><b>${S.depth} · ${T.n}</b><span>${pr}${mod&&mod.id!=='none'?` · ${mod.ic}`:''}</span>`;}
 // t177: задание этажа — окно в начале этажа («Начать») и по кнопке «!» (с прогрессом)
 function scnTaskText(prog){const sc=S.scn,T=SCN[sc.id],mod=scnMod(),L=[];

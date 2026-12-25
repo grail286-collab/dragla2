@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache">
-<script>window.BUILD="t311";</script>
+<script>window.BUILD="t317";</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,interactive-widget=resizes-visual">
 <title>Логово дракона 3D</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="css/game.css?v=t311">   <!-- t184: стили игры (были здесь inline) -->
+<link rel="stylesheet" href="css/game.css?v=t317">   <!-- t184: стили игры (были здесь inline) -->
 <!-- Заставка студии при каждом запуске: белый экран, логотип 514+lab плавно появляется и исчезает, затем белый фон тает и открывается игра.
      Игра, 3D и загрузка ресурсов идут под заставкой параллельно; если загрузка дольше — после заставки виден обычный загрузчик игры.
      Тап по заставке — пропустить. При prefers-reduced-motion — короче и без плавности. -->
@@ -55,6 +55,7 @@
   <div class="dask" id="dask" hidden><div class="dq" id="daskQ"></div><button type="button" class="primary" id="daskYes">Да</button><button type="button" id="daskNo">Нет</button></div>
   <div class="board frame" id="box"><div class="stage" id="stage"><canvas id="board" aria-label="Игровое поле 21 на 21"></canvas><canvas id="dark" aria-hidden="true"></canvas><canvas id="fog" aria-hidden="true"></canvas><canvas id="fx" aria-hidden="true"></canvas></div></div>
   <div class="diehud" id="diehud" hidden>
+    <button type="button" class="tvretbtn" id="tvRetBtn" data-tvback="1" hidden aria-label="Вернуться в Таверну" title="Вернуться в Таверну"><img src="img/btn-tavern.webp" alt=""></button>
     <div class="apchip" id="apchip" hidden></div>
     <div class="dieacts" id="dieacts">
       <button type="button" class="rpskip rphunt ic" id="rpHide" data-ic="hood" title="Затаиться" hidden>Затаиться</button>
@@ -165,11 +166,11 @@
 <script src="js/core.js?v=t290"></script>
 <script src="js/modes.js?v=t299"></script>
 <script src="js/ui.js?v=t286"></script>
-<script src="js/net.js?v=t286"></script>
+<script src="js/net.js?v=t314"></script>
 <script src="js/turn.js?v=t299"></script>
 <script src="js/descent.js?v=t290"></script>
 <script src="js/monsters.js?v=t298"></script>
-<script src="js/scenario.js?v=t311"></script>
+<script src="js/scenario.js?v=t314"></script>
 <script src="js/combat.js?v=t308"></script>
 <script src="js/skills.js?v=t308"></script>
 <script src="js/tavern_skills.js?v=t311"></script>
@@ -179,9 +180,9 @@
 <script src="js/sound.js?v=t309"></script>
 <script src="js/items.js?v=t299"></script>
 <script src="js/board.js?v=t286"></script>
-<script src="js/hud.js?v=t286"></script>
+<script src="js/hud.js?v=t314"></script>
 <script src="js/skilltree.js?v=t294"></script>
-<script src="js/tavern.js?v=t311"></script>
+<script src="js/tavern.js?v=t317"></script>
 <script src="js/main.js?v=t299"></script>
 <script>
 /* t123: проверка, что рамка поля (img/frame3.webp) доступна; иначе — запасная CSS-рамка (html.nof3) */

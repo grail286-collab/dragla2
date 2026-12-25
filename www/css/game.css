@@ -2349,3 +2349,214 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 .tv301mini img{width:100%;height:100%;aspect-ratio:1/1;object-fit:contain;display:block}
 .tv301party .tv301slots{margin-top:4px}
 .tv301party .tv301poolwrap{margin-top:auto}
+
+/* ===== t314: переработка вёрстки Таверны (Заказы / Лавка / Отряд) + HUD боя ===== */
+/* Общая декоративная тёмно-деревянная рамка (tv-frame.webp 9-slice) */
+#tavern .tv314frame{
+  border-style:solid;border-color:transparent;border-width:10px 10px 11px 10px;border-radius:0;
+  border-image:url(../img/tavern/tv-frame.webp) 64 64 68 64 / 10px 10px 11px 10px / 0 stretch;
+  background:linear-gradient(180deg,rgba(30,17,9,.94),rgba(17,9,5,.96));
+  background-clip:padding-box;
+  box-shadow:0 5px 14px rgba(0,0,0,.55);
+  box-sizing:border-box;
+}
+
+/* Заказы: «Рек. уровень» и «Глубина» в один ряд под «Сложностью», нижний контент подтянут вверх */
+#tavern .tv301kvrow{display:grid;grid-template-columns:1fr 1fr;gap:5px;min-width:0}
+#tavern .tv301kvrow .tv301kv{padding:4px 6px;min-width:0}
+#tavern .tv301kvrow .tv301kv small{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tavern .tv301kvrow .tv301kv b{font-size:13px}
+#tavern .tv301ocard{gap:5px;padding:10px 11px 9px}
+#tavern .tv301ocard .tv302lore{margin:2px 0;padding:3px 0 3px 9px;font-size:11.5px;line-height:1.3}
+#tavern .tv301ocard .tv301party{margin-top:2px;font-size:11.5px}
+
+/* Лавка: верхняя рамка с 3 металлическими кнопками + средняя рамка списка + центрированная кнопка покупки */
+#tavern .tv301shopbar.tv314frame{
+  display:flex;flex-direction:column;gap:6px;padding:5px 6px 6px;
+}
+#tavern .tv314shoptabs{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%;
+}
+:root #tavern .tv314shoptabs button{
+  display:flex;align-items:center;justify-content:center;
+  min-height:34px;min-width:0;padding:4px 6px;margin:0;
+  border:none;border-image:none;border-radius:0;box-shadow:none;
+  background:url(../img/tavern/tv-tab-off.webp) center/100% 100% no-repeat;
+  color:#e9d7b6;font-size:12px;font-weight:800;letter-spacing:.01em;
+  text-shadow:0 1px 2px rgba(0,0,0,.92);cursor:pointer;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));
+}
+:root #tavern .tv314shoptabs button.on{
+  background-image:url(../img/tavern/tv-tab-on.webp);
+  color:#fff8dc;text-shadow:0 1px 3px rgba(42,20,0,.95),0 0 6px rgba(255,215,105,.45);
+  filter:drop-shadow(0 2px 5px rgba(215,155,40,.45));
+}
+:root #tavern .tv314shoptabs button:active{transform:translateY(1px)}
+#tavern .tv314listframe{
+  flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:4px;overflow:hidden;
+}
+#tavern .tv314listframe>.tv301list{
+  flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:2px;
+}
+#tavern .tv301sdetail{
+  flex:none;display:flex;flex-direction:column;align-items:stretch;gap:7px;
+  padding:8px 10px 9px;min-height:0;
+}
+#tavern .tv314sdtop{
+  display:flex;gap:10px;align-items:flex-start;width:100%;min-width:0;
+}
+#tavern .tv314sdtop>.tvgimg.lg{
+  flex:0 0 auto;width:68px;height:68px;aspect-ratio:1/1;object-fit:contain;
+}
+#tavern .tv314buywrap{
+  width:100%;display:flex;justify-content:center;align-items:center;
+  padding:0 6px;box-sizing:border-box;
+}
+:root #tavern .tv314buywrap .tv301buy{
+  flex:0 1 300px;width:100%;max-width:300px;min-height:40px;margin:0 auto;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:14px;font-weight:800;
+}
+
+/* Отряд: 4 горизонтальные карточки внутри верхней рамки + одиночная кнопка «В поход» в нижней рамке */
+#tavern .tv314party{display:flex;flex-direction:column;gap:7px;min-height:0;flex:1 1 auto}
+#tavern .tv314partyframe{
+  flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:6px;overflow:hidden;
+}
+#tavern .tv314slots{
+  flex:1 1 auto;min-height:0;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:6px;width:100%;
+}
+#tavern .tv314slot{
+  display:flex;align-items:center;gap:6px;width:100%;min-width:0;min-height:0;
+  padding:5px 10px 5px 8px;box-sizing:border-box;border-radius:6px;
+  background:url(../img/tavern/tv-row.webp) center/100% 100% no-repeat;
+  box-shadow:0 2px 6px rgba(0,0,0,.45);
+}
+#tavern .tv314slot.locked{
+  justify-content:center;gap:8px;cursor:pointer;
+  background:linear-gradient(180deg,rgba(32,20,12,.88),rgba(18,11,6,.94));
+  border:1.5px solid rgba(154,108,56,.38);color:#c4aa80;font-weight:700;font-size:13px;
+}
+#tavern .tv314slot.locked .tvlockic{font-size:18px;line-height:1}
+:root #tavern button.tv314slot.empty{
+  justify-content:center;gap:8px;cursor:pointer;
+  border:none;border-image:none;box-shadow:0 2px 6px rgba(0,0,0,.45);
+  background:url(../img/tavern/tv-row.webp) center/100% 100% no-repeat;
+  color:#4c2c10;font-size:14px;font-weight:800;text-shadow:none;
+}
+:root #tavern button.tv314slot.empty .tvplus{
+  width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(102,60,22,.2);border:1.5px dashed rgba(94,54,18,.6);font-size:18px;line-height:1;
+}
+:root #tavern button.tv314pick{
+  flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:9px;
+  padding:2px 0;margin:0;border:none;border-image:none;background:none;box-shadow:none;
+  text-align:left;color:#2b1808;text-shadow:none;cursor:pointer;min-height:0;
+}
+:root #tavern button.tv314pick:hover{filter:brightness(1.04)}
+#tavern .tv314av{
+  position:relative;flex:0 0 auto;width:54px;height:54px;aspect-ratio:1/1;
+  display:flex;align-items:center;justify-content:center;
+}
+#tavern .tv314av img{
+  width:52px;height:52px;aspect-ratio:1/1;border-radius:50%;object-fit:cover;display:block;
+  border:2px solid #8a5a2c;box-shadow:0 2px 5px rgba(0,0,0,.55);
+}
+#tavern .tv314av .tvslotlvl{
+  position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);
+  padding:0 6px;border-radius:8px;background:#1c120b;border:1px solid #d4a351;
+  color:#f6dfa8;font-size:10px;font-weight:800;line-height:15px;white-space:nowrap;
+}
+#tavern .tv314mid{
+  flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:5px;
+}
+#tavern .tv314name{
+  display:flex;align-items:baseline;gap:6px;min-width:0;
+}
+#tavern .tv314name b{
+  font-size:14.5px;font-weight:800;color:#2b1808;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#tavern .tv314name small{
+  flex:none;font-size:11px;font-weight:700;color:#5a3718;display:inline-flex;align-items:center;gap:3px;
+}
+#tavern .tv314mid .tv301minis{
+  display:flex;align-items:center;gap:5px;padding:3px 6px;width:fit-content;
+  border-radius:6px;background:rgba(42,24,10,.78);border:1px solid rgba(138,94,48,.55);
+}
+#tavern .tv314mid .tv301mini{
+  width:26px;height:26px;min-width:26px;min-height:26px;aspect-ratio:1/1;flex:0 0 auto;
+  border-radius:50%;
+}
+#tavern .tv314acts{
+  flex:0 0 auto;display:flex;align-items:center;gap:6px;
+}
+:root #tavern button.tv314cbtn{
+  position:relative;flex:0 0 auto;width:46px;height:46px;min-width:46px;min-height:46px;
+  aspect-ratio:1/1;padding:0;margin:0;border:none;border-image:none;background:none;box-shadow:none;
+  border-radius:50%;cursor:pointer;display:grid;place-items:center;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.55));
+  transition:transform .12s ease,filter .15s ease;
+}
+:root #tavern button.tv314cbtn:hover{filter:brightness(1.12) drop-shadow(0 2px 6px rgba(0,0,0,.65))}
+:root #tavern button.tv314cbtn:active{transform:scale(.95)}
+:root #tavern button.tv314cbtn.glow{filter:drop-shadow(0 0 7px rgba(255,212,72,.9)) drop-shadow(0 2px 4px rgba(0,0,0,.55))}
+#tavern .tv314cbtn img{
+  width:100%;height:100%;aspect-ratio:1/1;object-fit:contain;display:block;pointer-events:none;
+}
+#tavern .tv314cbtn b{
+  position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;
+  background:#ffd44a;color:#2a1500;border:1.5px solid #5a3204;
+  font-size:10px;font-weight:800;line-height:15px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.6);
+}
+:root #tavern button.tv314lvlbtn{
+  flex:0 0 auto;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;border-radius:50%;
+  background:linear-gradient(#ffe074,#d49824);border:1.5px solid #6b4306;color:#2b1500;
+  font-size:13px;font-weight:900;box-shadow:0 2px 4px rgba(0,0,0,.45);border-image:none;
+}
+#tavern .tv314goframe{
+  flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 12px 10px;
+}
+#tavern .tv314ordhint{
+  font-size:11.5px;color:#e6cda2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
+}
+#tavern .tv314ordhint b{color:#ffe29b}
+:root #tavern .tv314goframe .tv301go{
+  width:100%;max-width:320px;min-height:46px;margin:0 auto;font-size:16px;
+}
+
+/* HUD боя: круглая кнопка возврата в Таверну (img/btn-tavern.webp) справа над плашкой ОД */
+:root button.tvretbtn{
+  pointer-events:auto;position:relative;flex:0 0 auto;
+  width:46px;height:46px;min-width:46px;min-height:46px;aspect-ratio:1/1;
+  padding:0;margin:0 0 2px;border:none;border-image:none;background:none;box-shadow:none;
+  border-radius:50%;cursor:pointer;display:grid;place-items:center;
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,.72));
+  transition:transform .12s ease,filter .15s ease;
+}
+:root button.tvretbtn[hidden]{display:none!important}
+:root button.tvretbtn:hover{filter:brightness(1.14) drop-shadow(0 3px 8px rgba(0,0,0,.75))}
+:root button.tvretbtn:active{transform:scale(.94)}
+:root button.tvretbtn.done{
+  filter:drop-shadow(0 0 8px rgba(255,214,80,.92)) drop-shadow(0 3px 6px rgba(0,0,0,.72));
+}
+.tvretbtn img{width:100%;height:100%;aspect-ratio:1/1;object-fit:contain;display:block;pointer-events:none}
+
+/* t314 polish: полная ширина рамок Отряда + тёмный контраст «+ Выбрать героя» + подпись Витрины без обрезания */
+#tavern .tv314party{align-items:stretch;width:100%}
+#tavern .tv314partyframe,#tavern .tv314goframe{width:100%}
+:root #tavern button.tv314slot.empty .tvplus,
+:root #tavern button.tv314slot.empty .tvslotadd{color:#3d210a!important;opacity:1!important;font-weight:800}
+#tavern .tv301shopbar .tv301shopnote{font-size:9.8px;letter-spacing:-.01em}
+
+/* ===== t317: карточки героев Отряда — честный 9-slice tv-row.webp (310×68), клёпки только в углах, рисуются 1:1 ===== */
+#tavern .tv314slot,
+:root #tavern button.tv314slot.empty{
+  border-style:solid;border-color:transparent;border-width:22px 24px;border-radius:0;
+  border-image:url(../img/tavern/tv-row.webp) 22 24 22 24 fill / 22px 24px / 0 stretch;
+  background:none;background-clip:padding-box;
+  padding:0 2px;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+  box-shadow:none;
+}
+/* t317: кнопка возврата в Таверну того же размера, что круглые кнопки действий справа (58×58) */
+:root button.tvretbtn{width:58px;height:58px;min-width:58px;min-height:58px}

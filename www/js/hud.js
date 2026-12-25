@@ -377,6 +377,7 @@ function paintMovedie(p){
   if(!hud||!btn)return;
   const show=!!(S&&!introOn&&$('mainmenu').hidden&&!S.over&&p);
   hud.hidden=!show;
+  const tvb=$('tvRetBtn');if(tvb){const ton=!!(show&&S&&S.tavern);tvb.hidden=!ton;if(ton)tvb.classList.toggle('done',!!(S.tvFree||S.tvOrderDone));}
   if(!show)return;
   btn.style.setProperty('--pc',p?pcol(p):css('--gold'));
   const ready=S.phase==='roll'&&isLocal(p)&&!p.cpu&&!lockedTurn()&&!rolling;

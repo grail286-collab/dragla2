@@ -254,7 +254,7 @@ $('chatFab').onclick=e=>{e.stopPropagation();CHAT.open?chatClose():chatOpen();};
 function gchatSync(){const b=$('gChat');if(!b)return;
   const mode=chatMode(),on=!!(S&&!S.over&&$('mainmenu').hidden&&$('tutor').hidden&&!introOn&&(mode==='game'||chatLogOk())&&$('top').children.length);
   if(b.hidden===on)b.hidden=!on;if(!on)return;
-  const r=$('top').getBoundingClientRect(),t=Math.round(r.bottom+5)+'px',rt=Math.round(Math.max(4,innerWidth-r.right))+'px';if(b.style.top!==t)b.style.top=t;if(b.style.right!==rt)b.style.right=rt;
+  const bx=$('box');let t,rt;if(bx){const br=bx.getBoundingClientRect(),cs=getComputedStyle(bx),bt=parseFloat(cs.borderTopWidth)||12,brw=parseFloat(cs.borderRightWidth)||14;t=Math.round(br.top+bt+10)+'px';rt=Math.round(Math.max(8,innerWidth-(br.right-brw)+10))+'px';}else{const r=$('top').getBoundingClientRect();t=Math.round(r.bottom+5)+'px';rt=Math.round(Math.max(4,innerWidth-r.right))+'px';}if(b.style.top!==t)b.style.top=t;if(b.style.right!==rt)b.style.right=rt;   // t314: внутри правого верхнего угла поля (#box)
   const u=mode==='game'&&CHAT.unread&&!CHAT.open?String(Math.min(CHAT.unread,99)):'';if($('nGChat').textContent!==u)$('nGChat').textContent=u;
   const lab=mode==='game'?'Чат партии':'Журнал партии';if(b.title!==lab){b.title=lab;b.setAttribute('aria-label',lab);}b.classList.toggle('on',!!CHAT.open);}
 $('gChat').onclick=e=>{e.stopPropagation();CHAT.open?chatClose():chatOpen();};

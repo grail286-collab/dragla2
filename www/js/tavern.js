@@ -1016,8 +1016,8 @@
       </div>
       <div class="tvtabs" role="tablist">
         <button type="button" role="tab" class="${TAB==='orders'?'on':''}" data-tab="orders"><img class="tvtabic" src="img/ui/tab-orders.webp" alt=""><span>Заказы</span></button>
-        <button type="button" role="tab" class="${TAB==='party'?'on':''}" data-tab="party"><img class="tvtabic" src="img/ui/tab-party.webp" alt=""><span>Отряд</span><em>${pIds.length}/${slotLimit(tv)}</em>${tv.heroes.some(h=>canLvlUp(h)||skillPtsOf(h)>0)?'<i class="tvdot"></i>':''}</button>
         <button type="button" role="tab" class="${TAB==='shop'?'on':''}" data-tab="shop"><img class="tvtabic" src="img/ui/tab-shop.webp" alt=""><span>Лавка</span></button>
+        <button type="button" role="tab" class="${TAB==='party'?'on':''}" data-tab="party"><img class="tvtabic" src="img/ui/tab-party.webp" alt=""><span>Отряд</span><em>${pIds.length}/${slotLimit(tv)}</em>${tv.heroes.some(h=>canLvlUp(h)||skillPtsOf(h)>0)?'<i class="tvdot"></i>':''}</button>
       </div>
     </div>`;
 
@@ -1061,8 +1061,10 @@
         <div class="tv301otop">
           <div class="tv301oinfo">
             <div class="tv301kv"><small>Сложность</small><b class="tv301skulls">${'<img src="img/tavern/tv-skull.webp" alt="">'.repeat(o.tier)} <em>${esc(o.tierN||'')}</em></b></div>
-            <div class="tv301kv"><small>Рек. уровень</small><b>${o.minLvl}–${o.maxLvl}</b></div>
-            <div class="tv301kv"><small>Глубина</small><b>${o.depth}</b></div>
+            <div class="tv301kvrow">
+              <div class="tv301kv"><small>Рек. уровень</small><b>${o.minLvl}–${o.maxLvl}</b></div>
+              <div class="tv301kv"><small>Глубина</small><b>${o.depth}</b></div>
+            </div>
           </div>
           <div class="tv301oart"><img src="${o.art||'img/story-tavern.jpg'}" alt=""></div>
         </div>
@@ -1081,7 +1083,6 @@
         </div>
         ${mb.h}
         <div class="tv301party"><img class="tv304ic xs" src="img/tavern/tv-shield.webp" alt="">Отряд: ${pIds.map(i=>esc(HERO_CLASSES[i].cls)).join(', ')||'не выбран'}</div>
-        <button type="button" class="tvgo tv301go" data-a="go" ${canGo?'':'disabled'}>В поход (${pIds.length}/4)</button>
       </div>`;
     }
     return `<div class="tv301 tv301orders">
@@ -1110,96 +1111,51 @@
     selSlotFix(tv);
     const slotsHtml=tv.party.map((hid,idx)=>{
       if(!slotOpen(tv,idx)){
-        return `<div class="tv301slotcol">
-          <button type="button" class="tv301slot locked" data-slotlock="${idx}" aria-disabled="true" aria-label="Слот ${idx+1} закрыт: ${esc(SLOT_LOCK_TXT[idx])}">
-            <span class="tvlockic">🔒</span>
-            <span class="tvlocktxt">${esc(SLOT_LOCK_TXT[idx])}</span>
-          </button>
+        return `<div class="tv314slot locked" data-slotlock="${idx}" role="button" tabindex="0" aria-disabled="true" aria-label="Слот ${idx+1} закрыт: ${esc(SLOT_LOCK_TXT[idx])}">
+          <span class="tvlockic">🔒</span>
+          <span class="tvlocktxt">${esc(SLOT_LOCK_TXT[idx])}</span>
         </div>`;
       }
-      const on=SEL_SLOT===idx;
       if(hid==null){
-        return `<div class="tv301slotcol">
-          <button type="button" class="tv301slot empty ${on?'sel':''}" data-psel="${idx}" aria-label="Слот ${idx+1} пуст — выбрать героя">
-            <span class="tvplus">+</span>
-            <span class="tvslotadd">Выбрать</span>
-          </button>
-        </div>`;
+        return `<button type="button" class="tv314slot empty" data-pswap="${idx}" aria-label="Слот ${idx+1} пуст — выбрать героя">
+          <span class="tvplus">+</span>
+          <span class="tvslotadd">Выбрать героя</span>
+        </button>`;
       }
       const h=tv.heroes[hid],c=HERO_CLASSES[h.id],b=heroBonuses(h);
       const lvlReady=canLvlUp(h),skPts=skillPtsOf(h);
-      const nextXp=h.lvl<MAX_LVL?XP_LVL[h.lvl]:null,curXpBase=XP_LVL[h.lvl-1]||0;
-      const xpPct=nextXp?Math.min(100,Math.max(0,Math.round(((h.xp-curXpBase)/(nextXp-curXpBase))*100))):100;
-      return `<div class="tv301slotcol ${on?'selcol':''}">
-        <button type="button" class="tv301slot on ${on?'sel':''} ${lvlReady||skPts?'lvlup':''}" data-psel="${idx}" aria-pressed="${on}" aria-label="Слот ${idx+1}: ${esc(c.cls)}">
-          <div class="tvslotav">
+      return `<div class="tv314slot on ${lvlReady||skPts?'lvlup':''}">
+        <button type="button" class="tv314pick" data-pswap="${idx}" aria-label="Слот ${idx+1}: ${esc(c.cls)} — сменить или нанять героя">
+          <span class="tv314av">
             <img src="${PORTRAITS[h.id]}" alt="">
             <span class="tvslotlvl">Ур.${h.lvl}</span>
-            ${lvlReady?'<span class="tvslotup" title="Готов уровень">⬆</span>':skPts?'<span class="tvslotup sk" title="Доступен выбор навыка">🌟</span>':''}
+            ${lvlReady?'<span class="tvslotup" title="Готов уровень">⬆</span>':''}
             ${h.injured?'<span class="tvslotinj" title="Травма −1 ♥">🩹</span>':''}
-          </div>
-          <div class="tvslotnm">${esc(c.cls)}</div>
-          <div class="tvslothp">♥${b.maxHp} ${armShield(null,b.armMax,'tv')}</div>
-          <div class="tvxpbar"><i style="width:${xpPct}%"></i></div>
-          <div class="tv301minis">${gearMini(h,'weapon')}${gearMini(h,'armor')}${gearMini(h,'amulet')}</div>
+          </span>
+          <span class="tv314mid">
+            <span class="tv314name"><b>${esc(c.cls)}</b><small>♥${b.maxHp} ${armShield(null,b.armMax,'tv')}</small></span>
+            <span class="tv301minis">${gearMini(h,'weapon')}${gearMini(h,'armor')}${gearMini(h,'amulet')}</span>
+          </span>
         </button>
-        <button type="button" class="tv301swap" data-pswap="${idx}" aria-label="Сменить героя в слоте ${idx+1}">⇄</button>
+        <div class="tv314acts">
+          ${lvlReady?`<button type="button" class="tv314lvlbtn" data-lvl="${h.id}" title="Повысить уровень до ${h.lvl+1}" aria-label="Повысить уровень">⬆</button>`:''}
+          <button type="button" class="tv314cbtn ${skPts?'glow':''}" data-skills="${h.id}" aria-label="Навыки: ${esc(c.cls)}" title="Навыки · ${esc(c.cls)}"><img src="img/btn-skills.webp" alt="">${skPts?`<b>+${skPts}</b>`:''}</button>
+          <button type="button" class="tv314cbtn" data-inv="${h.id}" aria-label="Инвентарь: ${esc(c.cls)}" title="Инвентарь · ${esc(c.cls)}"><img src="img/btn-bag.webp" alt=""></button>
+        </div>
       </div>`;
     }).join('');
-
-    // сетка героев
-    const avail=tv.heroes.filter(h=>isUnlocked(tv,h.id));
-    const availHtml=avail.map(h=>{
-      const c=HERO_CLASSES[h.id],inP=tv.party.indexOf(h.id),b=heroBonuses(h);
-      const sel=inP>=0&&inP===SEL_SLOT;
-      return `<div class="tv301hero ${inP>=0?'inp':''} ${sel?'sel':''} ${h.injured?'inj':''}">
-        <button type="button" class="tv301herobtn" data-put="${h.id}" aria-label="${esc(c.cls)}">
-          <span class="tv301heroav"><img src="${PORTRAITS[h.id]}" alt=""><em>Ур.${h.lvl}</em></span>
-          <b>${esc(c.cls)}</b>
-          <small>♥${b.maxHp} ${armShield(null,b.armMax,'tv')}</small>
-          ${inP>=0?`<i class="tv301tagp">в отряде · ${inP+1}</i>`:''}
-          ${h.injured?'<i class="tv301tagi">🩹 травма</i>':''}
-        </button>
-        ${h.injured?`<button type="button" class="tvhealbtn sm tv301heal" data-heal="${h.id}" ${tv.gold<HEAL_COST?'disabled':''}>Лечить ${HEAL_COST} 🪙</button>`:''}
-      </div>`;
-    }).join('');
-    const lockedList=UNLOCK_ORDER.filter(u=>!isUnlocked(tv,u.id));
-    const hireHtml=lockedList.length?lockedList.map(u=>{
-      const c=HERO_CLASSES[u.id],can=tv.gold>=u.cost;
-      return `<button type="button" class="tv301hero tv301hire ${can?'can':''}" data-hirepop="${u.id}">
-        <span class="tv301heroav"><img src="${PORTRAITS[u.id]}" alt=""><i class="tv301lk">🔒</i></span>
-        <b>${esc(c.cls)}</b>
-        <small>Ранг ${u.rank}</small>
-        <i class="tv301tagh">${u.cost} 🪙</i>
-      </button>`;
-    }).join(''):'<div class="tvpoolempty">Все герои Таверны наняты.</div>';
-
-    // общие кнопки выбранного слота
-    const sh=tv.party[SEL_SLOT],h=sh!=null?tv.heroes[sh]:null;
-    const eqCnt=h?heroGearCount(h):0,skCnt=h?ensureHeroSkills(h).length:0,skPts=h?skillPtsOf(h):0,lvlReady=h?canLvlUp(h):false;
-    const who=h?esc(HERO_CLASSES[h.id].cls):'';
-    const shared=`<div class="tv301shared">
-      <button type="button" class="tvinvbtn tv301big" data-inv="${h?h.id:''}" ${h?'':'disabled'} aria-label="Инвентарь${who?': '+who:''}">
-        <span class="tvbl">🎒 Инвентарь${who?` · ${who}`:''}</span>${h?`<em>${eqCnt}/3</em>`:''}
-      </button>
-      <button type="button" class="tvskbtn tv301big ${skPts?'glow':''}" data-skills="${h?h.id:''}" ${h?'':'disabled'} aria-label="Навыки${who?': '+who:''}">
-        <span class="tvbl">🌟 Навыки${who?` · ${who}`:''}</span>${h?`<em>${skPts?`+${skPts}`:`${skCnt}/9`}</em>`:''}${skPts?'<i class="tv301dot"></i>':''}
-      </button>
-    </div>`;
 
     const o=tv.orders[Math.max(0,Math.min(tv.orders.length-1,tv.selectedOrder||0))];
     const canGo=!!(o&&pIds.length>=1&&pIds.length<=4);
-    const gCnt=tv.bag.length,cTxt=poolConsTxt(tv);
-    const poolLine=`<div class="tv301poolwrap"><button type="button" class="tv301poolrow" data-poolopen="1">
-        <span class="tv302bag">🎒 Сумка: ${cTxt?poolConsIcons(tv):'<b>пусто</b>'}</span>
-        <span>⚔ Пул: <b>${gCnt}</b></span>
-      </button>${h&&lvlReady?`<button type="button" class="tvupbtn sm tv301lvl" data-lvl="${h.id}">⬆ ${who}: ур. ${h.lvl+1}</button>`:''}</div>`;
-    return `<div class="tv301 tv301party">
-      <div class="tv301hd">Отряд ${pIds.length}/${lim} · нажмите на слот или ⇄ для смены и найма</div>
-      <div class="tv301slots">${slotsHtml}</div>
-      ${poolLine}
-      ${shared}
-      <button type="button" class="tvgo tv301go" data-a="go" ${canGo?'':'disabled'}>В поход (${pIds.length}/4)${o?` · ${esc(o.n)}`:''}</button>
+    return `<div class="tv301 tv301party tv314party">
+      <div class="tv301hd">Отряд ${pIds.length}/${lim} · нажмите на героя для смены и найма</div>
+      <div class="tv314frame tv314partyframe">
+        <div class="tv314slots">${slotsHtml}</div>
+      </div>
+      <div class="tv314frame tv314goframe">
+        ${o?`<div class="tv314ordhint">Контракт: <b>${esc(o.n)}</b></div>`:''}
+        <button type="button" class="tvgo tv301go" data-a="go" ${canGo?'':'disabled'}>В поход (${pIds.length}/4)</button>
+      </div>
     </div>`;
   }
 
@@ -1234,10 +1190,13 @@
 
   // ===== t301: master-detail компоновка «Лавки» =====
   let SHOP_SEL=null;   // 'g:<id>' | 'c:<id>'
+  const SHOP_TABS=[{id:'show',n:'Витрина'},{id:'cons',n:'Расходники'},{id:'scroll',n:'Свитки'}];   // t314: ровно 3 металлические кнопки
   function shopListIds(tv,rk){
+    if(!SHOP_TABS.some(c=>c.id===SHOP_FLT))SHOP_FLT='show';
     if(SHOP_FLT==='show')return (tv.shopStock||[]).map(gearById).filter(Boolean).map(it=>'g:'+it.id);
-    if(SHOP_FLT==='cons')return CONS.map(it=>'c:'+it.id);
-    return GEAR.filter(g=>g.cat===SHOP_FLT).map(it=>'g:'+it.id);
+    if(SHOP_FLT==='cons')return CONS.filter(it=>!it.id.startsWith('scroll_')).map(it=>'c:'+it.id);
+    if(SHOP_FLT==='scroll')return CONS.filter(it=>it.id.startsWith('scroll_')).map(it=>'c:'+it.id);
+    return (tv.shopStock||[]).map(gearById).filter(Boolean).map(it=>'g:'+it.id);
   }
   function shopShort(it,cons){
     if(cons)return it.d;
@@ -1251,7 +1210,8 @@
   function paintShop(tv){
     const rk=rankOf(tv.rep).cur.r;
     if(ensureShopStock(tv))save();
-    const chips=SHOP_CATS.map(c=>`<button type="button" class="${SHOP_FLT===c.id?'on':''}" data-sflt="${c.id}">${esc(c.n)}</button>`).join('');
+    if(!SHOP_TABS.some(c=>c.id===SHOP_FLT))SHOP_FLT='show';
+    const chips=SHOP_TABS.map(c=>`<button type="button" class="${SHOP_FLT===c.id?'on':''}" data-sflt="${c.id}"><span>${esc(c.n)}</span></button>`).join('');
     const ids=shopListIds(tv,rk);
     if(!SHOP_SEL||!ids.includes(SHOP_SEL))SHOP_SEL=ids[0]||null;
     const rows=ids.map(key=>{
@@ -1284,14 +1244,17 @@
       if(kind==='c'){
         const it=consById(id),lock=it.rank>rk,cnt=(tv.cons&&tv.cons[it.id])||0;
         const dis=lock||tv.gold<it.cost;
+        const cbtn=`<button type="button" class="tvbuy tv301buy" data-buyc="${it.id}" ${dis?'disabled':''}>${lock?`Нужен ранг ${it.rank}`:(tv.gold<it.cost?`Не хватает · ${it.cost} 🪙`:`Купить за ${it.cost} 🪙`)}</button>`;
         detail=`<div class="tv301detail tv301sdetail">
-          <img class="tvgimg lg rar-1" src="${it.img}" alt="">
-          <div class="tv301sdinf">
-            <div class="tv301sdname"><b>${esc(it.n)}</b><em>Расходник</em></div>
-            <div class="tv301sdd">${esc(it.d)}</div>
-            <div class="tv301sdstat">${lock?`Откроется на ранге ${it.rank}`:`В общем пуле: ×${cnt}`}</div>
-            <button type="button" class="tvbuy tv301buy" data-buyc="${it.id}" ${dis?'disabled':''}>${lock?`Нужен ранг ${it.rank}`:`Купить за ${it.cost} 🪙`}</button>
+          <div class="tv314sdtop">
+            <img class="tvgimg lg rar-1" src="${it.img}" alt="">
+            <div class="tv301sdinf">
+              <div class="tv301sdname"><b>${esc(it.n)}</b><em>${it.id.startsWith('scroll_')?'Свиток':'Расходник'}</em></div>
+              <div class="tv301sdd">${esc(it.d)}</div>
+              <div class="tv301sdstat">${lock?`Откроется на ранге ${it.rank}`:`В общем пуле: ×${cnt}`}</div>
+            </div>
           </div>
+          <div class="tv314buywrap">${cbtn}</div>
         </div>`;
       }else{
         const it=gearById(id),lock=it.rank>rk,inStock=(tv.shopStock||[]).includes(it.id);
@@ -1304,16 +1267,18 @@
         if(inPool)status+=` · в пуле: ×${inPool}`;
         if(worn.length)status+=` · надет: ${esc(worn.join(', '))}`;
         detail=`<div class="tv301detail tv301sdetail rar-row-${it.rar}">
-          <img class="tvgimg lg rar-${it.rar}" src="${it.img}" alt="">
-          <div class="tv301sdinf">
-            <div class="tv301sdname"><b class="rar-t-${it.rar}">${esc(it.n)}</b><em class="rar-b-${it.rar}">${RAR_N[it.rar]}</em></div>
-            <div class="tv301sdreq">${gearReqHtml(it)}</div>
-            <div class="tv301sdd">${esc(it.d)}</div>
-            ${gearDmgStepHtml(it)}
-            ${gearFxHtml(it)}
-            <div class="tv301sdstat">${status}</div>
-            ${btn}
+          <div class="tv314sdtop">
+            <img class="tvgimg lg rar-${it.rar}" src="${it.img}" alt="">
+            <div class="tv301sdinf">
+              <div class="tv301sdname"><b class="rar-t-${it.rar}">${esc(it.n)}</b><em class="rar-b-${it.rar}">${RAR_N[it.rar]}</em></div>
+              <div class="tv301sdreq">${gearReqHtml(it)}</div>
+              <div class="tv301sdd">${esc(it.d)}</div>
+              ${gearDmgStepHtml(it)}
+              ${gearFxHtml(it)}
+              <div class="tv301sdstat">${status}</div>
+            </div>
           </div>
+          <div class="tv314buywrap">${btn}</div>
         </div>`;
       }
     }
@@ -1344,15 +1309,17 @@
       <button type="button" class="tvpopx" data-pop="close">Готово</button>`;
 
     return `<div class="tv301 tv301shop">
-      <div class="tv301shopbar">
-        <div class="tvcatbar tv301cats">${chips}</div>
+      <div class="tv314frame tv301shopbar">
+        <div class="tv314shoptabs" role="tablist">${chips}</div>
         <div class="tv301shoptools">
           <span class="tv301shopnote">${SHOP_FLT==='show'?'Обновляется после похода':`Ранг гильдии ${rk}`}</span>
           ${SHOP_FLT==='show'?`<button type="button" class="tvbuy tvreroll" data-shopreroll="1" ${tv.gold<SHOP_REROLL?'disabled':''}>Обновить · ${SHOP_REROLL} 🪙</button>`:''}
           <button type="button" class="tvbuy tv301poolbtn" data-poolopen="1">🎒 Пул (${poolTotal})</button>
         </div>
       </div>
-      <div class="tv301list tvshop-scroll">${rows||'<div class="tvpoolempty">Здесь пока пусто.</div>'}</div>
+      <div class="tv314frame tv314listframe">
+        <div class="tv301list tvshop-scroll">${rows||'<div class="tvpoolempty">Здесь пока пусто.</div>'}</div>
+      </div>
       ${detail}
     </div>`;
   }
@@ -1805,7 +1772,7 @@
         const it=consById(b.dataset.buyc),rk=rankOf(tv.rep).cur.r;
         if(it&&it.rank<=rk&&tv.gold>=it.cost){
           tv.gold-=it.cost;tv.cons[it.id]=(tv.cons[it.id]||0)+1;save();paint();
-          if(typeof sfx==='function')sfx('gold');
+          if(typeof sfx==='function')sfx('coins');   // t317: звук монет при покупке расходника/свитка
           toast(`В общий пул: ${it.n}.`,1800);
         }
         return;
@@ -1814,7 +1781,7 @@
         const it=gearById(b.dataset.buyg),rk=rankOf(tv.rep).cur.r;
         if(it&&it.rank<=rk&&tv.gold>=it.cost&&(tv.shopStock||[]).includes(it.id)){   // t292: только из витрины
           tv.gold-=it.cost;tv.bag.push(it.id);save();paint();
-          if(typeof sfx==='function')sfx('gold');
+          if(typeof sfx==='function')sfx('coins');   // t317: звук монет при покупке экипировки
           toast(`В общий пул: ${it.n}.`,1800);
         }
         return;
@@ -2003,10 +1970,17 @@
   }
   async function confirmReturn(){
     if(!S||!S.tavern||S._tvEnded||S.over)return;
-    const ok=await modal({local:true,icon:'🍺',tone:'gold',title:'Вернуться в Таверну?',
-      text:`Заказ выполнен. Отряд заберёт награду заказа и всё найденное золото (${tvTreasure()} 🪙) без потерь.`,
+    if(S.tvFree||S.tvOrderDone){
+      const ok=await modal({local:true,icon:'🍺',tone:'gold',title:'Вернуться в Таверну?',
+        text:`Заказ выполнен. Отряд заберёт награду заказа и всё найденное золото (${tvTreasure()} 🪙) без потерь.`,
+        buttons:[{label:'Остаться',value:false},{label:'В Таверну',cls:'primary',value:true}]});
+      if(ok)await onRunEnd(true);
+      return;
+    }
+    const ok=await modal({local:true,icon:'🍺',tone:'fire',title:'Вернуться в Таверну?',
+      text:`Заказ ещё не выполнен. Текущий поход завершится досрочно без награды за заказ (отряд сохранит половину найденного золота: ${Math.floor(tvTreasure()*0.5)} 🪙).`,
       buttons:[{label:'Остаться',value:false},{label:'В Таверну',cls:'primary',value:true}]});
-    if(ok)await onRunEnd(true);
+    if(ok)await onRunEnd(false,true);
   }
   function returnToTavern(){return onRunEnd(true);}
   function tvResumeRun(){
@@ -2024,7 +1998,7 @@
   }
   document.addEventListener('click',e=>{
     const b=e.target&&e.target.closest&&e.target.closest('[data-tvback]');
-    if(!b||!S||!S.tavern||!S.tvFree)return;
+    if(!b||!S||!S.tavern||S._tvEnded||S.over)return;
     e.preventDefault();e.stopPropagation();
     if(!$('modal').hidden)return;
     confirmReturn();
