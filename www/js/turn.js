@@ -71,6 +71,7 @@ async function handoff(notes){
 /* ---------- автосохранение партии ---------- */
 const SAVE_KEY='dragon-save-v1';
 function saveGame(){
+  if(S&&S.tavern&&!S.online){if(window.TAVERN&&TAVERN.tvRunSave)TAVERN.tvRunSave();return;}   // t260: поход Таверны не затирает сохранение обычной партии; t299: свой ключ dl_tavern_run_v1
   if(!S||S.over||S.online||S.tavern)return;   // t260: поход Таверны не затирает сохранение обычной партии
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(S,(k,v)=>v instanceof Map?{__map:[...v]}:v instanceof Set?{__set:[...v]}:v));}catch(e){}   // t171: и Set (выходы залов «Спуска») — раньше он записывался как {} и после «Продолжить» двери не открывались
 }

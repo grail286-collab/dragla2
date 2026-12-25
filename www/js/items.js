@@ -351,7 +351,7 @@ function claimVictory(w){
 }
 async function finish(){
   if(S.mission){if(!S.over)missionEnd(missionCheck()||{win:false,why:'Экспедиция окончена.'});return;}
-  if(S.tavern&&window.TAVERN){$('rollpop').hidden=true;clearSave();S.over=true;S.phase='over';TAVERN.onRunEnd(false);return;}   // t260
+  if(S.tavern&&window.TAVERN){$('rollpop').hidden=true;clearSave();S.over=true;S.phase='over';TAVERN.onRunEnd(!!S.tvOrderDone,false,!!S.tvOrderDone);return;}   // t260; t299: после выполненного заказа гибель — всё равно победа
   $('rollpop').hidden=true;
   clearSave();
   S.over=true;S.phase='over';

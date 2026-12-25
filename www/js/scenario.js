@@ -1,5 +1,5 @@
 async function descend(p){
-  if(S&&S.tavern&&window.TAVERN){TAVERN.onRunEnd(true);return;}   // t260: заказ Таверны завершён
+  if(S&&S.tavern&&window.TAVERN){if(S.tvOrderDone&&TAVERN.returnToTavern)TAVERN.returnToTavern();else TAVERN.onRunEnd(true);return;}   // t260: заказ Таверны завершён; t299
   sfx('door');
   const fallen=S.players.filter(q=>q.mode==='dead');
   addLog(`${p.name} нашёл лестницу. Отряд спускается на уровень ${S.depth+1}.`);
@@ -842,7 +842,7 @@ function levColDown(){const L=levF();if(!L||!L.up)return;L.up=0;const [r,c]=L.co
   try{if(window.colFx)colFx(r,c);}catch(e){}
   try{lookCell(r,c,2200);}catch(e){}}
 function scnDone(){const sc=S.scn,T=SCN[sc.id];if(sc.done)return;sc.done=true;sfx('success');
-  if(S.tavern&&window.TAVERN){addLog(`✓ Заказ «${T.n}» выполнен!`);toast(`✓ Заказ выполнен!`,2600);boardDirty=true;boardFull=true;render();setTimeout(()=>TAVERN.onRunEnd(true),350);return;}
+  if(S.tavern&&window.TAVERN){addLog(`✓ Заказ «${T.n}» выполнен!`);toast(`✓ Заказ выполнен!`,2600);boardDirty=true;boardFull=true;render();setTimeout(()=>{if(TAVERN.onOrderDone)TAVERN.onOrderDone();else TAVERN.onRunEnd(true);},350);return;}   // t299: окно выбора «продолжить заход»
   if(sc.at&&sc.id==='destroy'){const x=cell(sc.at[0],sc.at[1]);if(x.so&&x.so.k==='altar'){if(x.so.big)for(const [a,b] of [[0,1],[1,0],[1,1]]){const y=cell(sc.at[0]+a,sc.at[1]+b);if(y.so&&y.so.k==='altarpart')y.so=null;}x.so=null;}}
   if(sc.id==='escort'||sc.id==='prisoner'){const x=sc.at&&cell(sc.at[0],sc.at[1]);if(x&&x.so&&(x.so.k==='npc'||x.so.k==='prisoner'))x.so.safe=1;}
   S.players.forEach(q=>{q.art=0;});
@@ -1111,6 +1111,7 @@ function scnProg(){const sc=S.scn;   // t177: строка прогресса �
     if(sc.lim)pr+=` · раунд ${Math.min(sc.lim,sc.t+1)}/${sc.lim}`;}
   return pr;}
 function scnHud(){const sc=S.scn,T=SCN[sc.id],mod=scnMod(),pr=scnProg();
+  if(S.tavern&&S.tvFree)return `<button type="button" class="tvbackbtn" data-tvback="1">🍺 В Таверну</button><b>✓ Заказ выполнен</b><span>🪙 ${S.players.reduce((a,q)=>a+(q.gold||0),0)}</span>`;   // t299
   return `<i>${T.ic}</i><b>${S.depth} · ${T.n}</b><span>${pr}${mod&&mod.id!=='none'?` · ${mod.ic}`:''}</span>`;}
 // t177: задание этажа — окно в начале этажа («Начать») и по кнопке «!» (с прогрессом)
 function scnTaskText(prog){const sc=S.scn,T=SCN[sc.id],mod=scnMod(),L=[];

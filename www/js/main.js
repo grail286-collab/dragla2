@@ -48,13 +48,14 @@ $('bMenu').onclick=async()=>{
   items.push({label:'⚙ Настройки',value:'settings'});   // t270: громкость, автобросок d4 и подсказки в одном окне
   if(chatMode()==='game')items.push({label:'Чат'+(CHAT.unread?` · новых: ${CHAT.unread}`:''),value:'chat'});
   if(COOP()&&S.scn&&!S.online&&!S.tavern)items.push({label:'🧪 Задание этажа (тест)',value:'taskpick'});   // t253: выбор задания всегда доступен из меню Спуска
-  items.push(S.tavern?{label:'🍺 Отступить в Таверну',cls:'danger',value:'tvretreat'}:{label:'Выйти из партии',cls:'danger',value:'quit'});
+  items.push(S.tavern?(S.tvOrderDone?{label:'🍺 Вернуться в Таверну (заказ выполнен)',cls:'primary',value:'tvretreat'}:{label:'🍺 Отступить в Таверну',cls:'danger',value:'tvretreat'}):{label:'Выйти из партии',cls:'danger',value:'quit'});
   const v=await modal({local:true,icon:'☰',tone:'gold',title:'Меню',sub:(S.online&&NET.room?`Логово дракона · комната ${NET.room.code}`:'Логово дракона')+` · сборка ${window.BUILD||''}`,text:COOP()&&S.scn?scnInfoText():'',buttons:items});
   if(v==='claim'){act('claim');return;}
   if(v==='taskpick'){const id=await scnTestPicker();if(id&&S.scn&&id!==S.scn.id){scnTestApply(id);S.scn.ann=false;setTimeout(()=>{try{scnAnnounce();}catch(e){}},300);}else setTimeout(()=>$('bMenu').click(),0);return;}
   if(v==='chat'){setTimeout(chatOpen,0);return;}
   if(v==='settings'){await settingsDlg();setTimeout(()=>$('bMenu').click(),0);return;}
   if(v==='restart'){const ok=await modal({local:true,icon:'↻',tone:'fire',title:'Начать заново?',text:'Партия начнётся сначала с теми же настройками: те же герои, режим и размер карты. Текущий прогресс будет потерян.',buttons:[{label:'Отмена',value:false},{label:'Начать заново',cls:'danger',value:true}]});if(ok)restartGame();}
+  if(v==='tvretreat'&&S.tavern&&window.TAVERN&&S.tvOrderDone&&TAVERN.confirmReturn){TAVERN.confirmReturn();return;}   // t299
   if(v==='tvretreat'&&S.tavern&&window.TAVERN){const ok=await modal({local:true,icon:'🍺',tone:'fire',title:'Отступить в Таверну?',text:'Заказ не будет засчитан, но отряд сохранит 50% найденных сокровищ и 30% опыта. Павшие герои получат травму.',buttons:[{label:'Остаться',value:false},{label:'Отступить',cls:'danger',value:true}]});if(ok)TAVERN.onRunEnd(false,true);return;}
   if(v==='quit'){
     if(S.online){const ok=await modal({local:true,icon:'!',tone:'fire',title:'Выйти из партии?',text:'Твоим героем дальше будет играть компьютер.',buttons:[{label:'Остаться',value:false},{label:'Выйти',cls:'danger',value:true}]});if(ok){netLeave();leaveToMenu();}}

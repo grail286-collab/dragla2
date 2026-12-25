@@ -232,6 +232,7 @@ function resumeSave(){
 }
 async function newGame(){
   busy=false;
+  if(!window._tvResumeTried){window._tvResumeTried=true;if(window.TAVERN&&TAVERN.tvResumeRun&&TAVERN.tvRunLoad&&TAVERN.tvRunLoad()){if(TAVERN.tvResumeRun())return;}}   // t299: продолжить поход Таверны после F5
   const cfg=await askNames();
   if(cfg.mode==='resume'){resumeSave();return;}
   if(cfg.mode==='train'){startTraining();return;}
