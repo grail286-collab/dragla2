@@ -14,7 +14,13 @@ const SFX={shot:'sfx/wind_fast.mp3',shroom:'sfx/mushroom.mp3',shield:'sfx/armor_
   ritual1:'sfx/ritual_1.mp3',ritual2:'sfx/ritual_2.mp3',orcRoar:'sfx/orc_roar.mp3',lever:'sfx/lever.mp3',
   shacklesBreak:'sfx/shackles_break.mp3',rangerSkill:'sfx/ranger_skill.mp3',shamanCurse:'sfx/shaman_curse.mp3',witchHex:'sfx/witch_hex.mp3',
   oilIgnite:'sfx/oil_ignite.mp3',shotXbow:'sfx/shot_xbow.mp3',shotBow:'sfx/shot_bow.mp3',dwarfHorn:'sfx/dwarf_horn.mp3',
-  tavernWin:'sfx/tavern_win.mp3',tavernFail:'sfx/tavern_fail.mp3'};
+  tavernWin:'sfx/tavern_win.mp3',tavernFail:'sfx/tavern_fail.mp3',
+  // t309: звуки атак героев от пользователя (оригинальные русские имена файлов в sfx/, URL кодируется через encodeURI)
+  atkAlchMelee:encodeURI('sfx/алхимик_обычный_удар.mp3'),atkSeerMelee:encodeURI('sfx/ведунья_обычный_удар.mp3'),
+  atkDwarfWhirl:encodeURI('sfx/гном_каменный_вихрь.mp3'),atkDwarfMelee:encodeURI('sfx/гном_обычный_удар.mp3'),atkDwarfPunch:encodeURI('sfx/гном_удар_под_дых.mp3'),
+  atkArcherVolley:encodeURI('sfx/лучница_град_стрел.mp3'),atkArcherMelee:encodeURI('sfx/лучница_обычный_удар.mp3'),atkArcherAim:encodeURI('sfx/лучница_прицельный_выстрел.mp3'),
+  atkOrcRage:encodeURI('sfx/орк_кровавая_ярость.mp3'),atkOrcMelee:encodeURI('sfx/орк_обычный_удар.mp3'),atkOrcBleed:encodeURI('sfx/орк_рваные_раны.mp3'),
+  atkRangerMelee:encodeURI('sfx/следопыт_обычный_удар.mp3'),atkGuardMelee:encodeURI('sfx/страж_обычный_удар.mp3'),atkMageMelee:encodeURI('sfx/чародейка_обычный_удар.mp3')};
 const SFX_GROUP={roomOpen:['roomOpen1','roomOpen2'],fireball:['fireball1','fireball2'],ritual:['ritual1','ritual2']};
 const SFX_ALIAS={locked_door:'lockedDoor',alch_flask:'alchFlask',oil_freeze:'oilFreeze',acid_step:'acidStep',room_open:'roomOpen',room_open_1:'roomOpen1',room_open_2:'roomOpen2',search_ok:'searchOk',fireball_1:'fireball1',fireball_2:'fireball2',boss_wake:'bossWake',monster_spawn:'monsterSpawn',ritual_1:'ritual1',ritual_2:'ritual2',orc_roar:'orcRoar',shackles_break:'shacklesBreak',ranger_skill:'rangerSkill',shaman_curse:'shamanCurse',witch_hex:'witchHex',oil_ignite:'oilIgnite',shot_xbow:'shotXbow',shot_bow:'shotBow',dwarf_horn:'dwarfHorn',tavern_win:'tavernWin',tavern_fail:'tavernFail'};
 const _sfxLast={};
@@ -71,21 +77,29 @@ function sfx(name){
 }
 window.playSfx=sfx;window.SFX=SFX;
 // t308: единая карта звуков атак героев (по классу и типу атаки).
-// Для лучницы, орка, следопыта, чародейки, воина и алхимика подключены уже готовые SFX;
-// для остальных классов/атак достаточно вписать ключ из SFX — боевое ядро править не нужно.
+// t309: подключены звуки атак от пользователя. «*_обычный_удар» = рукопашная атака без умения (melee).
+// Умения, для которых своего файла не прислали, сохраняют прежние звуки t284 (shotBow, orcRoar, shotXbow, rangerSkill, fireball, alchFlask).
+// Новый звук добавляется одной строкой здесь — боевое ядро править не нужно.
 const HERO_ATK_SFX={
-  archer:{melee:null,ranged:'shotBow',aim:'shotBow',pierce:'shotBow',volley:'shotBow',smart:'shotBow'},
-  orc:{melee:null,charge:'orcRoar',rage:'orcRoar'},
-  ranger:{melee:null,ranged:'shotXbow',pois:'shotXbow',back:'rangerSkill',sneak:'rangerSkill'},
-  mage:{melee:null,fire:'fireball'},
-  seer:{melee:null,frost:null,spikes:null},
-  guard:{melee:null},
-  warrior:{melee:null,whirl:'kill',punch:null,horn:'dwarfHorn'},
-  alch:{melee:null,oil:'alchFlask',acid:'alchFlask'}
+  archer:{melee:'atkArcherMelee',ranged:'shotBow',aim:'atkArcherAim',pierce:'shotBow',volley:'atkArcherVolley',smart:'shotBow'},
+  orc:{melee:'atkOrcMelee',charge:'orcRoar',rage:'atkOrcRage',bleed:'atkOrcBleed'},
+  ranger:{melee:'atkRangerMelee',ranged:'shotXbow',pois:'shotXbow',back:'rangerSkill',sneak:'rangerSkill'},
+  mage:{melee:'atkMageMelee',fire:'fireball'},
+  seer:{melee:'atkSeerMelee',frost:null,spikes:null},
+  guard:{melee:'atkGuardMelee'},
+  warrior:{melee:'atkDwarfMelee',whirl:'atkDwarfWhirl',punch:'atkDwarfPunch',horn:'dwarfHorn'},   // Воин — гном
+  alch:{melee:'atkAlchMelee',oil:'alchFlask',acid:'alchFlask'}
 };
+// t309: «Рваные раны» Берсерка — пассивка: срабатывает при его успешной рукопашной атаке. Если она изучена,
+// обычный удар орка звучит как «орк_рваные_раны», иначе — «орк_обычный_удар».
+function orcBleedOn(hero){
+  try{if(typeof S==='undefined'||!S||!S.tavern||!S.tavern.skills||!hero||hero.portrait==null)return false;
+    const ids=S.tavern.skills[hero.portrait];return Array.isArray(ids)&&ids.some(id=>/^orc_bleed_/.test(id));}catch(e){return false;}
+}
 function playHeroAtkSfx(hero,atkKey){
-  const key=atkKey||'melee';
+  let key=atkKey||'melee';
   const cls=hero&&(hero.cls||(typeof clsOf==='function'&&clsOf(hero)&&clsOf(hero).id))||null;
+  if(cls==='orc'&&key==='melee'&&orcBleedOn(hero))key='bleed';
   const map=cls&&HERO_ATK_SFX[cls];
   const k=(map&&(key in map?map[key]:map.melee))||null;
   if(typeof window.__heroAtkSfxHook==='function'){try{window.__heroAtkSfxHook(cls,key,k);}catch(e){}}
@@ -108,9 +122,20 @@ document.addEventListener('click',e=>{
 },true);
 
 /* ---------- музыка: вступление на экране выбора игроков, подземелье — фоном по кругу ---------- */
-const MUSIC={wake:{src:'sfx/dragon_not_wait.mp3',vol:0.4},intro:{src:'sfx/intro_music.mp3',vol:0.7},dungeon:{src:['sfx/dungeon_back_music1.mp3','sfx/dungeon_back_music2.mp3'],vol:0.35},descent:{src:'sfx/descent_music.mp3',vol:0.35}};   // t205: «Спуск» — только свой трек, по кругу (vol как у dungeon — ПРЕДЛОЖЕНИЕ)
+const MUSIC={tavern:{src:'sfx/tavern_music.mp3',vol:0.45},wake:{src:'sfx/dragon_not_wait.mp3',vol:0.4},intro:{src:'sfx/intro_music.mp3',vol:0.7},   // t309: музыка Таверны
+  dungeon:{src:['sfx/dungeon_back_music1.mp3','sfx/dungeon_back_music2.mp3'],vol:0.35},descent:{src:'sfx/descent_music.mp3',vol:0.35}};   // t205: «Спуск» — только свой трек, по кругу (vol как у dungeon — ПРЕДЛОЖЕНИЕ)
 let musicVol=loadVol('dragon-music-vol','dragon-music'),musicOn=musicVol>0;
 let musicTrack=null,musicWant=null;const musicEl={};
+// t309: плавное появление/затухание музыки (через собственный GainNode элемента; без Web Audio — через volume)
+const MUS_FADE=700;
+function musLevel(a){return a&&a.__g?a.__g.gain.value:a?a.volume:0;}
+function musSet(a,v){if(!a)return;v=Math.max(0,Math.min(1,v));if(a.__g)a.__g.gain.value=v;else a.volume=v;}
+function musFade(a,from,to,ms,done){
+  if(!a)return;clearInterval(a.__fade);const t0=performance.now();musSet(a,from);
+  a.__fade=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/ms);musSet(a,from+(to-from)*k);
+    if(k>=1){clearInterval(a.__fade);a.__fade=null;if(done)done();}},40);
+}
+function musPauseLater(a,ms){clearTimeout(a.__pauseT);a.__pauseT=setTimeout(()=>{a.__pauseT=null;if(a!==musicTrack){try{a.pause();}catch(e){}}},ms+60);}
 function splashUp(){const sp=document.getElementById('splash');return !!(sp&&!window.SPLASH_DONE);}
 function playMusic(name){
   if(name==='wake'&&typeof S!=='undefined'&&S&&S.rules==='descent')name='descent';   // t205: в «Спуске» другие фоновые треки не включаются
@@ -118,12 +143,36 @@ function playMusic(name){
   if(!musicOn)return;
   if(name==='intro'&&splashUp())return;   // интро-музыка — сразу после заставки студии, не под логотипом
   if(musicTrack&&musicTrack.__name===name&&!musicTrack.paused)return;
-  stopMusic(true);
+  const fade=name==='tavern'||(musicTrack&&musicTrack.__name==='tavern');   // t309: вход/выход из Таверны — с плавным переходом
+  const prev=musicTrack;
+  if(fade&&prev&&!prev.paused){musicTrack=null;musFade(prev,musLevel(prev),0,MUS_FADE);musPauseLater(prev,MUS_FADE);}
+  else stopMusic(true);
   try{const src0=MUSIC[name].src,src=Array.isArray(src0)?src0[Math.floor(Math.random()*src0.length)]:src0;
-    let a=musicEl[src];if(!a){a=musicEl[src]=new Audio(src);a.loop=true;}else{try{a.currentTime=0;}catch(e){}}   // t135: элемент на файл — один, повторно
+    let a=musicEl[src];if(!a){a=musicEl[src]=new Audio(src);a.loop=true;}else if(a.paused){try{a.currentTime=0;}catch(e){}}   // t135: элемент на файл — один, повторно
+    clearTimeout(a.__pauseT);a.__pauseT=null;clearInterval(a.__fade);a.__fade=null;
     aVol(a,'music',MUSIC[name].vol);a.__name=name;musicTrack=a;
-    const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}
+    const full=musLevel(a);
+    if(fade)musSet(a,0);
+    const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});   // до первого касания браузер не даст — повтор при pointerdown (ниже)
+    if(fade)musFade(a,0,full,MUS_FADE);}catch(e){}
 }
+// t309: музыка Таверны — пока открыт экран #tavern. Следим за атрибутом hidden, поэтому ловим любой вход/выход
+// (кнопка «Таверна» в меню, «×»/«В меню», уход в поход, возврат из похода через tavernJump, перезагрузка с продолжением).
+let musBeforeTavern=null,tavernMusOn=false;
+function tavernShown(){const t=document.getElementById('tavern');return !!(t&&!t.hidden);}
+function tavernMusicSync(){
+  const on=tavernShown();
+  if(on&&!tavernMusOn){tavernMusOn=true;musBeforeTavern=(musicWant&&musicWant!=='tavern')?musicWant:'intro';playMusic('tavern');}
+  else if(!on&&tavernMusOn){tavernMusOn=false;
+    // если игра уже включила свою музыку (поход «Спуска» и т.п.) — не трогаем; иначе возвращаем прежнюю (меню)
+    setTimeout(()=>{if(tavernShown())return;if(musicWant==='tavern'||musicWant==null)playMusic(musBeforeTavern||'intro');},0);}
+}
+{const t=document.getElementById('tavern');
+ if(t&&window.MutationObserver)new MutationObserver(tavernMusicSync).observe(t,{attributes:true,attributeFilter:['hidden']});
+ if(t)tavernMusicSync();}
+window.__tavernMusic=()=>({on:tavernMusOn,want:musicWant,before:musBeforeTavern,track:musicTrack&&musicTrack.__name,paused:musicTrack?musicTrack.paused:null,
+  loop:musicTrack?musicTrack.loop:null,src:musicTrack?(musicTrack.currentSrc||musicTrack.src):null,musicVol,musicOn,
+  els:Object.keys(musicEl).length,audioTags:document.querySelectorAll('audio').length,tavernEls:Object.values(musicEl).filter(a=>/tavern_music/.test(a.src)).length});
 function setVol(kind,v){
   setTimeout(()=>{try{ambTick();}catch(e){}},0);
   v=Math.max(0,Math.min(100,Math.round(v)));
@@ -162,7 +211,7 @@ async function settingsDlg(){
   return p;
 }
 const volumeDlg=settingsDlg;
-function stopMusic(keepWish){if(musicTrack){try{musicTrack.pause();}catch(e){}musicTrack=null;}if(!keepWish)musicWant=null;}
+function stopMusic(keepWish){if(musicTrack){clearInterval(musicTrack.__fade);musicTrack.__fade=null;try{musicTrack.pause();}catch(e){}musicTrack=null;}if(!keepWish)musicWant=null;}
 // браузер не даёт играть музыку до первого касания — запускаем при первом нажатии
 window.addEventListener('splashdone',()=>{if(musicOn&&musicWant==='intro')playMusic('intro');});
 document.addEventListener('pointerdown',()=>{if(musicOn&&musicWant&&(!musicTrack||musicTrack.paused))playMusic(musicWant);},true);

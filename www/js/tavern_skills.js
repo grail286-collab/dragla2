@@ -962,7 +962,7 @@
         const x = cell(r,c);
         if(isFoe(x)){
           x.stunT = Math.max(x.stunT||0, sp.stun);
-          if(typeof sfx==='function') sfx('success');
+          if(typeof playHeroAtkSfx==='function') playHeroAtkSfx(p, 'punch'); else if(typeof sfx==='function') sfx('success');   // t309: «гном_удар_под_дых»
           addLog(`${p.name}: «${node.name}» — враг оглушён на ${sp.stun} х.!`);
           toast(`👊 ${node.name}: оглушение ${sp.stun} х.!`, 2200);
         }

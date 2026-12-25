@@ -351,7 +351,11 @@ sync();
     g.appendChild(halo);g.appendChild(b);svg.appendChild(g);});
   lay.appendChild(svg);
   const mmin=menu.querySelector('.mmin');
-  if(mmin)menu.insertBefore(lay,mmin);else menu.appendChild(lay);   // t226: снег арки и ступенек строго под кнопками (.mmin)
+  // t309: слой снега — ВНУТРИ .mmin (у .mmin свой stacking context: position:relative + z-index:2).
+  // Раньше (t226) слой лежал перед .mmin на z-index:1, а .mmin подняли на z-index:2 ради кнопок — и арка (фон .mmin) закрыла снег и гирлянду.
+  // Внутри .mmin z-index:-1 кладёт снег над фоном-аркой и живыми факелами (.mmtorch, тоже z-index:-1, но раньше в DOM), но под кнопками.
+  lay.style.zIndex='-1';
+  if(mmin)mmin.insertBefore(lay,mmin.firstChild);else menu.appendChild(lay);
   // t226: мягкие падающие снежинки в меню (автопауза при скрытии меню)
   const flk=document.createElement('canvas');flk.className='xmasflakes';flk.setAttribute('aria-hidden','true');
   menu.appendChild(flk);
@@ -406,7 +410,9 @@ sync();
   }
   const place=()=>{if(menu.hidden)return;const mm=menu.querySelector('.mmin');if(!mm)return;
     const r=menu.getBoundingClientRect();if(!window.__mmFire||!__mmFire.archRect)return;const [ax,ay,aw,ah]=__mmFire.archRect();
-    lay.style.left=ax+'px';lay.style.top=ay+'px';lay.style.width=aw+'px';lay.style.height=ah+'px';};
+    // t309: координаты арки — от окна; внутри .mmin переводим их в координаты .mmin (учёт рамки и прокрутки меню)
+    let ox=0,oy=0;if(lay.parentElement===mm){const q=mm.getBoundingClientRect();ox=q.left+mm.clientLeft-mm.scrollLeft;oy=q.top+mm.clientTop-mm.scrollTop;}
+    lay.style.left=(ax-ox)+'px';lay.style.top=(ay-oy)+'px';lay.style.width=aw+'px';lay.style.height=ah+'px';};
   new ResizeObserver(place).observe(menu);addEventListener('resize',place);menu.addEventListener('scroll',place);
   new MutationObserver(place).observe(menu,{attributes:true,attributeFilter:['hidden','class']});
   new MutationObserver(place).observe(menu.querySelector('.mmin'),{attributes:true,attributeFilter:['class','style']});

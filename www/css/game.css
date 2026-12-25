@@ -596,7 +596,7 @@ body.cpu-turn .rollcard{cursor:default}
 /* ===== fx3: экран выбора героя (#mainmenu.mmhero) — арка, синее пламя и факелы остаются от меню ===== */
 #mainmenu{--hf:clamp(46px,7.2vh,62px);--hbar:calc(var(--hf) + 42px);--hgold:#ffd56a}   /* --hf — размер лица внизу, --hbar — высота полосы лиц */
 #mainmenu.mmhero{z-index:40}
-#mainmenu.mmhero .mmin>*:not(.mmhsel):not(.mmtorch){display:none!important}
+#mainmenu.mmhero .mmin>*:not(.mmhsel):not(.mmtorch):not(.xmassnow){display:none!important}   /* t309: снег и гирлянда видны и на экране выбора героя */
 .mmhsel{display:contents}
 .mmhstage{position:fixed;z-index:2;touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .mmhstage:active{cursor:grabbing}
@@ -1362,7 +1362,7 @@ button:focus-visible,.pick:focus-visible{outline:none}
 :root .potmenu button.potx{align-self:flex-start;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;font-size:14px}
 
 /* ===== t215: новогоднее оформление (класс xmas на <html> ставит js/menufire.js при XMAS_THEME=true) ===== */
-#mainmenu .xmassnow{position:fixed;pointer-events:none;z-index:1}
+#mainmenu .xmassnow{position:absolute;pointer-events:none;z-index:-1}   /* t309: внутри .mmin — над каменной аркой, под кнопками (было fixed z-index:1 под .mmin z-index:2) */
 #mainmenu .xmasflakes{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;display:block}
 #mainmenu .xmassnow img{position:absolute;inset:0;width:100%;height:100%;display:block}
 #mainmenu .xmasgarl{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
