@@ -165,6 +165,7 @@ async function beginTurn(p){
   }
   // перед ходом — бросок d4: столько шагов герой сделает в этот ход
   S.phase='roll';S.roll=null;autoRollArm(p);if(typeof potMenuClose==='function')potMenuClose();   // t218   // t217
+  if(typeof noD4!=='undefined'&&noD4){noD4Arm(p);return;}   // t319: «Ходы без кубика» — личный запас ходов без броска
   S.msg=!isLocal(p)?`${p.name} бросает d4…`:'Брось кубик d4 — он покажет, сколько шагов ты сделаешь.';
   render();follow();
   showRollPop(p);
@@ -200,21 +201,22 @@ async function rollD4(){
   rolling=true;
   const p=P(),pop=$('rollpop'),pd=$('mdDie')||$('rpDie'),val=$('mdVal')||$('rpVal'),btn=$('movedie');
   if(pop)pop.hidden=true;
+  const fixed=typeof noD4!=='undefined'&&noD4;   // t319
   pd.classList.add('rolling');if(btn){btn.classList.add('rolling');btn.classList.remove('ready','done');}
   $('rollcard').classList.remove('ready');$('rpSkip').hidden=true;$('rpHide').hidden=true;$('rpCloak').hidden=true;$('rpGhost').hidden=true;
-  sfx('dice');if(window.DIE3D&&DIE3D.ok)DIE3D.spin();
-  for(let i=0;i<8;i++){const f=1+Math.floor(Math.random()*4);val.textContent=f;const rv=$('rpVal');if(rv&&rv!==val)rv.textContent=f;await wait(55+i*14);}
-  let v=1+rnd(4);const psn=coopOn()&&p.psnTurn;if(psn)v=1;   // t171: отравленный газом — на кубике всегда 1
+  if(!fixed){sfx('dice');if(window.DIE3D&&DIE3D.ok)DIE3D.spin();
+  for(let i=0;i<8;i++){const f=1+Math.floor(Math.random()*4);val.textContent=f;const rv=$('rpVal');if(rv&&rv!==val)rv.textContent=f;await wait(55+i*14);}}
+  let v=fixed?heroMoves(p):1+rnd(4);const psn=coopOn()&&p.psnTurn;if(psn)v=1;   // t171: отравленный газом — на кубике всегда 1
   pd.classList.remove('rolling');if(btn)btn.classList.remove('rolling');
   val.textContent=v;const rv=$('rpVal');if(rv&&rv!==val)rv.textContent=v;
   if(window.DIE3D&&DIE3D.ok)DIE3D.land(v);
   const dm=d4Mods(p);if(dm.haste)p.haste--;if(dm.rot)p.rot--;
   const tot=psn?1:Math.max(1,v+dm.total);
   if(btn)btn.classList.add('done');
-  await wait(750);
+  await wait(fixed?120:750);
   if(btn)btn.classList.remove('done');
   p.moves=tot;S.roll=v;
-  addLog(psn?`${p.name} отравлен: d4 = 1, всего 1 шаг.`:`${p.name} бросил d4: ${v}${dm.haste?' +1 (скорость)':''}${dm.burn?' +1 (ожог)':''}${dm.rot?' −1 (трупный яд)':''}.`);
+  addLog(psn?`${p.name} отравлен: d4 = 1, всего 1 шаг.`:`${p.name} ${fixed?`ходит без кубика: личный запас ${v}`:`бросил d4: ${v}`}${dm.haste?' +1 (скорость)':''}${dm.burn?' +1 (ожог)':''}${dm.rot?' −1 (трупный яд)':''}.`);
   if(coopOn()){p.ap={atk:1,act:1,mv0:tot};addLog(`${p.name}: очки действий ${tot+2} = скорость ${tot} + 1 атака + 1 действие.`);}
   S.phase='move';S.msg=hereMsg(p);rolling=false;render();
   choiceToast(p);
@@ -433,3 +435,16 @@ function autoRollTick(){
   autoRollKey=key;act('roll');
 }
 window.autoRollTick=autoRollTick;
+
+/* t319: «Ходы без кубика» — в начале хода героя личный запас выдаётся сам, без нажатия на кубик. */
+let noD4T=null;
+function noD4Arm(p){clearTimeout(noD4T);noD4T=setTimeout(noD4Tick,p&&p.cpu?250:60);}
+function noD4Tick(){
+  clearTimeout(noD4T);
+  if(typeof noD4==='undefined'||!noD4||!S||S.over||S.phase!=='roll'||rolling)return;
+  const p=P();if(!p||!alive(p)||lockedTurn())return;
+  if(p.cpu)return;   // компьютер сам вызывает rollD4 в cpuTurn — там подставится личный запас
+  if(typeof autoRollBlocked==='function'&&autoRollBlocked()){noD4T=setTimeout(noD4Tick,400);return;}
+  act('roll');
+}
+window.noD4Tick=noD4Tick;

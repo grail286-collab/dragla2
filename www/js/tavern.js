@@ -1102,9 +1102,10 @@
   }
   function gearMini(h,slot){
     const it=h.eq&&h.eq[slot]?gearById(h.eq[slot]):null;
-    if(!it)return `<i class="tv301mini empty" title="${SLOT_N[slot]}: пусто"></i>`;
+    const lab=`${SLOT_N[slot]}: ${it?it.n:'пусто'} — нажмите, чтобы экипировать`;
+    if(!it)return `<button type="button" class="tv301mini empty" data-eqslot="${slot}" data-h="${h.id}" title="${esc(lab)}" aria-label="${esc(lab)}"></button>`;
     const bad=!canHeroUseGear(h,it).ok;
-    return `<i class="tv301mini rar-${it.rar}${bad?' bad':''}" title="${esc(it.n)}"><img src="${it.img}" alt=""></i>`;
+    return `<button type="button" class="tv301mini rar-${it.rar}${bad?' bad':''}" data-eqslot="${slot}" data-h="${h.id}" title="${esc(lab)}" aria-label="${esc(lab)}"><img src="${it.img}" alt=""></button>`;
   }
   function paintParty(tv){
     const pIds=activeParty(tv),lim=slotLimit(tv);
@@ -1132,15 +1133,15 @@
             ${lvlReady?'<span class="tvslotup" title="Готов уровень">⬆</span>':''}
             ${h.injured?'<span class="tvslotinj" title="Травма −1 ♥">🩹</span>':''}
           </span>
-          <span class="tv314mid">
-            <span class="tv314name"><b>${esc(c.cls)}</b><small>♥${b.maxHp} ${armShield(null,b.armMax,'tv')}</small></span>
-            <span class="tv301minis">${gearMini(h,'weapon')}${gearMini(h,'armor')}${gearMini(h,'amulet')}</span>
-          </span>
         </button>
+        <span class="tv314mid">
+          <button type="button" class="tv314name tv314namebtn" data-pswap="${idx}" aria-label="${esc(c.cls)} — сменить или нанять героя"><b>${esc(c.cls)}</b><small>♥${b.maxHp} ${armShield(null,b.armMax,'tv')}</small></button>
+          <span class="tv301minis tv319minis">${gearMini(h,'weapon')}${gearMini(h,'armor')}${gearMini(h,'amulet')}</span>
+        </span>
         <div class="tv314acts">
           ${lvlReady?`<button type="button" class="tv314lvlbtn" data-lvl="${h.id}" title="Повысить уровень до ${h.lvl+1}" aria-label="Повысить уровень">⬆</button>`:''}
+          ${h.injured?`<button type="button" class="tv314cbtn tv319heal" data-heal="${h.id}" aria-label="Лечить: ${esc(c.cls)} (${HEAL_COST} 🪙)" title="Лечить · ${esc(c.cls)} · ${HEAL_COST} 🪙"><img src="img/btn-heal.webp" alt=""><b class="cost">${HEAL_COST}</b></button>`:`<span class="tv314cbtn tv319empty" aria-hidden="true"></span>`}
           <button type="button" class="tv314cbtn ${skPts?'glow':''}" data-skills="${h.id}" aria-label="Навыки: ${esc(c.cls)}" title="Навыки · ${esc(c.cls)}"><img src="img/btn-skills.webp" alt="">${skPts?`<b>+${skPts}</b>`:''}</button>
-          <button type="button" class="tv314cbtn" data-inv="${h.id}" aria-label="Инвентарь: ${esc(c.cls)}" title="Инвентарь · ${esc(c.cls)}"><img src="img/btn-bag.webp" alt=""></button>
         </div>
       </div>`;
     }).join('');
@@ -1443,6 +1444,44 @@
       </div>`,true);
   }
 
+  // t319: окно экипировки одного слота героя (клик по коричневому кругу на плашке)
+  function openSlotGearPop(hid,sl){
+    const tv=load(),h=tv.heroes[hid];if(!h||!SLOT_N[sl])return;
+    const c=HERO_CLASSES[h.id];
+    const curId=h.eq&&h.eq[sl],cur=curId?gearById(curId):null;
+    const curHtml=cur
+      ?`<div class="tvinvrow tv319cur rar-row-${cur.rar}">
+          <img class="tvgimg sm rar-${cur.rar}" src="${cur.img}" alt="">
+          <div class="tvpoolinf"><b class="rar-t-${cur.rar}">${esc(cur.n)}</b><small>Надето · ${RAR_N[cur.rar]} · ${esc(cur.d)}</small>${gearFxHtml(cur)}</div>
+          <button type="button" class="tvinvact" data-slotun="${h.id}:${sl}">Снять</button>
+        </div>`
+      :`<div class="tvinvrow tv319cur"><div class="tvpoolinf"><b>Сейчас ничего не надето</b><small>${SLOT_N[sl]} свободен</small></div></div>`;
+    const pool=tv.bag.map((id,idx)=>({id,idx,it:gearById(id)})).filter(x=>x.it&&x.it.slot===sl)
+      .map(x=>({...x,use:canHeroUseGear(h,x.it)}))
+      .sort((a,b)=>(b.use.ok-a.use.ok)||(a.idx-b.idx));
+    const rows=pool.map(({idx,it,use})=>{
+      const ml=gearMinLvl(it),cls=gearAllowedCls(it);
+      return `<div class="tvinvrow ${use.ok?'':'tvlocked'}" ${use.ok?'':`title="${esc(use.why)}"`}>
+        <img class="tvgimg sm rar-${it.rar}" src="${it.img}" alt="">
+        <div class="tvpoolinf"><b class="rar-t-${it.rar}">${esc(it.n)}</b><small>${RAR_N[it.rar]} · ${esc(it.d)}</small>
+          ${gearFxHtml(it)}
+          <small class="tvreqline">${ml>1?`Ур. ${ml}+`:''}${ml>1&&cls?' · ':''}${cls?`Для: ${esc(gearClsLabel(it))}`:''}${use.ok?'':` · <b class="tvwhy">${esc(use.why)}</b>`}</small></div>
+        ${use.ok?`<button type="button" class="tvinvact" data-sloteq="${h.id}:${idx}:${sl}">${cur?'Заменить':'Надеть'}</button>`:`<button type="button" class="tvinvact tvno" disabled>Недоступно</button>`}
+      </div>`;
+    }).join('');
+    const body=rows?`<div class="tvpoollist">${rows}</div>`
+      :`<div class="tvpoolempty">В общем пуле нет предметов для слота «${SLOT_N[sl]}». Купите их в Лавке.</div>
+        <button type="button" class="tvbuy" data-slotshop="1">Перейти в Лавку</button>`;
+    showPop(`<div class="tvpophd"><div class="tvpoptit">${SLOT_N[sl]} · ${esc(c.cls)}</div><button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button></div>
+      <div class="tv319slotpop" data-slotpop="${sl}">
+        <div class="tvsubsec">Сейчас надето</div>
+        ${curHtml}
+        <div class="tvsubsec">В общем пуле</div>
+        ${body}
+      </div>
+      <button type="button" class="tvpopx" data-pop="close">Готово</button>`,true);
+  }
+
   // t268: окно инвентаря героя (сверху герой + его слоты/расходники, снизу общий пул группы)
   function openInvPop(hid){
     const tv=load(),h=tv.heroes[hid];if(!h)return;
@@ -1718,6 +1757,27 @@
       }
 
       // t268: инвентарь героя
+      if(b.dataset.eqslot){openSlotGearPop(+b.dataset.h,b.dataset.eqslot);return;}
+      if(b.dataset.slotshop){hidePop();TAB='shop';SHOP_FLT='show';paint();return;}
+      if(b.dataset.sloteq){
+        const [hid,bi,sl]=b.dataset.sloteq.split(':');
+        const id=tv.bag[+bi],it=gearById(id),h=tv.heroes[+hid];
+        if(it&&h&&it.slot===sl){
+          const use=canHeroUseGear(h,it);
+          if(!use.ok){toast(`${it.n}: ${use.why}.`,2200);return;}
+          tv.bag.splice(+bi,1);
+          const prev=h.eq[sl];if(prev)tv.bag.push(prev);
+          h.eq[sl]=it.id;save();paint();openSlotGearPop(+hid,sl);
+          if(typeof sfx==='function')sfx('btn');
+          toast(`${HERO_CLASSES[h.id].cls} надевает: ${it.n}.`,1800);
+        }
+        return;
+      }
+      if(b.dataset.slotun){
+        const [hid,sl]=b.dataset.slotun.split(':'),h=tv.heroes[+hid];
+        if(h&&h.eq[sl]){tv.bag.push(h.eq[sl]);h.eq[sl]=null;save();paint();openSlotGearPop(+hid,sl);toast('Предмет возвращён в общий пул.',1600);}
+        return;
+      }
       if(b.dataset.inv!=null){openInvPop(+b.dataset.inv);return;}
       if(b.dataset.inveq){
         const [hid,bi]=b.dataset.inveq.split(':').map(Number);
@@ -1757,6 +1817,7 @@
       if(b.dataset.lvl!=null){openLvlPop(+b.dataset.lvl);return;}
       if(b.dataset.heal!=null){
         const hid=+b.dataset.heal,h=tv.heroes[hid];
+        if(h&&h.injured&&tv.gold<HEAL_COST){toast(`Для лечения нужно ${HEAL_COST} 🪙 (есть ${tv.gold} 🪙).`,2000);return;}
         if(h&&h.injured&&tv.gold>=HEAL_COST){
           tv.gold-=HEAL_COST;h.injured=false;save();paint();
           if(b.dataset.reinv!=null)openInvPop(+b.dataset.reinv);
@@ -1944,6 +2005,31 @@
   async function onOrderDone(){
     if(!S||!S.tavern||S._tvEnded||S.over)return;
     if(S.tvFree||tvChoiceOpen)return;   // не спамить повторно
+    tvChoiceOpen=true;   // t320: держим флаг и на время ожидания, чтобы повторный вызов не открыл второе окно
+    if(!S.tvOrderDone){   // t320: фиксируем выполнение заказа сразу (до ожидания), чтобы F5 во время ожидания не потерял окно выбора
+      const ord=S.tavern.order,tr=S.tavern.tr||{down:0,chests:0,pot:0};
+      if(S.players.some(q=>q.mode==='dead'||q.hp<=0))tr.down=Math.max(tr.down||0,1);
+      S.tvBonusDone=ord&&ord.bonus?!!checkBonus(ord.bonus,tr,S.scn?S.scn.t:0):false;
+      S.tvGoldAtDone=tvTreasure();
+      S.tvOrderDone=true;
+      tvRunSave();
+    }
+    try{
+      // t320: окно «Заказ выполнен!» открывается через 350 мс после выполнения заказа. Если заказ выполнен в конце раунда
+      // (последний герой завершил ход, фаза монстров/подземелья), за это время nextTurn() уже открывает окно передачи хода
+      // «Ход игрока …» / «Начать ход». Раньше окно заказа подменяло его: modal() не закрывает предыдущее окно, его промис
+      // не выполнялся, nextTurn() навсегда оставался в await handoff(), и после «Продолжить заход» фаза оставалась 'handoff'
+      // без окна и без кнопок — ход нельзя было ни начать, ни завершить. То же бывало, если открыто окно боя/ловушки.
+      // Поэтому ждём, пока закончатся фазы монстров, закроется любое открытое окно и пройдёт передача хода.
+      const g=S;
+      for(let i=0;i<2400;i++){
+        if(S!==g||!S||!S.tavern||S._tvEnded||S.over){tvChoiceOpen=false;return;}
+        const open=!$('modal').hidden||!!MODAL;
+        if(!open&&!busy&&S.phase!=='handoff'&&S.phase!=='intro'&&S.dph!=='mon'&&S.dph!=='env')break;
+        await wait(150);
+      }
+    }catch(e){tvChoiceOpen=false;throw e;}
+    if(S.tvFree){tvChoiceOpen=false;return;}
     if(!S.tvOrderDone){
       const ord=S.tavern.order,tr=S.tavern.tr||{down:0,chests:0,pot:0};
       if(S.players.some(q=>q.mode==='dead'||q.hp<=0))tr.down=Math.max(tr.down||0,1);

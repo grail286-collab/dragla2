@@ -2560,3 +2560,31 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 }
 /* t317: кнопка возврата в Таверну того же размера, что круглые кнопки действий справа (58×58) */
 :root button.tvretbtn{width:58px;height:58px;min-width:58px;min-height:58px}
+
+/* ===== t319: плашка героя — 3 коричневых круга как кнопки экипировки, лечение слева, навыки справа ===== */
+#tavern .tv314slot .tv319minis{
+  flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:3px 6px;margin:0 2px 0 0;
+  border-radius:6px;background:rgba(42,24,10,.78);border:1px solid rgba(138,94,48,.55);
+}
+:root #tavern button.tv301mini{
+  width:28px;height:28px;min-width:28px;min-height:28px;aspect-ratio:1/1;flex:0 0 auto;
+  padding:0;margin:0;border-radius:50%;border:1px solid #a8703a;border-image:none;
+  background:rgba(20,10,4,.55);box-shadow:none;cursor:pointer;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+}
+:root #tavern button.tv301mini:hover{filter:brightness(1.15)}
+:root #tavern button.tv301mini:active{transform:scale(.94)}
+#tavern .tv319minis .tv301mini img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+#tavern .tv314cbtn.tv319empty{visibility:hidden;pointer-events:none}
+#tavern .tv314cbtn.tv319heal b.cost{
+  position:absolute;right:-4px;bottom:-3px;top:auto;min-width:18px;height:16px;padding:0 3px;border-radius:8px;
+  background:#f6d98a;color:#2a1a05;border:1.5px solid #6b4306;font-size:9.5px;font-weight:800;line-height:13px;text-align:center;
+}
+#tavern .tv319slotpop{display:flex;flex-direction:column;gap:6px;min-height:0}
+#tavern .tv319slotpop .tvpoolempty{margin:4px 0}
+:root #tavern button.tv314namebtn{
+  display:flex;align-items:baseline;gap:6px;min-width:0;max-width:100%;padding:0;margin:0;min-height:0;
+  border:none;border-image:none;background:none;box-shadow:none;text-align:left;color:#2b1808;text-shadow:none;cursor:pointer;
+}
+:root #tavern button.tv314pick{flex:0 0 auto}
+#tavern .tv314slot>.tv314mid{flex:1 1 auto}

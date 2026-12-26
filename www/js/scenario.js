@@ -276,15 +276,7 @@ function paintActIcons(p,ok){
       else if(a.a==='lever'||a.a==='take')list.push({k:'mech',key,a:[a.r,a.c],h:a.a==='lever'?1.5:1.35,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});
       else if(a.a==='free')list.push({k:'free',key,a:[a.r,a.c],h:1.6,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});
       else if(a.a==='ritual'||a.a==='uncurse'||a.a==='riftInt')list.push({k:'ritual',key,a:[a.r,a.c],h:1.55,d:a.d,t:`${a.q.replace(/\?$/,'')} (${a.sub})`});});}
-  // t280: иконка сундука над всеми видимыми неоткрытыми сундуками на 3D-поле
-  if(S&&!S.over&&$('modal').hidden&&$('mainmenu').hidden&&(!document.getElementById('tavern')||document.getElementById('tavern').hidden)){
-    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-      const x=cell(r,c);
-      if(x&&x.rev&&(x.ev==='chest'||(x.ev==='monster'&&x.mon===7&&!x.visited&&!x.mimicOpen))){
-        list.push({k:'chestpin',key:'cp'+r+','+c,a:[r,c],h:1.15,pin:1,t:'Сундук'});
-      }
-    }
-  }
+  // t280 → t319: значок сундука над обычными сундуками и мимиками убран (3D-модель сундука и открытие не меняются)
   const key=list.map(x=>x.key).join('|');
   if(key===ACTI.key)return;
   ACTI.key=key;ACTI.list=list;L.textContent='';

@@ -377,7 +377,7 @@ function paintMovedie(p){
   if(!hud||!btn)return;
   const show=!!(S&&!introOn&&$('mainmenu').hidden&&!S.over&&p);
   hud.hidden=!show;
-  const tvb=$('tvRetBtn');if(tvb){const ton=!!(show&&S&&S.tavern);tvb.hidden=!ton;if(ton)tvb.classList.toggle('done',!!(S.tvFree||S.tvOrderDone));}
+  const tvb=$('tvRetBtn');if(tvb){const ton=!!(show&&S&&S.tavern&&S.tvFree&&!S._tvEnded&&!S.over);   /* t319: только после «Продолжить заход» */tvb.hidden=!ton;if(ton)tvb.classList.toggle('done',!!(S.tvFree||S.tvOrderDone));}
   if(!show)return;
   btn.style.setProperty('--pc',p?pcol(p):css('--gold'));
   const ready=S.phase==='roll'&&isLocal(p)&&!p.cpu&&!lockedTurn()&&!rolling;
@@ -464,8 +464,9 @@ async function useAbility(){
       boardFull=true;sfx('map');addLog(`${p.name}: «${c.an}» — открыты плиты вокруг.`);render();
       await modal({icon:'◎',tone:'good',img:'img/item-map.jpg',title:c.an,sub,text:'Следопыт читает следы и сквозняки: плиты на 2 клетки вокруг открыты на поле, как по обрывку карты.'});}
     else if(c.ab==='scout'){
-      const v=p.psnTurn?1:1+rnd(4);p.moves+=v;sfx('dice');addLog(`${p.name}: «${c.an}» — лишний бросок d4: ${v}.`);render();
-      await modal({icon:'◎',tone:'good',title:c.an,sub,text:`Лишний бросок d4: ${v}. Ещё ${v} ${plural(v,'шаг','шага','шагов')} в этот ход.`});}
+      const fx=typeof noD4!=='undefined'&&noD4;   // t319: без кубика — ещё личный запас ходов
+      const v=p.psnTurn?1:fx?heroMoves(p):1+rnd(4);p.moves+=v;if(!fx)sfx('dice');addLog(`${p.name}: «${c.an}» — ${fx?'ещё личный запас ходов':'лишний бросок d4'}: ${v}.`);render();
+      await modal({icon:'◎',tone:'good',title:c.an,sub,text:`${fx?'Ещё личный запас ходов':'Лишний бросок d4'}: ${v}. Ещё ${v} ${plural(v,'шаг','шага','шагов')} в этот ход.`});}
   }finally{busy=false;}
   if(S.over)return;
   if(S.phase==='roll'&&wasRoll)showRollPop(p);

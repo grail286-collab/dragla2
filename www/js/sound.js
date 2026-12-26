@@ -194,6 +194,13 @@ async function settingsDlg(){
     box0.appendChild(d);const b=d.querySelector('#autoD4');b.classList.toggle('on',autoD4);
     b.onclick=()=>{setAutoD4(!autoD4);b.textContent=autoD4?'Вкл':'Выкл';b.setAttribute('aria-checked',String(autoD4));b.classList.toggle('on',autoD4);try{sfx('coins');}catch(e){}};
   }
+  if(box0&&typeof noD4!=='undefined'){
+    const d=document.createElement('div');d.className='autorow';
+    const mvTxt=(typeof HERO_CLASSES!=='undefined'?HERO_CLASSES:[]).map(c=>`${c.cls} ${c.mv||3}`).join(' · ');
+    d.innerHTML=`<label for="noD4"><i>🚶</i>Ходы без кубика</label><button type="button" class="autotgl" id="noD4" role="switch" aria-checked="${noD4}">${noD4?'Вкл':'Выкл'}</button><small>Герои ходят на личный запас ходов без броска кубика${mvTxt?`<br>${mvTxt}`:''}</small>`;
+    box0.appendChild(d);const b=d.querySelector('#noD4');b.classList.toggle('on',noD4);
+    b.onclick=()=>{setNoD4(!noD4);b.textContent=noD4?'Вкл':'Выкл';b.setAttribute('aria-checked',String(noD4));b.classList.toggle('on',noD4);try{sfx('coins');}catch(e){}};
+  }
   if(box0&&typeof tipsOn!=='undefined'){
     const d=document.createElement('div');d.className='autorow';
     d.innerHTML=`<label for="tipsTgl"><i>💡</i>Подсказки</label><button type="button" class="autotgl" id="tipsTgl" role="switch" aria-checked="${tipsOn}">${tipsOn?'Вкл':'Выкл'}</button><small>Игровые подсказки во всех режимах (Таверна, Спуск, Арена)</small>`;
