@@ -2588,3 +2588,35 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 }
 :root #tavern button.tv314pick{flex:0 0 auto}
 #tavern .tv314slot>.tv314mid{flex:1 1 auto}
+
+/* ===== t321: новая плашка героя в «Отряде» — имя сверху, портрет + столбик ❤️/🛡️/➜, три круглые кнопки справа ===== */
+#tavern .tv314slot.tv321card{flex-direction:column;align-items:stretch;justify-content:center;gap:1px;padding:0 2px}
+:root #tavern button.tv321name{
+  flex:0 0 auto;align-self:center;max-width:100%;padding:0 8px;margin:0;min-height:0;
+  border:none;border-image:none;background:none;box-shadow:none;cursor:pointer;
+  font-size:15px;font-weight:900;line-height:1.15;color:#2b1808;text-shadow:0 1px 0 rgba(255,240,200,.55);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;
+}
+#tavern .tv321row{flex:1 1 auto;min-height:0;display:flex;align-items:center;gap:8px;width:100%}
+#tavern .tv321card .tv314pick{flex:0 0 auto}
+#tavern .tv321stats{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+#tavern .tv321st{display:flex;align-items:center;gap:5px;line-height:1;color:#2b1808;font-weight:900;font-size:14px}
+#tavern .tv321st b{font-weight:900;font-variant-numeric:tabular-nums}
+#tavern .tv321ic{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;font-size:14px;line-height:1}
+#tavern .tv321arrow{color:#1d1208;font-size:17px;font-weight:900}
+#tavern .tv321hp.low b{color:#b3121a}
+#tavern .tv321arm .armsh{width:18px;height:21px;position:relative;display:inline-flex;align-items:center;justify-content:center}
+#tavern .tv321arm .armsh svg{width:18px;height:21px;display:block}
+#tavern .tv321arm .armsh b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.8);padding-bottom:2px}
+#tavern .tv321acts{gap:5px;margin-left:auto}
+#tavern .tv314cbtn.tv319empty{width:46px;height:46px;min-width:46px;min-height:46px;flex:0 0 auto}
+#tavern .tv321gorow{display:flex;align-items:stretch;gap:8px;width:100%}
+:root #tavern .tv321gorow .tv321invbtn{flex:1 1 0;min-width:0;min-height:44px;padding:4px 6px;font-size:12.5px;white-space:nowrap}
+:root #tavern .tv321gorow .tv301go{flex:1 1 0;min-width:0;width:auto;max-width:none;margin:0}
+#tavern .tv321gearsec{display:flex;flex-direction:column;gap:4px}
+#tavern .tv321gearempty{font-size:11.5px;padding:4px 6px}
+/* t321: шапка Лавки — подпись «После похода» целиком, кнопки «Обновить» и «Инвентарь группы (N)» без обрезания */
+#tavern .tv301shoptools{flex-wrap:nowrap;gap:4px}
+#tavern .tv301shoptools .tv301shopnote{flex:0 0 auto;overflow:visible;text-overflow:clip;font-size:10.5px}
+#tavern .tv301shoptools .tvbuy{padding:2px 5px;font-size:10.5px;white-space:nowrap}
+

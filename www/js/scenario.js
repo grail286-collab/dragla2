@@ -149,9 +149,9 @@ async function descAction(k,d={}){
       const rb=roleB(p,'warrior'),b=(p.luck>0?3:0)+curseB(p)+rb;let okd=false;   // t311: без скрипа двери при открытии зала
       if(doorStrong(p)){okd=true;sfx('success');const who=p.cls==='orc'?'Берсерк':'Воин';   // t217: без проверки и без броска
         addLog(`${p.name} (${who}) выбивает заклинившую дверь без проверки: дверь с треском распахнулась!`);
-        await modal({icon:'⛓',tone:'good',img:'img/secret_door.jpg',title:'Заклинившая дверь',sub:`Действие · ${p.name}`,text:`${who} налегает плечом — и дверь с треском распахивается. Без проверки.`});}
+        await modal({icon:'⛓',tone:'good',img:'img/ev-door-jammed.jpg',imgTall:true,title:'Заклинившая дверь',sub:`Действие · ${p.name}`,text:`${who} налегает плечом — и дверь с треском распахивается. Без проверки.`});}
       else
-      await modal({icon:'⛓',tone:'fire',img:'img/secret_door.jpg',title:'Заклинившая дверь',sub:`Действие · ${p.name}`,
+      await modal({icon:'⛓',tone:'fire',img:'img/ev-door-jammed.jpg',imgTall:true,title:'Заклинившая дверь',sub:`Действие · ${p.name}`,
         text:`Дверь перекосило в петлях — открыть её можно только силой. Сила d20 против ${JAM.dc}.\n\nПровал — действие потрачено; попробовать снова можно в следующий ход (или другим героем).`,
         roll:{st:'str',pl:p,dc:JAM.dc,bonus:b,bonusText:[p.luck>0?'амулет':'',curseB(p)?penLabel(p):'',rb?'воин +1':''].filter(Boolean).join(', '),forced:p.jinxTurn?1:0,outcome:(r,win)=>{
           if(p.luck>0)p.luck--;okd=win;const s2=win?'Дверь с треском распахнулась!':'Дверь не поддалась.';if(win)sfx('success');

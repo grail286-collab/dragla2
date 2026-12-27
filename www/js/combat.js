@@ -479,8 +479,15 @@ function shotLine(p,r0,c0,r1,c1,wo){   // t174: wo — видимость тол
   while(ix<nx||iy<ny){
     const a=(1+2*ix)*ny,b=(1+2*iy)*nx;
     if(a===b){   // прямая проходит точно через угол клетки
-      if(!passOpen(r,c,hs)||!passOpen(r,c,vs)||!passOpen(r,c+sx,vs)||!passOpen(r+sy,c,hs))return false;
-      if(blk(r,c+sx)||blk(r+sy,c))return false;
+      /* t321: раньше требовались все четыре прохода вокруг угла — выстрел по диагонали срывался, если стена лишь касается угла
+         (например, стена сбоку от лучницы), хотя линия шла через открытые клетки. Теперь угол закрыт, только если стена
+         перекрывает обе стороны: закрыты оба выхода из текущей клетки или оба входа в диагональную. Фигура на одной из боковых
+         клеток по-прежнему закрывает линию только если закрыты обе боковые клетки (сквозь одну фигуру по касательной стрела проходит). */
+      const oA=passOpen(r,c,hs),oB=passOpen(r,c,vs),oC=passOpen(r,c+sx,vs),oD=passOpen(r+sy,c,hs);
+      if((!oA&&!oB)||(!oC&&!oD))return false;
+      if(!oA&&!oD)return false;   // стена вдоль стороны c+sx насквозь
+      if(!oB&&!oC)return false;   // стена вдоль стороны r+sy насквозь
+      if(blk(r,c+sx)&&blk(r+sy,c))return false;
       r+=sy;c+=sx;ix++;iy++;}
     else if(a<b){if(!passOpen(r,c,hs))return false;c+=sx;ix++;}
     else{if(!passOpen(r,c,vs))return false;r+=sy;iy++;}

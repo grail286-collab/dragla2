@@ -48,7 +48,7 @@ function greedLoot(q){
   return l;
 }
 const scrollTargets=(c,id)=>S.players.filter(q=>q!==c&&alive(q)).map(q=>({q,why:warded(q)?'его хранит камень судьбы':SCROLLS[id].ok?SCROLLS[id].ok(c,q):''}));
-const canReadScroll=p=>!!(p&&alive(p)&&p.scrolls&&p.scrolls.length&&(p.scrollTurn!==S.turnNo||abilOk(p,'quickread'))&&['roll','move','lair'].includes(S.phase)&&!busy&&!rolling);
+const canReadScroll=p=>!!(p&&alive(p)&&p.scrolls&&p.scrolls.length&&(p.scrollTurn!==S.turnNo||(p.qrTurn===S.turnNo))&&['roll','move','lair'].includes(S.phase)&&!busy&&!rolling);
 function scrollBagHtml(p){
   const cnt={};p.scrolls.forEach(id=>cnt[id]=(cnt[id]||0)+1);
   return Object.keys(cnt).map(id=>`<b>${SCROLLS[id].n}</b>${cnt[id]>1?` ×${cnt[id]}`:''} — ${SCROLLS[id].d}`).join('<br><br>');
@@ -57,7 +57,7 @@ function scrollBagHtml(p){
 async function openScrollBag(){
   const p=P();
   if(!p.scrolls||!p.scrolls.length){await modal({icon:'§',iconImg:'img/ic-scroll.webp?v=t186',iconCls:'ic',tone:'gold',title:'Сумка свитков',sub:p.name,text:'Сумка пуста. Свитки попадаются в подземелье.'});return false;}
-  if(p.scrollTurn===S.turnNo&&!abilOk(p,'quickread')){await modal({icon:'§',iconImg:'img/ic-scroll.webp?v=t186',iconCls:'ic',tone:'gold',title:'Сумка свитков',sub:p.name,html:`<p style="margin:0 0 10px">В этот ход ты уже читал свиток. Следующий — в свой следующий ход.</p><div class="scrolls">${scrollBagHtml(p)}</div>`});return false;}
+  if(p.scrollTurn===S.turnNo&&!(p.qrTurn===S.turnNo)){await modal({icon:'§',iconImg:'img/ic-scroll.webp?v=t186',iconCls:'ic',tone:'gold',title:'Сумка свитков',sub:p.name,html:`<p style="margin:0 0 10px">В этот ход ты уже читал свиток. Следующий — в свой следующий ход.</p><div class="scrolls">${scrollBagHtml(p)}</div>`});return false;}
   const ids=[...new Set(p.scrolls)];
   const v=await modal({icon:'§',iconImg:'img/ic-scroll.webp?v=t186',iconCls:'ic',tone:'gold',title:'Сумка свитков',sub:`${p.name} · ${p.scrolls.length} шт.`,
     html:`<p style="margin:0 0 6px;color:var(--muted)">Один свиток за ход. После прочтения он исчезает.</p>`,

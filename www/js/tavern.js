@@ -952,10 +952,10 @@
     }
     {const w=h.eq&&h.eq.weapon?gearById(h.eq.weapon):null; dmgStep=(w&&w.dmgStep>0&&canHeroUseGear(h,w).ok)?w.dmgStep:5;}   // t290: без оружия шаг 5
     const armMax=arm>0?arm:1;
-    const maxHp=Math.max(1,(typeof MAXHP!=='undefined'?MAXHP:3)+hp-(h.injured?1:0));
+    const maxHp=Math.max(1,(typeof MAXHP!=='undefined'?MAXHP:3)+hp);   // t321: гибель больше не снижает максимум — герой возвращается с 1 ♥ из полного максимума
     const baseHp=(typeof MAXHP!=='undefined'?MAXHP:3)+hp;
     const wfx=weaponFxOf(h),fxCd=(wfx&&wfx.cdRed>0)?wfx.cdRed:0;   // t298: −КД от посохов
-    return{st,hp,hpBonus:hp-(h.injured?1:0),cdRed,fxCd,maxHp,baseHp,arm,armMax,dmgStep};
+    return{st,hp,hpBonus:hp,cdRed,fxCd,maxHp,baseHp,arm,armMax,dmgStep};   // t321
   }
 
   function canLvlUp(h){
@@ -1125,23 +1125,29 @@
       }
       const h=tv.heroes[hid],c=HERO_CLASSES[h.id],b=heroBonuses(h);
       const lvlReady=canLvlUp(h),skPts=skillPtsOf(h);
-      return `<div class="tv314slot on ${lvlReady||skPts?'lvlup':''}">
-        <button type="button" class="tv314pick" data-pswap="${idx}" aria-label="Слот ${idx+1}: ${esc(c.cls)} — сменить или нанять героя">
-          <span class="tv314av">
-            <img src="${PORTRAITS[h.id]}" alt="">
-            <span class="tvslotlvl">Ур.${h.lvl}</span>
-            ${lvlReady?'<span class="tvslotup" title="Готов уровень">⬆</span>':''}
-            ${h.injured?'<span class="tvslotinj" title="Травма −1 ♥">🩹</span>':''}
+      const inj=!!h.injured;   // t321: после гибели герой в Таверне с 1 ♥
+      const hpTxt=inj?`1/${b.baseHp}`:`${b.baseHp}`;
+      return `<div class="tv314slot on tv321card ${lvlReady||skPts?'lvlup':''}${inj?' inj':''}">
+        <button type="button" class="tv321name" data-pswap="${idx}" aria-label="${esc(c.cls)} — сменить или нанять героя">${esc(c.cls)}</button>
+        <div class="tv321row">
+          <button type="button" class="tv314pick" data-pswap="${idx}" aria-label="Слот ${idx+1}: ${esc(c.cls)} — сменить или нанять героя">
+            <span class="tv314av">
+              <img src="${PORTRAITS[h.id]}" alt="">
+              <span class="tvslotlvl">Ур.${h.lvl}</span>
+              ${lvlReady?'<span class="tvslotup" title="Готов уровень">⬆</span>':''}
+            </span>
+          </button>
+          <span class="tv321stats" aria-label="Здоровье ${hpTxt}, броня ${b.armMax}, ходов ${c.mv||3}">
+            <span class="tv321st tv321hp${inj?' low':''}" title="${inj?'Погиб в походе — 1 ♥, нужно лечение':'Здоровье'}"><i class="tv321ic">❤️</i><b>${hpTxt}</b></span>
+            <span class="tv321st tv321arm" title="Броня">${armShield(null,b.armMax,'tv')}</span>
+            <span class="tv321st tv321mv" title="Личный запас ходов"><i class="tv321ic tv321arrow">➜</i><b>${c.mv||3}</b></span>
           </span>
-        </button>
-        <span class="tv314mid">
-          <button type="button" class="tv314name tv314namebtn" data-pswap="${idx}" aria-label="${esc(c.cls)} — сменить или нанять героя"><b>${esc(c.cls)}</b><small>♥${b.maxHp} ${armShield(null,b.armMax,'tv')}</small></button>
-          <span class="tv301minis tv319minis">${gearMini(h,'weapon')}${gearMini(h,'armor')}${gearMini(h,'amulet')}</span>
-        </span>
-        <div class="tv314acts">
-          ${lvlReady?`<button type="button" class="tv314lvlbtn" data-lvl="${h.id}" title="Повысить уровень до ${h.lvl+1}" aria-label="Повысить уровень">⬆</button>`:''}
-          ${h.injured?`<button type="button" class="tv314cbtn tv319heal" data-heal="${h.id}" aria-label="Лечить: ${esc(c.cls)} (${HEAL_COST} 🪙)" title="Лечить · ${esc(c.cls)} · ${HEAL_COST} 🪙"><img src="img/btn-heal.webp" alt=""><b class="cost">${HEAL_COST}</b></button>`:`<span class="tv314cbtn tv319empty" aria-hidden="true"></span>`}
-          <button type="button" class="tv314cbtn ${skPts?'glow':''}" data-skills="${h.id}" aria-label="Навыки: ${esc(c.cls)}" title="Навыки · ${esc(c.cls)}"><img src="img/btn-skills.webp" alt="">${skPts?`<b>+${skPts}</b>`:''}</button>
+          <div class="tv314acts tv321acts">
+            ${lvlReady?`<button type="button" class="tv314lvlbtn" data-lvl="${h.id}" title="Повысить уровень до ${h.lvl+1}" aria-label="Повысить уровень">⬆</button>`:''}
+            ${inj?`<button type="button" class="tv314cbtn tv319heal" data-heal="${h.id}" aria-label="Лечить: ${esc(c.cls)} (${HEAL_COST} 🪙)" title="Лечить · ${esc(c.cls)} · ${HEAL_COST} 🪙"><img src="img/btn-heal.webp" alt=""><b class="cost">${HEAL_COST}</b></button>`:`<span class="tv314cbtn tv319empty" aria-hidden="true"></span>`}
+            <button type="button" class="tv314cbtn tv321gear" data-gearpop="${h.id}" aria-label="Снаряжение: ${esc(c.cls)}" title="Снаряжение · ${esc(c.cls)}"><img src="img/btn-gear.webp" alt=""></button>
+            <button type="button" class="tv314cbtn ${skPts?'glow':''}" data-skills="${h.id}" aria-label="Навыки: ${esc(c.cls)}" title="Навыки · ${esc(c.cls)}"><img src="img/btn-skills.webp" alt="">${skPts?`<b>+${skPts}</b>`:''}</button>
+          </div>
         </div>
       </div>`;
     }).join('');
@@ -1155,7 +1161,10 @@
       </div>
       <div class="tv314frame tv314goframe">
         ${o?`<div class="tv314ordhint">Контракт: <b>${esc(o.n)}</b></div>`:''}
-        <button type="button" class="tvgo tv301go" data-a="go" ${canGo?'':'disabled'}>В поход (${pIds.length}/4)</button>
+        <div class="tv321gorow">
+          <button type="button" class="tvbuy tv321invbtn" data-poolopen="1">🎒 Инвентарь группы (${tv.bag.length+poolConsCount(tv)})</button>
+          <button type="button" class="tvgo tv301go" data-a="go" ${canGo?'':'disabled'}>В поход (${pIds.length}/4)</button>
+        </div>
       </div>
     </div>`;
   }
@@ -1222,7 +1231,7 @@
         const it=consById(id),lock=it.rank>rk,cnt=(tv.cons&&tv.cons[it.id])||0;
         return `<button type="button" class="tv301row ${on?'on':''} ${lock?'lock':''}" data-ssel="${key}">
           <img class="tvgimg sm rar-1" src="${it.img}" alt="">
-          <span class="tv301rtxt"><b>${esc(it.n)}${cnt?` <em>×${cnt}</em>`:''}</b><small>${esc(shopShort(it,true))}</small></span>
+          <span class="tv301rtxt"><b>${esc(it.n)}${cnt?` <em>×${cnt}</em>`:''}</b></span>
           <span class="tv301rprice">${lock?`Ранг ${it.rank}`:`${it.cost} <img class="tv304ic sm" src="img/tavern/tv-gold.webp" alt="">`}</span>
         </button>`;
       }
@@ -1234,7 +1243,7 @@
       else price=`${it.cost} <img class="tv304ic sm" src="img/tavern/tv-gold.webp" alt="">`;
       return `<button type="button" class="tv301row rar-row-${it.rar} ${on?'on':''} ${lock?'lock':''} ${!lock&&!inStock?'nostock':''}" data-ssel="${key}">
         <img class="tvgimg sm rar-${it.rar}" src="${it.img}" alt="">
-        <span class="tv301rtxt"><b class="rar-t-${it.rar}">${esc(it.n)}</b>${inPool?` <em>×${inPool}</em>`:''}<small>${esc(shopShort(it,false))}</small></span>
+        <span class="tv301rtxt"><b class="rar-t-${it.rar}">${esc(it.n)}</b>${inPool?` <em>×${inPool}</em>`:''}</span>
         <span class="tv301rprice">${price}</span>
       </button>`;
     }).join('');
@@ -1305,7 +1314,7 @@
     const poolBody=(poolConsRows||poolGearRows)
       ?`<div class="tvpoollist">${poolGearRows}${poolConsRows}</div>`
       :`<div class="tvpoolempty">Общий пул пока пуст. Купленные вещи появятся здесь — раздайте их героям в «Отряде».</div>`;
-    SHOP_POOL_HTML=`<div class="tvpophd"><div class="tvpoptit">🎒 Общий пул группы · ${poolTotal?`${poolTotal} шт.`:'пусто'}</div><button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button></div>
+    SHOP_POOL_HTML=`<div class="tvpophd"><div class="tvpoptit">🎒 Инвентарь группы · ${poolTotal?`${poolTotal} шт.`:'пусто'}</div><button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button></div>
       <div class="tv301poolbody">${poolBody}</div>
       <button type="button" class="tvpopx" data-pop="close">Готово</button>`;
 
@@ -1313,9 +1322,9 @@
       <div class="tv314frame tv301shopbar">
         <div class="tv314shoptabs" role="tablist">${chips}</div>
         <div class="tv301shoptools">
-          <span class="tv301shopnote">${SHOP_FLT==='show'?'Обновляется после похода':`Ранг гильдии ${rk}`}</span>
+          <span class="tv301shopnote">${SHOP_FLT==='show'?'После похода':`Ранг гильдии ${rk}`}</span>
           ${SHOP_FLT==='show'?`<button type="button" class="tvbuy tvreroll" data-shopreroll="1" ${tv.gold<SHOP_REROLL?'disabled':''}>Обновить · ${SHOP_REROLL} 🪙</button>`:''}
-          <button type="button" class="tvbuy tv301poolbtn" data-poolopen="1">🎒 Пул (${poolTotal})</button>
+          <button type="button" class="tvbuy tv301poolbtn" data-poolopen="1">🎒 Инвентарь группы (${poolTotal})</button>
         </div>
       </div>
       <div class="tv314frame tv314listframe">
@@ -1442,6 +1451,45 @@
         ${curId!=null?`<button type="button" class="danger" data-unslot="${slotIdx}">Убрать из слота</button>`:''}
         <button type="button" class="tvpopx" data-pop="close">Закрыть</button>
       </div>`,true);
+  }
+
+  // t321: окно снаряжения героя по кнопке «два меча» — все 3 слота, надеть / заменить / снять из инвентаря группы
+  let GEAR_POP=null;
+  function openHeroGearPop(hid){
+    const tv=load(),h=tv.heroes[hid];if(!h)return;
+    GEAR_POP=hid;
+    const c=HERO_CLASSES[h.id];
+    const secs=['weapon','armor','amulet'].map(sl=>{
+      const curId=h.eq&&h.eq[sl],cur=curId?gearById(curId):null;
+      const curHtml=cur
+        ?`<div class="tvinvrow tv319cur rar-row-${cur.rar}">
+            <img class="tvgimg sm rar-${cur.rar}" src="${cur.img}" alt="">
+            <div class="tvpoolinf"><b class="rar-t-${cur.rar}">${esc(cur.n)}</b><small>Надето · ${RAR_N[cur.rar]} · ${esc(cur.d)}</small>${gearFxHtml(cur)}</div>
+            <button type="button" class="tvinvact" data-slotun="${h.id}:${sl}">Снять</button>
+          </div>`
+        :`<div class="tvinvrow tv319cur"><div class="tvpoolinf"><b>Ничего не надето</b><small>${SLOT_N[sl]} свободен</small></div></div>`;
+      const pool=tv.bag.map((id,idx)=>({id,idx,it:gearById(id)})).filter(x=>x.it&&x.it.slot===sl)
+        .map(x=>({...x,use:canHeroUseGear(h,x.it)}))
+        .sort((a,b)=>(b.use.ok-a.use.ok)||(a.idx-b.idx));
+      const rows=pool.map(({idx,it,use})=>{
+        const ml=gearMinLvl(it),cls=gearAllowedCls(it);
+        return `<div class="tvinvrow ${use.ok?'':'tvlocked'}" ${use.ok?'':`title="${esc(use.why)}"`}>
+          <img class="tvgimg sm rar-${it.rar}" src="${it.img}" alt="">
+          <div class="tvpoolinf"><b class="rar-t-${it.rar}">${esc(it.n)}</b><small>${RAR_N[it.rar]} · ${esc(it.d)}</small>
+            ${gearFxHtml(it)}
+            <small class="tvreqline">${ml>1?`Ур. ${ml}+`:''}${ml>1&&cls?' · ':''}${cls?`Для: ${esc(gearClsLabel(it))}`:''}${use.ok?'':` · <b class="tvwhy">${esc(use.why)}</b>`}</small></div>
+          ${use.ok?`<button type="button" class="tvinvact" data-sloteq="${h.id}:${idx}:${sl}">${cur?'Заменить':'Надеть'}</button>`:`<button type="button" class="tvinvact tvno" disabled>Недоступно</button>`}
+        </div>`;
+      }).join('');
+      return `<div class="tv321gearsec" data-gearsec="${sl}">
+        <div class="tvsubsec">${SLOT_N[sl]}</div>
+        ${curHtml}
+        ${rows?`<div class="tvpoollist">${rows}</div>`:`<div class="tvpoolempty tv321gearempty">В инвентаре группы нет предметов для этого слота.</div>`}
+      </div>`;
+    }).join('');
+    showPop(`<div class="tvpophd"><div class="tvpoptit">⚔ Снаряжение · ${esc(c.cls)}</div><button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button></div>
+      <div class="tv319slotpop tv321gearpop" data-gearpop-open="${h.id}">${secs}</div>
+      <button type="button" class="tvpopx" data-pop="close">Готово</button>`,true);
   }
 
   // t319: окно экипировки одного слота героя (клик по коричневому кругу на плашке)
@@ -1757,6 +1805,7 @@
       }
 
       // t268: инвентарь героя
+      if(b.dataset.gearpop!=null){openHeroGearPop(+b.dataset.gearpop);return;}
       if(b.dataset.eqslot){openSlotGearPop(+b.dataset.h,b.dataset.eqslot);return;}
       if(b.dataset.slotshop){hidePop();TAB='shop';SHOP_FLT='show';paint();return;}
       if(b.dataset.sloteq){
@@ -1767,7 +1816,7 @@
           if(!use.ok){toast(`${it.n}: ${use.why}.`,2200);return;}
           tv.bag.splice(+bi,1);
           const prev=h.eq[sl];if(prev)tv.bag.push(prev);
-          h.eq[sl]=it.id;save();paint();openSlotGearPop(+hid,sl);
+          h.eq[sl]=it.id;save();paint();if(GEAR_POP===+hid)openHeroGearPop(+hid);else openSlotGearPop(+hid,sl);
           if(typeof sfx==='function')sfx('btn');
           toast(`${HERO_CLASSES[h.id].cls} надевает: ${it.n}.`,1800);
         }
@@ -1775,7 +1824,7 @@
       }
       if(b.dataset.slotun){
         const [hid,sl]=b.dataset.slotun.split(':'),h=tv.heroes[+hid];
-        if(h&&h.eq[sl]){tv.bag.push(h.eq[sl]);h.eq[sl]=null;save();paint();openSlotGearPop(+hid,sl);toast('Предмет возвращён в общий пул.',1600);}
+        if(h&&h.eq[sl]){tv.bag.push(h.eq[sl]);h.eq[sl]=null;save();paint();if(GEAR_POP===+hid)openHeroGearPop(+hid);else openSlotGearPop(+hid,sl);toast('Предмет возвращён в инвентарь группы.',1600);}
         return;
       }
       if(b.dataset.inv!=null){openInvPop(+b.dataset.inv);return;}
@@ -1957,7 +2006,7 @@
       q.fxCd=b.fxCd||0;
       q.armMax=b.arm>0?b.arm:1;q.arm=q.armMax;   // t290: броня полная на старте похода
       q.dmgStep=b.dmgStep>0?b.dmgStep:5;
-      q.hp=maxHP(q);
+      q.hp=h.injured?1:maxHP(q);   // t321: погибший в прошлом походе начинает следующий с 1 ♥
       // t270/t311: проксируем расходники и свитки каждого героя на общую сумку отряда S.tavern.pool
       if(!Array.isArray(pool.scrolls))pool.scrolls=[];
       ['potions','medkit','hasteP','lockpick','luck'].forEach(k=>{
@@ -2164,7 +2213,7 @@
     if(rankUnlocked.length)lines.push(`<p class="tvsumnote good">✨ Новый герой в Таверне: ${esc(rankUnlocked.map(u=>HERO_CLASSES[u.id].cls).join(', '))}!</p>`);
     if(prisUnlocked)lines.push(`<p class="tvsumnote good">🤝 Спасённый пленник присоединился к отряду: ${esc(HERO_CLASSES[prisUnlocked.id].cls)}!</p>`);
     if(lvlNames.length)lines.push(`<p class="tvsumnote good">⬆ Готовы к повышению уровня: ${esc(lvlNames.join(', '))}.</p>`);
-    if(injuredNames.length)lines.push(`<p class="tvsumnote bad">🩹 Получили травму (−1 ♥): ${esc(injuredNames.join(', '))}. Вылечите в Таверне или дайте отдохнуть 1 поход.</p>`);
+    if(injuredNames.length)lines.push(`<p class="tvsumnote bad">🩹 Погибли и вернулись с 1 ♥: ${esc(injuredNames.join(', '))}. Вылечите в Таверне или дайте отдохнуть 1 поход.</p>`);
     if(healedNames.length)lines.push(`<p class="tvsumnote">💚 Отдохнули и выздоровели в Таверне: ${esc(healedNames.join(', '))}.</p>`);
 
     await modal({

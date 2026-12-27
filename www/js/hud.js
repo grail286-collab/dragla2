@@ -93,7 +93,7 @@ function whyScroll(p,id){
     if(S.phase==='tp')return 'сейчас выбери клетку';
     return 'сейчас нельзя';
   }
-  if(p.scrollTurn===S.turnNo&&!abilOk(p,'quickread'))return 'уже читал в этот ход';
+  if(p.scrollTurn===S.turnNo&&p.qrTurn!==S.turnNo)return 'уже читал в этот ход';   // t321: второй свиток — только после активного «Быстрого чтения»
   const sc=SCROLLS[id];if(!sc)return 'сейчас нельзя';
   if(sc.t==='self'&&sc.self){const w=sc.self(p);if(w)return w;}
   if(coopOn()&&id==='necro'){
@@ -438,6 +438,10 @@ $('csbody').addEventListener('click',e=>{
 function abilPhase(p){
   const c=clsOf(p);if(!c||c.kind!=='active'||!alive(p))return 'сейчас нельзя';
   if(c.ab==='brew')return ['roll','move','exit'].includes(S.phase)?'':'сейчас нельзя';
+  if(c.ab==='quickread'){   // t321: «Быстрое чтение» — активное
+    if(!['roll','move'].includes(S.phase))return 'сейчас нельзя';
+    if(p.qrTurn===S.turnNo)return 'уже применено в этот ход';
+    return '';}
   if(c.ab==='scout'){
     if(coopOn())return S.phase==='move'&&p.ap&&(S.dph||'hero')==='hero'?'':'после броска d4';
     if(p.mode==='room')return 'в логове не нужно';
@@ -456,8 +460,15 @@ async function useAbility(){
   const pop=$('rollpop'),wasRoll=S.phase==='roll';if(pop)pop.hidden=true;
   if(typeof closeCharSheet==='function')closeCharSheet();
   busy=true;try{
-    abilUse(p);const sub=`${c.cls} · ${p.name}`;
-    if(c.ab==='brew'){p.potions=(p.potions||0)+1;sfx('potion');addLog(`${p.name}: «${c.an}» — сварено зелье здоровья.`);render();
+    if(c.ab!=='quickread')abilUse(p);const sub=`${c.cls} · ${p.name}`;
+    if(c.ab==='quickread'){   // t321
+      p.qrTurn=S.turnNo;
+      if(p.scrollTurn===S.turnNo)abilUse(p);   // второй свиток в этот ход уже разрешён — способность потрачена
+      try{sfx('scroll');}catch(e){}
+      addLog(`${p.name}: «${c.an}» — можно прочитать второй свиток в этот ход.`);render();
+      await modal({icon:'§',iconImg:'img/btn-quickread.webp',iconCls:'ic',tone:'gold',title:c.an,sub,text:'Чародейка быстро пробегает свиток глазами: в этот ход можно прочитать ещё один свиток. Способность — раз за этаж.'});
+    }
+    else if(c.ab==='brew'){p.potions=(p.potions||0)+1;sfx('potion');addLog(`${p.name}: «${c.an}» — сварено зелье здоровья.`);render();
       await modal({icon:'⚗',tone:'good',img:'img/item-potion.jpg',title:c.an,sub,text:'Пара склянок, щепоть грибной пыли — и в сумке новое зелье здоровья ✚. Выпить его можно кнопкой с зельем внизу.'});}
     else if(c.ab==='scout'&&!coopOn()){
       for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++)if(walkable(p.r+dr,p.c+dc))reveal(p.r+dr,p.c+dc,p.mode);
@@ -478,7 +489,8 @@ async function useScrollBag(d={}){
   const pop=$('rollpop'),wasRoll=S.phase==='roll';if(pop)pop.hidden=true;
   if(typeof closeCharSheet==='function')closeCharSheet();
   busy=true;try{
-    if(d.id){if(!(p.scrolls||[]).includes(d.id)||(p.scrollTurn===S.turnNo&&!abilOk(p,'quickread')))return;await castScroll(p,d.id);}
+    if(d.id){if(!(p.scrolls||[]).includes(d.id)||(p.scrollTurn===S.turnNo&&p.qrTurn!==S.turnNo))return;   // t321
+    await castScroll(p,d.id);}
     else await openScrollBag();
   }finally{busy=false;}
   if(p.mode==='dead'||p.mode==='home'){nextTurn();return;}

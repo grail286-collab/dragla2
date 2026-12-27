@@ -42,13 +42,15 @@
   function hasNode(p, id){ return heroSkillIds(p).includes(id); }
 
   // Спецификация каждого из 72 узлов (активка или пассивка, зона, КД, стоимость ОД, раз за партию)
-  const PASSIVE_GROUPS = new Set(['bleed','aura','def']);   // t294: «Сквозной выстрел» — активное умение
+  const PASSIVE_GROUPS = new Set([]);   // t321: пассивных умений больше нет — «Рваные раны», «Огненная аура», «Защитник» стали активными стойками
   const ONCE_IDS = new Set(['mage_hearth_1','mage_wpn_2','mage_phoenix_3','seer_cocoon_1','seer_wpn_2','seer_vow_3']);
 
   function specOf(n){
     if(!n) return null;
     const id = n.id, g = n.group, t = n.tier;
-    if(PASSIVE_GROUPS.has(g)) return {id, passive:true, node:n};
+    if(g==='bleed') return {id, kind:'orc_bleed', self:true, cost:'act', cd:4, turns:3, node:n};   // t321: активная стойка
+    if(g==='aura')  return {id, kind:'mage_aura', self:true, cost:'act', cd:4, turns:3, node:n};   // t321
+    if(g==='def')   return {id, kind:'grd_def',   self:true, cost:'act', cd:4, turns:3, node:n};   // t321
     // Алхимик
     if(g==='heal')  return {id, kind:'alch_heal', zone:t===1?'1x1':t===2?'1x2':'2x2', range:3, cost:'act', cd:4, cells:true, node:n};
     if(g==='oil')   return {id, kind:'alch_oil',  zone:t===1?'1x1':t===2?'1x2':'2x2', range:3, cost:'act', cd:4, cells:true, potMat:'oil', node:n};
@@ -781,6 +783,25 @@
         addLog(`${p.name}: «${node.name}» — поле 2×2 на 3 хода (лечение +1 ♥ и снятие эффектов).`);
         toast(`🔥 ${node.name}: поле 2×2 на 3 хода!`, 2400);
       }
+      // t321: бывшие пассивки — активные стойки на 3 хода
+      else if(sp.kind === 'orc_bleed'){
+        p.bleedStance = sp.turns;
+        if(typeof sfx==='function') sfx('sword');
+        addLog(`🩸 ${p.name}: «${node.name}» — стойка на ${sp.turns} х.: успешные удары в ближнем бою вызывают кровотечение.`);
+        toast(`🩸 ${node.name}: стойка на ${sp.turns} х.`, 2400);
+      }
+      else if(sp.kind === 'mage_aura'){
+        p.auraStance = sp.turns;
+        if(typeof sfx==='function') sfx('success');
+        addLog(`🔥 ${p.name}: «${node.name}» — аура на ${sp.turns} х.: монстр, ранивший её в ближнем бою, получает ответный урон.`);
+        toast(`🔥 ${node.name}: аура на ${sp.turns} х.`, 2400);
+      }
+      else if(sp.kind === 'grd_def'){
+        p.defStance = sp.turns;
+        if(typeof sfx==='function') sfx('shield');
+        addLog(`🛡 ${p.name}: «${node.name}» — стойка на ${sp.turns} х.: если рядом ранят соратника, Страж отвечает ударом.`);
+        toast(`🛡 ${node.name}: стойка на ${sp.turns} х.`, 2400);
+      }
       else if(sp.kind === 'mage_wpn'){
         for(const q of S.players) if(alive(q)) q.fireWpn = sp.turns;
         if(typeof sfx==='function') sfx('success');
@@ -1016,7 +1037,7 @@
   function onMeleeHit(p, mx){
     if(!active() || !p || !mx || !isFoe(mx) || (mx.hp||0)<=0) return;
     // Берсерк: Рваные раны I–III
-    const bt = groupTier(p, 'bleed');
+    const bt = (p.bleedStance||0) > 0 ? groupTier(p, 'bleed') : 0;   // t321: только пока активна стойка
     if(bt > 0){
       const bdur = [0, 2, 3, 3][bt];   // t287: 2/3/3 хода
       mx.bld = Math.max(mx.bld||0, bdur);
@@ -1042,7 +1063,7 @@
     const [mr, mc2] = mc;
     // Чародейка: Огненная аура I–III (не на дальнобойных монстров)
     if(!isRangedMon){
-      const at = groupTier(p, 'aura');
+      const at = (p.auraStance||0) > 0 ? groupTier(p, 'aura') : 0;   // t321
       if(at > 0){
         const pct = [0, 0.10, 0.20, 0.30][at];
         dealMonPct(p, mr, mc2, pct, false, `Огненная аура ${ROM[at]}`);
@@ -1052,7 +1073,7 @@
     if(isFoe(mx) && (mx.hp||0) > 0){
       for(const g of S.players){
         if(!alive(g) || g===p || g.mode!=='out') continue;
-        const dt = groupTier(g, 'def');
+        const dt = (g.defStance||0) > 0 ? groupTier(g, 'def') : 0;   // t321
         if(dt > 0 && cheb(g.r, g.c, p.r, p.c) <= 1){
           const pct = [0, 0.15, 0.30, 0.50][dt];
           dealMonPct(g, mr, mc2, pct, false, `${g.name}: Защитник ${ROM[dt]}`);
@@ -1278,6 +1299,9 @@
     if((p.iceWpn||0) > 0) p.iceWpn--;
     if((p.phoenix||0) > 0) p.phoenix--;
     if((p.vowT||0) > 0){ p.vowT--; if(!p.vowT) p.vowB = 0; }
+    for(const [k,nm] of [['bleedStance','Рваные раны'],['auraStance','Огненная аура'],['defStance','Защитник']]){   // t321
+      if((p[k]||0) > 0){ p[k]--; if(!p[k]) addLog(`${p.name}: «${nm}» — стойка закончилась.`); }
+    }
     if(!(p.mor > 0)) p.moraleB = 0;
     onHeroStep(p);
     tvHealTick(p);

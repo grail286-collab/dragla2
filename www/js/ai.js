@@ -74,7 +74,8 @@ async function cpuTurn(){
   if(abilOk(me,'brew')&&!me.potions&&me.hp<maxHP(me)&&!abilPhase(me)){toast(`${me.name}: «Котелок» — варит зелье.`,1800);await useAbility();await wait(700);if(!mine())return;}
   if(me.potions&&me.hp===1&&['roll','move'].includes(S.phase)){toast(`${me.name} пьёт зелье здоровья.`,1800);await drink();if(me.mode==='dead'){nextTurn();return;}render();await wait(900);if(!mine())return;}
   if(S.phase==='roll'){$('rollpop').hidden=true;await cpuScroll(me);if(!mine())return;if(me.mode==='dead'||me.mode==='home'){nextTurn();return;}
-    if(me.scrollTurn===S.turnNo&&abilOk(me,'quickread')&&(me.scrolls||[]).length){await cpuScroll(me);if(!mine())return;if(me.mode==='dead'||me.mode==='home'){nextTurn();return;}}
+    if(me.scrollTurn===S.turnNo&&clsOf(me)&&clsOf(me).ab==='quickread'&&abilOk(me)&&(me.scrolls||[]).length){me.qrTurn=S.turnNo;}   // t321: ИИ сам применяет активное «Быстрое чтение»
+    if(me.scrollTurn===S.turnNo&&me.qrTurn===S.turnNo&&(me.scrolls||[]).length){await cpuScroll(me);if(!mine())return;if(me.mode==='dead'||me.mode==='home'){nextTurn();return;}}
     if(!coopOn()&&abilOk(me,'scout')&&me.mode==='out'&&S.turnNo>=S.players.length*2&&!abilPhase(me)){await useAbility();await wait(600);if(!mine())return;}
     if(await cpuHunt(me,wait)||!mine())return;
     if(me.ghostP>0&&!me.ghost&&(me.mode==='out'||me.mode==='back')){const o=options(me);
