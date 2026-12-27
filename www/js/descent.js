@@ -49,7 +49,7 @@ function genRoom(R,Cc,from,start){
   // t171: заклинившие двери; t237: запертые двери в боковые сокровищницы (никогда не перекрывают основной маршрут)
   for(const d of rm.exits){const R2=R+RDIR[d][0],C2=Cc+RDIR[d][1],[gr,gc]=roomGate(R,Cc,d);
     if(S.rooms[rkey(R2,C2)]){const [hr,hc]=roomGate(R2,C2,OPP[d]);cell(hr,hc).jam=null;cell(hr,hc).locked=null;continue;}
-    if(!start&&!treas&&!rm.stairs&&roomIn(R2,C2)&&!isLevF(R2,C2)&&!inHall(R2,C2)&&treasureSealable(R2,C2,OPP[d])&&(S.lockedN||0)<2&&frontier()>=2&&RNG()<.18){
+    if(!start&&!treas&&!rm.stairs&&roomIn(R2,C2)&&!isLevF(R2,C2)&&!inHall(R2,C2)&&treasureSealable(R2,C2,OPP[d])&&(S.lockedN||0)<2&&frontier()>=2&&!(S.scn&&S.scn.id==='scout'&&Array.isArray(S.scn.scoutPlan))&&RNG()<.18){
       cell(gr,gc).locked=d;S.lockedN=(S.lockedN||0)+1;S.treasureRooms=S.treasureRooms||{};S.treasureRooms[rkey(R2,C2)]=true;continue;}
     if(!start&&!treas&&roomIn(R2,C2)&&RNG()<JAM.p)cell(gr,gc).jam=d;}
   if(!start){const want=RNG()<.3?0:RNG()<.6?1:2,gates=new Set([...rm.exits].map(d=>roomGate(R,Cc,d).join(',')));
@@ -67,7 +67,7 @@ function genRoom(R,Cc,from,start){
     if(S.exitOpen)x.stairs=true;else x.stairsHid=true;
     addLog(scnOpen()?`Отряд нашёл логово стража лестницы! Лестница вниз появится, когда падёт босс.`:`Отряд нашёл логово стража лестницы. Сначала цель уровня, потом босс — и только тогда появится лестница вниз.`);}
   decoRoom(R,Cc,rm,start);   // t186: обстановка зала (клетка со скелетом, шкаф, бочки, ящики, хлам)
-  if(start)return rm;
+  if(start){if(typeof scoutShapeRoom==='function')scoutShapeRoom(R,Cc,rm,true);return rm;}   // t325: стартовый зал — план особых комнат появится в scnStart
   // монстры, вещь или ловушка
   const entry=from?roomGate(R,Cc,from):null,spots=[];
   for(let i=0;i<RS;i++)for(let j=0;j<RS;j++){const r=b0+i,c=c0+j;if(entry&&entry[0]===r&&entry[1]===c)continue;if(cell(r,c).stairs||cell(r,c).stairsHid||cell(r,c).block)continue;spots.push([r,c]);}
@@ -84,6 +84,7 @@ function genRoom(R,Cc,from,start){
   if(spots.length&&RNG()<.16+deep*.03){const [r,c]=take();cell(r,c).ev='trap';}   // скрытая ловушка на клетке: проверка — только у наступившего
   if(S.hall&&!S.hall.done&&inHall(R,Cc))hallForm();   // t191: первый зал большого зала алтаря открылся — открываются все четыре
   if(typeof prisTrapFix==='function')prisTrapFix();   // t207: ловушка не на единственном пути пленника
+  if(typeof scoutShapeRoom==='function')scoutShapeRoom(R,Cc,rm,false);   // t325: «Разведка» — особые комнаты, их двери и стража
   return rm;
 }
 /* t186: обстановка залов «Спуска» — ПРЕДЛОЖЕНИЕ (числа ниже).

@@ -546,7 +546,7 @@
     const nx = cell(nr,nc);
     if(!nx || !nx.rev || nx.block || nx.col || nx.swall || isFoe(nx) || S.players.some(q=>q.r===nr&&q.c===nc&&(alive(q)||q.mode==='dead'))) return null;
     const _from = x.from || [cr, cc];   // t311: сохраняем исходную клетку для плавного перелёта при отталкивании
-    Object.assign(nx,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,from:_from,fly:1,frz:x.frz,brn:x.brn,brnBy:x.brnBy,bld:x.bld,pois:x.pois,stunT:x.stunT,frostDeb:x.frostDeb,oilSk:x.oilSk,ccImm:x.ccImm,bldBy:x.bldBy,poisBy:x.poisBy,tvSlow:x.tvSlow});   // t298/t311
+    Object.assign(nx,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,from:_from,fly:1,frz:x.frz,brn:x.brn,brnBy:x.brnBy,bld:x.bld,pois:x.pois,stunT:x.stunT,frostDeb:x.frostDeb,oilSk:x.oilSk,ccImm:x.ccImm,bldBy:x.bldBy,poisBy:x.poisBy,tvSlow:x.tvSlow,scoutRoom:x.scoutRoom||null});   // t298/t311; t325
     Object.assign(x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,from:null,fly:null,frz:null,brn:null,brnBy:null,bld:null,pois:null,stunT:null,frostDeb:null,oilSk:null,ccImm:null,bldBy:null,poisBy:null,tvSlow:null});
     return [nr,nc];
   }
@@ -828,7 +828,7 @@
             if(inB(nr,nc)){
               const nx = cell(nr,nc);
               if(nx && nx.rev && !nx.block && !nx.col && !nx.swall && !isFoe(nx) && !S.players.some(q=>q.r===nr&&q.c===nc&&(alive(q)||q.mode==='dead'))){
-                Object.assign(nx,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,frz:x.frz,brn:x.brn,brnBy:x.brnBy,bld:x.bld,pois:x.pois,stunT:x.stunT,frostDeb:x.frostDeb});
+                Object.assign(nx,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,frz:x.frz,brn:x.brn,brnBy:x.brnBy,bld:x.bld,pois:x.pois,stunT:x.stunT,frostDeb:x.frostDeb,scoutRoom:x.scoutRoom||null});
                 Object.assign(x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,frz:null,brn:null,brnBy:null,bld:null,pois:null,stunT:null,frostDeb:null});
               }
             }

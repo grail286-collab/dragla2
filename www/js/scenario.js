@@ -124,7 +124,25 @@ async function descAction(k,d={}){
   const p=P();if(!p.ap||!alive(p)||(k!=='scn'&&k!=='carry'&&p.ap.act<1))return;
   busy=true;let did=false;
   try{
-    if(k==='door'&&lockedAt(p,descDoor(p))){const dd=descDoor(p),gx=cell(p.r,p.c);sfx('lockedDoor');   // t237/t284: запертая дверь
+    if(k==='door'&&scoutDoorInfo(p)&&scoutDoorInfo(p).locked){const si=scoutDoorInfo(p),dd=si.dd,gx=cell(p.r,p.c);sfx('lockedDoor');   // t325: особый замок исследования
+      const hasS=(S.scn.scoutKeys||0)>0,ord=(p.lockKey||0)+(p.lockpick||0)>0;
+      const btns=[];
+      if(hasS)btns.push({label:'Открыть ключом исследования 🗝 (100%)',cls:'primary',value:'skey'});
+      btns.push({label:'Уйти',value:'cancel'});
+      const v=await modal({icon:'🗝',tone:'gold',img:'img/secret_door.jpg',title:'Особая комната — особый замок',sub:`Действие · ${p.name}`,
+        text:hasS?`Дверь в особую комнату заперта особым замком исследования.
+
+У отряда есть Ключ исследования 🗝 — он открывает эту дверь со 100% шансом (ключ расходуется).${ord?'\n\nОбычные ключи 🔑 и воровские отмычки 🗝 здесь бессильны.':''}`:`Дверь в особую комнату заперта особым замком исследования.
+
+Нужен Ключ исследования 🗝 — он выпадает за зачистку особой комнаты (перебейте всю её стражу).
+
+Обычные ключи 🔑 и воровские отмычки 🗝 здесь бессильны.`,
+        buttons:btns,cpuPick:()=>hasS?'skey':'cancel'});
+      if(v==='skey'&&(S.scn.scoutKeys||0)>0){p.ap.act--;S.scn.scoutKeys--;did=true;gx.locked=null;gx.jam=null;
+        revealRoomAt(dd.r,dd.c,OPP[dd.d]);boardFull=true;boardDirty=true;
+        addLog(`${p.name} открывает особую комнату Ключом исследования (100%)!`);toast('🗝 Особая комната открыта Ключом исследования (100%)!',2600);render();follow();await wait(350);}
+      else{busy=false;return;}}
+    else if(k==='door'&&lockedAt(p,descDoor(p))){const dd=descDoor(p),gx=cell(p.r,p.c);sfx('lockedDoor');   // t237/t284: запертая дверь
       const hasK=(p.lockKey||0)>0,hasP=(p.lockpick||0)>0,ch=lockpickChance(p);
       const btns=[];
       if(hasK)btns.push({label:`Открыть ключом 🔑 (100%)`,cls:'primary',value:'key'});
@@ -227,7 +245,8 @@ function cpuDescPick(p){
   if(!no('carry')&&prisCarryGood(p))return {k:'carry'};   // t203
   if(a.scn&&!no('scn')&&scnActs(p).some(x=>x.a!=='uncurse'||!ritualDanger(p))){const L=scnActs(p).filter(x=>x.a!=='uncurse'||!ritualDanger(p)),o=['ritual','lever','free','cache','take','uncurse','strike'];L.sort((x,y)=>o.indexOf(x.a)-o.indexOf(y.a));return L[0].d;}   // t169
   if(a.disarm&&!no('disarm')){const t=descTraps(p)[0];return t.room?{k:'disarm',room:1}:{k:'disarm',r:t.r,c:t.c};}
-  if(a.door&&!no('door')&&!options(p).some(o=>isFoe(cell(o.r,o.c))))return {k:'door'};
+  if(a.door&&!no('door')&&!options(p).some(o=>isFoe(cell(o.r,o.c)))){const si=typeof scoutDoorInfo==='function'?scoutDoorInfo(p):null;   // t325: особую дверь без Ключа исследования ИИ не дёргает
+    if(!(si&&si.locked&&!(si.keys>0)))return {k:'door'};}
   if(a.shop&&!no('shop')&&p.gold>=60)return {k:'shop'};
   return null;
 }
@@ -264,7 +283,7 @@ function paintActIcons(p,ok){
   const L=$('actLayer');if(!L)return;
   const list=[];
   if(ok&&p){const dd=descDoor(p);
-    if(dd){const lk=typeof lockedAt==='function'&&lockedAt(p,dd),jm=!lk&&jamAt(p,dd),dk=lk?'lock':jm?'jam':'door';list.push({k:dk,key:dk+dd.r+','+dd.c,a:[p.r,p.c],b:[dd.r,dd.c],h:.95,d:{k:'door'},t:lk?'Открыть запертую дверь (ключ или отмычка, действие)':jm?(doorStrong(p)?'Выбить заклинившую дверь (без проверки, действие)':`Выбить заклинившую дверь (Сила ${JAM.dc}, действие)`):'Открыть дверь (действие)'});}
+    if(dd){const si=scoutDoorInfo(p),lk=!si&&typeof lockedAt==='function'&&lockedAt(p,dd),jm=!si&&!lk&&jamAt(p,dd),dk=si?(si.locked?'scoutlock':'scoutdoor'):lk?'lock':jm?'jam':'door';list.push({k:dk,key:dk+dd.r+','+dd.c,a:[p.r,p.c],b:[dd.r,dd.c],h:.95,d:{k:'door'},t:si?(si.locked?(si.keys>0?'Особая комната: открыть Ключом исследования (100%, действие)':'Особая комната заперта — нужен Ключ исследования (обычные ключи и отмычки не подходят)'):'Особая комната — вход открыт (действие)'):lk?'Открыть запертую дверь (ключ или отмычка, действие)':jm?(doorStrong(p)?'Выбить заклинившую дверь (без проверки, действие)':`Выбить заклинившую дверь (Сила ${JAM.dc}, действие)`):'Открыть дверь (действие)'});}
     descDown(p).forEach(q=>{const i=S.players.indexOf(q),no=reviveOk(p,q)?'':'нужен Набор первой помощи';list.push({k:'revive',key:'revive'+i+(no?'x':''),a:[q.r,q.c],h:1.55,d:{k:'revive',q:i},dis:no,t:no?`Нельзя поднять ${q.name}: ${no}`:q.mode==='dead'?`Поднять: ${q.name} (действие, набор ${mkLabel(p)})`:`Поднять: ${q.name} (действие)`});});
     if(p.cls==='orc'&&!p.carry&&prisNear(p)){const w=whyCarry(p),at=S.scn.at;list.push({k:'carry',key:'carry'+(w?'x':''),a:at,h:1.45,d:{k:'carry'},dis:w,t:w?`Нельзя: ${w}`:'Взять пленника на плечи (−1 ♥)'});}   // t203
     descHelp(p).forEach(q=>{const i=S.players.indexOf(q),H=heldBy(q);list.push({k:'help',key:'help'+i,a:[q.r,q.c],h:1.55,d:{k:'help',q:i},t:`Помочь: ${q.name} — ${H.q} (${H.stn} ${H.dc}, действие)`});});}
@@ -387,8 +406,8 @@ async function envPhase(){
 const SCN={
   clear:{n:'Зачистка',ic:'⚔',goal:'Победить 4 монстров на этаже',lose:'отряд пал',
     feat:'Найдите и победите 4 монстров на этаже — лёгкий заказ Таверны.'},
-  scout:{n:'Разведка',ic:'🧭',goal:'Разведать залы этажа',lose:'отряд пал',
-    feat:'Откройте и осмотрите нужное число залов на этаже — победа сразу по достижении цели.'},
+  scout:{n:'Разведка',ic:'🧭',goal:'Исследовать особые комнаты этажа',lose:'отряд пал',
+    feat:'Найдите особые комнаты и перебейте всю стражу, что была в них при открытии. За зачистку выпадает Ключ исследования — только им (100%) открывается следующая особая комната; обычные ключи и отмычки там бессильны.'},
   caches:{n:'Сбор тайников',ic:'💎',goal:'Найти и вскрыть 3 особых тайника',lose:'отряд пал',
     feat:'Отыщите 3 особых тайника в разных залах этажа и вскройте их.'},
   boss:{n:'Заказ на главаря',ic:'👑',goal:'Найти и победить главаря этажа',lose:'отряд пал',
@@ -511,7 +530,7 @@ function scnStart(){
   const m=startRoomI(),b0=m*RS,c0=m*RS,corner=[[b0,c0],[b0,c0+3],[b0+3,c0+3],[b0+3,c0]];
   const free=()=>{const i=corner.findIndex(([r,c])=>!cell(r,c).so&&!cell(r,c).ev&&!cell(r,c).block&&!S.players.some(q=>q.r===r&&q.c===c));return i<0?null:corner.splice(i,1)[0];};   // t247: не в стене кольца зала 6×6
   if(id==='clear'){sc.need=(S.tavern&&S.tavern.clearNeed)||4;sc.k0=S.kills||0;}
-  else if(id==='scout'){sc.need=(S.tavern&&S.tavern.scoutNeed)||(S.depth<=2?5:6);}
+  else if(id==='scout'){sc.need=(S.tavern&&S.tavern.scoutNeed)||(S.depth<=2?5:6);scoutPlanMake();}   // t325: план особых комнат
   else if(id==='caches'){sc.need=3;sc.got=0;sc.put=[2,3,4].map(n=>({k:'cache',n,lootOnly:1}));}
   else if(id==='boss'){sc.bossIdx=(S.tavern&&S.tavern.bossIdx!=null)?S.tavern.bossIdx:(S.depth<=2?rnd(2):S.depth<=5?2+rnd(2):4+rnd(3));sc.bossPlaced=0;sc.put=[{k:'tvBoss',n:3,far:1}];}
   else if(id==='raid'){sc.put=[{k:'pedestal',n:4,far:1,raid:1}];}
@@ -794,7 +813,7 @@ function scnCheck(){const sc=S.scn;if(!COOP()||!sc||sc.done||S.over||S.scnFail)r
   holdBreakNow();   // t254
   let win=false;
   if(sc.id==='clear')win=((S.kills||0)-(sc.k0||0))>=sc.need;
-  else if(sc.id==='scout'){const op=Object.keys(S.rooms||{}).length;win=op>=sc.need||(frontier()===0&&op>=3);}
+  else if(sc.id==='scout'){checkScoutRoomClear();win=sc.got>=sc.need;}   // t325: исследованы = зачищены особые комнаты
   else if(sc.id==='caches')win=sc.got>=sc.need;
   else if(sc.id==='boss')win=!!sc.bossPlaced&&!bossAlive();
   else if(sc.id==='raid')win=S.players.some(q=>q.art&&alive(q)&&inStart(q.r,q.c));
@@ -1056,6 +1075,18 @@ function scnGoals(p){const sc=S.scn,out=[];if(!COOP()||!sc)return null;
     else if(sc.id==='raid'){if(p.art)return [home];const dr=C('artifact');if(dr.length)return dr;if(S.players.some(q=>q.art&&alive(q)))return [home];const pd=C('pedestal').filter(([r,c])=>cell(r,c).so.art);if(pd.length)return pd;}
     else if(sc.id==='rifts')out.push(...C('circle').filter(([r,c])=>cell(r,c).so&&cell(r,c).so.rift));
     else if(sc.id==='hunt'){const e=C('elite');if(e.length)return e;}
+    else if(sc.id==='scout'&&Array.isArray(sc.scoutPlan)){   // t325: к страже открытой незачищенной особой комнаты, иначе — к проходам в особые комнаты
+      const live=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.ev==='monster'&&x.scoutRoom&&sc.scoutPlan.includes(x.scoutRoom))live.push([r,c]);}
+      if(live.length)return live;
+      const doors=[];
+      for(const key of Object.keys(S.rooms)){const [R,Cc]=key.split(',').map(Number);
+        for(const d of S.rooms[key].exits){const nk=rkey(R+RDIR[d][0],Cc+RDIR[d][1]);if(sc.scoutPlan.includes(nk)&&!S.rooms[nk])doors.push(roomGate(R,Cc,d));}}
+      const open=doors.filter(([r,c])=>{const dd=null;void dd;return true;});
+      if(open.length){const keys=sc.scoutKeys||0,anyOpen=!(sc.openedSpecial>0)||keys>0;
+        if(anyOpen)return open;
+        // ключа нет — сначала добить стражу (если она есть) или искать; идём к проходам в обычные залы, но и к особым дверям как ориентир
+        return open;}
+    }
     else if(sc.id==='cursedHalls'){for(const k of Object.keys(S.rooms||{})){const rm=S.rooms[k];if(rm&&rm.cursed){const [R,Cc]=k.split(',').map(Number);out.push([R*RS+1,Cc*RS+1]);}}}
     if(out.length)return out;}
   else{const b=bossAlive();if(b)return [b];if(S.exitOpen&&S.stairs)return [S.stairs];const h=scnCells('hole');if(h.length)return h;if(S.stairs)return [S.stairs];}   // t177: босс ходит — ИИ идёт к нему; лестница — только после его смерти
@@ -1087,7 +1118,7 @@ function scnProg(){const sc=S.scn;   // t177: строка прогресса �
   if(sc.done)pr=S.exitOpen?'✓ · босс повержен · к лестнице!':(()=>{const b=bossAlive();if(b){const x=cell(b[0],b[1]);return `✓ · босс ${bossOf(x).n} ${x.hp}/${x.hpMax}♥`;}return S.stairs?'✓ · к логову босса':'✓ · ищите логово босса';})()+(scnCells('hole').length&&!S.exitOpen?' · лаз ⇣':'');   // t177
   else{const lv=()=>scnCells('lever').filter(([r,c])=>cell(r,c).so.on).length;
     pr={clear:()=>`монстры ${Math.min((S.kills||0)-(sc.k0||0),sc.need)}/${sc.need}`,
-      scout:()=>`залы ${Math.min(Object.keys(S.rooms||{}).length,sc.need)}/${sc.need}`,
+      scout:()=>Array.isArray(sc.scoutPlan)?`особые комнаты ${Math.min(sc.got||0,sc.need)}/${sc.need} · 🗝 ключ: ${sc.scoutKeys||0}`:`залы ${Math.min(Object.keys(S.rooms||{}).length,sc.need)}/${sc.need}`,
       caches:()=>`тайники ${sc.got}/${sc.need}`,
       boss:()=>{const b=bossAlive();if(b){const x=cell(b[0],b[1]);return `главарь ${bossOf(x).n} ${x.hp}/${x.hpMax}♥`;}return sc.bossPlaced?'главарь повержен!':'найти логово главаря';},
       raid:()=>S.players.some(q=>q.art)?'реликвия → ко входу!':'забрать реликвию',
@@ -1153,3 +1184,139 @@ function scnAnnounce(){const sc=S.scn;if(!sc||sc.ann||S.phase==='intro')return;
   if(!window.TASK_AUTO&&!S.over&&S.players.some(q=>!q.cpu&&isLocal(q))){if(!$('modal').hidden)return;sc.ann=true;scnTask(true);return;}   // окно занято — покажем, когда закроется
   sc.ann=true;const T=SCN[sc.id],mod=scnMod();
   toast(`${T.ic} ${T.n}: ${T.goal.toLowerCase()}. d6 — ${mod.ic} ${mod.n}${mod.id!=='none'?': '+mod.d:''}.`,4200);}
+
+/* ---------- t325: «Разведка» — особые комнаты, зачистка и Ключ исследования ----------
+   На старте сценария на сетке этажа (7×7 залов) заранее размечаются sc.need особых комнат (sc.scoutPlan), стартовый зал — никогда.
+   Чем сложнее заказ (ярус/глубина/число комнат), тем дальше особые комнаты друг от друга (мин. расстояние между ними 2 / 3 / 4)
+   и тем больше стражи в них (2–3 / 3–4 / 4–6). Каждая особая комната — «тупик» с единственным входом от своего «родителя»;
+   от стартового зала к родителю каждой особой комнаты проложен путь по обычным залам (sc.scoutEdges) — проходы этого пути
+   прорубаются при генерации залов, поэтому все особые комнаты достижимы и нет тупиков без выхода.
+   Первая открытая особая комната — вход свободен; остальные двери заперты особым замком: открывает только Ключ исследования
+   (100%), обычные ключи и отмычки бессильны. Зал исследован, когда убиты все монстры, бывшие в нём при открытии (метка scoutRoom).
+   За зачистку (кроме последней) выпадает Ключ исследования. */
+const scoutOn=()=>!!(COOP()&&S.scn&&S.scn.id==='scout'&&Array.isArray(S.scn.scoutPlan));
+const scoutIsPlan=k=>scoutOn()&&S.scn.scoutPlan.includes(k);
+const scoutMD=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);
+const scoutDiff=()=>{const o=S.tavern&&S.tavern.order,sc=S.scn||{};
+  let lv=Math.max(1,Math.min(3,(o&&(o.tier||o.stars))||1));
+  const d=S.depth||1;if(d>=7)lv=Math.max(lv,3);else if(d>=4)lv=Math.max(lv,2);
+  if((sc.need||0)>=7)lv=Math.max(lv,3);else if((sc.need||0)>=6)lv=Math.max(lv,2);
+  return lv;};
+function scoutPlanMake(){
+  const sc=S.scn,m=startRoomI(),n=RNn(),need=Math.max(1,sc.need||5),lv=sc.scoutLv=scoutDiff();
+  sc.scoutKeys=sc.scoutKeys||0;sc.openedSpecial=sc.openedSpecial||0;
+  const all=[];for(let R=0;R<n;R++)for(let C=0;C<n;C++){const k=rkey(R,C);if(R===m&&C===m)continue;if(S.rooms[k]&&!sc.scoutLegacy)continue;all.push([R,C]);}
+  const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(RNG()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+  const want=lv>=3?4:lv===2?3:2;let pick=[],gap=want;
+  for(let g=want;g>=1&&pick.length<need;g--){gap=g;pick=[];sh(all);
+    // сначала — подальше от старта на сложных уровнях
+    const order=lv>=2?all.slice().sort((a,b)=>scoutMD(b,[m,m])-scoutMD(a,[m,m])):all;
+    for(const c of order){if(pick.length>=need)break;if(pick.every(p=>scoutMD(p,c)>=g))pick.push(c);}}
+  sc.scoutGap=gap;
+  // вход в каждую особую: сосед-«родитель», не особый и не стартовый (если можно), ближе к старту
+  const pk=pick.map(c=>rkey(c[0],c[1])),enter={},special=new Set(pk);
+  const ord=pick.slice().sort((a,b)=>scoutMD(a,[m,m])-scoutMD(b,[m,m]));
+  const paths={};
+  const bfs=(t,block)=>{const s=[m,m],prev=new Map([[rkey(m,m),null]]),q=[s];
+    for(let i=0;i<q.length;i++){const [a,b]=q[i];if(a===t[0]&&b===t[1]){const out=[];let k=rkey(a,b);while(k){out.unshift(k.split(',').map(Number));k=prev.get(k);}return out;}
+      for(const d of ['U','R','D','L']){const a2=a+RDIR[d][0],b2=b+RDIR[d][1],k2=rkey(a2,b2);if(!roomIn(a2,b2)||prev.has(k2)||(block.has(k2)&&!(a2===t[0]&&b2===t[1])))continue;prev.set(k2,rkey(a,b));q.push([a2,b2]);}}
+    return null;};
+  for(const c of ord){
+    const k=rkey(c[0],c[1]);
+    const nbs=sh(['U','R','D','L'].map(d=>[c[0]+RDIR[d][0],c[1]+RDIR[d][1]]).filter(([a,b])=>roomIn(a,b)&&!special.has(rkey(a,b))));
+    nbs.sort((a,b)=>scoutMD(a,[m,m])-scoutMD(b,[m,m]));
+    let best=null;
+    for(const p of nbs){const path=(p[0]===m&&p[1]===m)?[[m,m]]:bfs(p,special);if(path){best={p,path};break;}}
+    if(!best){const p=nbs[0]||[m,m];best={p,path:bfs(p,new Set())||[[m,m]]};}   // запасной путь — сквозь другие особые (почти невозможно)
+    enter[k]=rkey(best.p[0],best.p[1]);paths[k]=best.path.map(q=>rkey(q[0],q[1]));
+  }
+  sc.scoutPlan=pk;sc.scoutEnter=enter;sc.scoutPaths=paths;
+  const edges=new Set();for(const k of pk){const pth=paths[k];for(let i=1;i<pth.length;i++)edges.add([pth[i-1],pth[i]].sort().join('|'));edges.add([enter[k],k].sort().join('|'));}
+  sc.scoutEdges=[...edges];
+  scoutStartFix();
+  addLog('🧭 Разведка: на этаже спрятаны особые комнаты — '+pk.length+'. Исследованной считается комната, где перебита вся стража; за зачистку выпадает Ключ исследования для следующей особой двери.');
+}
+// связь между соседними залами: проход у обоих и стрелки на обеих клетках прохода
+// клетка прохода могла стать глыбой, пока прохода ещё не было — освобождаем её и связываем с соседями внутри зала
+function scoutOpenGate(R,Cc,d){const [gr,gc]=roomGate(R,Cc,d),gx=cell(gr,gc);if(!gx.block)return;
+  gx.block=false;gx.cage=0;gx.wd=null;const b0=R*RS,c0=Cc*RS;
+  for(const e of ['U','R','D','L']){const r2=gr+D[e][0],c2=gc+D[e][1];if(r2<b0||c2<c0||r2>=b0+RS||c2>=c0+RS)continue;const y=cell(r2,c2);if(y.block)continue;
+    if(!gx.arrows.includes(e))gx.arrows.push(e);if(!y.arrows.includes(OPP[e]))y.arrows.push(OPP[e]);}}
+function scoutLinkRooms(k1,k2){const [R,C]=k1.split(',').map(Number),[R2,C2]=k2.split(',').map(Number);
+  const d=R2<R?'U':R2>R?'D':C2<C?'L':'R',rm=S.rooms[k1];if(!rm)return;
+  rm.exits.add(d);scoutOpenGate(R,C,d);const [gr,gc]=roomGate(R,C,d),gx=cell(gr,gc);if(!gx.arrows.includes(d))gx.arrows.push(d);gx.jam=null;
+  const nb=S.rooms[k2];if(nb){nb.exits.add(OPP[d]);scoutOpenGate(R2,C2,OPP[d]);const [hr,hc]=roomGate(R2,C2,OPP[d]),hx=cell(hr,hc);if(!hx.arrows.includes(OPP[d]))hx.arrows.push(OPP[d]);hx.jam=null;}}
+function scoutCutExit(k1,d){const [R,C]=k1.split(',').map(Number),rm=S.rooms[k1];if(!rm)return;rm.exits.delete(d);
+  const [gr,gc]=roomGate(R,C,d),gx=cell(gr,gc);gx.arrows=gx.arrows.filter(a=>a!==d);gx.jam=null;gx.locked=null;
+  const R2=R+RDIR[d][0],C2=C+RDIR[d][1],nb=S.rooms[rkey(R2,C2)];
+  if(nb){nb.exits.delete(OPP[d]);const [hr,hc]=roomGate(R2,C2,OPP[d]),hx=cell(hr,hc);hx.arrows=hx.arrows.filter(a=>a!==OPP[d]);}}
+// стартовый зал уже создан до scnStart — правим его выходы после планирования
+function scoutStartFix(){const m=startRoomI(),k=rkey(m,m),rm=S.rooms[k],sc=S.scn;if(!rm||!scoutOn())return;
+  for(const e of sc.scoutEdges){const [a,b]=e.split('|');if(a===k)scoutLinkRooms(k,b);else if(b===k)scoutLinkRooms(k,a);}
+  for(const d of [...rm.exits]){const nk=rkey(m+RDIR[d][0],m+RDIR[d][1]);
+    if(scoutIsPlan(nk)&&sc.scoutEnter[nk]!==k)scoutCutExit(k,d);}
+  for(const d of rm.exits){const nk=rkey(m+RDIR[d][0],m+RDIR[d][1]);if(scoutIsPlan(nk)){const [gr,gc]=roomGate(m,m,d);cell(gr,gc).locked=null;cell(gr,gc).jam=null;if(S.treasureRooms)delete S.treasureRooms[nk];}}
+  if(!rm.exits.size){const f=['U','R','D','L'].filter(d=>roomIn(m+RDIR[d][0],m+RDIR[d][1])&&!scoutIsPlan(rkey(m+RDIR[d][0],m+RDIR[d][1])));if(f.length)scoutLinkRooms(k,rkey(m+RDIR[f[0]][0],m+RDIR[f[0]][1]));}
+  boardDirty=true;boardFull=true;}
+const scoutEdge=(a,b)=>S.scn.scoutEdges.includes([a,b].sort().join('|'));
+// генерация зала: особая комната — тупик с одним входом; обычный зал — проходы планового пути, без лишних входов в особые
+function scoutShapeRoom(R,Cc,rm,start){
+  if(!scoutOn()||start)return;
+  const sc=S.scn,k=rkey(R,Cc);
+  const nbk=d=>rkey(R+RDIR[d][0],Cc+RDIR[d][1]);
+  if(sc.scoutPlan.includes(k)){
+    const par=sc.scoutEnter[k];
+    for(const d of [...rm.exits]){if(nbk(d)!==par)scoutCutExit(k,d);}
+    const [pR,pC]=par.split(',').map(Number),pd=pR<R?'U':pR>R?'D':pC<Cc?'L':'R';
+    scoutLinkRooms(k,par);
+    rm.stairs=false;if(S.stairs&&Math.floor(S.stairs[0]/RS)===R&&Math.floor(S.stairs[1]/RS)===Cc){const x=cell(S.stairs[0],S.stairs[1]);x.stairs=false;x.stairsHid=false;if(x.ev==='boss')Object.assign(x,{ev:null,boss:null,hp:null,hpMax:null});S.stairs=null;S.bossUp=false;}
+    for(const d of rm.exits){const [gr,gc]=roomGate(R,Cc,d);cell(gr,gc).jam=null;cell(gr,gc).locked=null;}
+    void pd;
+    scoutFillRoom(R,Cc,rm);
+    return;}
+  for(const d of ['U','R','D','L']){const R2=R+RDIR[d][0],C2=Cc+RDIR[d][1];if(!roomIn(R2,C2))continue;const nk=rkey(R2,C2);
+    if(scoutEdge(k,nk))scoutLinkRooms(k,nk);if(sc.scoutPlan.includes(nk)){const [gr,gc]=roomGate(R,Cc,d);cell(gr,gc).locked=null;cell(gr,gc).jam=null;if(S.treasureRooms&&S.treasureRooms[nk]){delete S.treasureRooms[nk];S.lockedN=Math.max(0,(S.lockedN||0)-1);}}}
+  for(const d of [...rm.exits]){const nk=nbk(d);
+    if(sc.scoutPlan.includes(nk)&&sc.scoutEnter[nk]!==k)scoutCutExit(k,d);
+    // запертая сокровищница не должна перекрывать плановый путь
+    const [gr,gc]=roomGate(R,Cc,d);if(gc!=null&&cell(gr,gc).locked===d&&scoutEdge(k,nk)){cell(gr,gc).locked=null;if(S.treasureRooms)delete S.treasureRooms[nk];}}
+  if(!rm.exits.size){const f=['U','R','D','L'].find(d=>roomIn(R+RDIR[d][0],Cc+RDIR[d][1])&&!sc.scoutPlan.includes(nbk(d)));if(f)scoutLinkRooms(k,nbk(f));}
+}
+function scoutFillRoom(R,Cc,rm){
+  const sc=S.scn,k=rkey(R,Cc),lv=sc.scoutLv||1;
+  rm.scoutSpecial=true;rm.scoutCleared=false;sc.openedSpecial=(sc.openedSpecial||0)+1;
+  const want=lv>=3?4+Math.floor(RNG()*3):lv===2?3+(RNG()<.5?1:0):2+(RNG()<.5?1:0);
+  const cells=roomCells(R,Cc);
+  let have=cells.filter(([r,c])=>cell(r,c).ev==='monster').length;
+  const free=cells.filter(([r,c])=>{const x=cell(r,c);return !x.block&&!x.ev&&!x.so&&!x.stairs&&!x.stairsHid&&!isGate(r,c)&&!S.players.some(q=>q.r===r&&q.c===c);});
+  for(let i=free.length-1;i>0;i--){const j=Math.floor(RNG()*(i+1));[free[i],free[j]]=[free[j],free[i]];}
+  while(have<want&&free.length){const [r,c]=free.pop(),x=cell(r,c),mi=pickMon(null);
+    Object.assign(x,{ev:'monster',mon:mi,visited:false,awake:true,from:null,hp:monHp(mi),hpMax:monHp(mi)});have++;}
+  let total=0;for(const [r,c] of cells){const x=cell(r,c);if(x.ev==='monster'){x.scoutRoom=k;x.awake=true;total++;}}
+  rm.scoutTotal=total;
+  addLog('🧭 Особая комната ('+(sc.got||0)+'/'+sc.need+' исследовано): её стережёт стража — '+total+' '+plural(total,'монстр','монстра','монстров')+'. Перебейте всех, чтобы исследовать комнату.');
+  toast('🧭 Особая комната: стража — '+total+'. Перебейте всех!',2800);
+  boardDirty=true;boardFull=true;}
+// живые монстры, бывшие в особой комнате при открытии (даже если ушли из неё)
+function scoutAliveN(k){let n=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.ev==='monster'&&x.scoutRoom===k&&!(x.hp!=null&&x.hp<=0))n++;}return n;}
+// старое сохранение «Разведки» (до t325, без плана особых комнат): строим план по ещё не открытым залам
+function scoutLegacyPlan(){const sc=S&&S.scn;if(!COOP()||!sc||sc.id!=='scout'||Array.isArray(sc.scoutPlan)||sc.done)return;
+  sc.scoutLegacy=1;sc.got=0;scoutPlanMake();delete sc.scoutLegacy;
+  for(const k of sc.scoutPlan){const rm=S.rooms[k];if(rm&&!rm.scoutSpecial){const [R,Cc]=k.split(',').map(Number);scoutFillRoom(R,Cc,rm);}}}
+function checkScoutRoomClear(){
+  const sc=S&&S.scn;if(sc&&sc.id==='scout'&&!Array.isArray(sc.scoutPlan))scoutLegacyPlan();
+  if(!scoutOn()||sc.done||S.over||S.scnFail)return;
+  for(const k of sc.scoutPlan){const rm=S.rooms[k];if(!rm||!rm.scoutSpecial||rm.scoutCleared)continue;
+    if(scoutAliveN(k)>0)continue;
+    rm.scoutCleared=true;sc.got=(sc.got||0)+1;
+    if(sc.got<sc.need){sc.scoutKeys=(sc.scoutKeys||0)+1;sfx('coins');
+      const t='Особая комната зачищена ('+sc.got+'/'+sc.need+')! Выпал Ключ исследования — им можно со 100% шансом открыть следующую особую комнату.';
+      addLog('🗝 '+t);toast('🗝 '+t,4200);}
+    else{addLog('🧭 Особая комната зачищена ('+sc.got+'/'+sc.need+')! Все особые комнаты исследованы.');toast('🧭 Все особые комнаты исследованы!',3000);}
+    boardDirty=true;boardFull=true;}
+}
+// дверь, перед которой стоит герой, ведёт в особую комнату?
+function scoutDoorInfo(p){if(!scoutOn()||!p)return null;const dd=descDoor(p);if(!dd)return null;
+  const k=rkey(Math.floor(dd.r/RS),Math.floor(dd.c/RS));if(!S.scn.scoutPlan.includes(k))return null;
+  const sc=S.scn,first=!(sc.openedSpecial>0);
+  return {dd,k,first,locked:!first,keys:sc.scoutKeys||0};}

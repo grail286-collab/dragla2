@@ -2620,3 +2620,7 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 #tavern .tv301shoptools .tv301shopnote{flex:0 0 auto;overflow:visible;text-overflow:clip;font-size:10.5px}
 #tavern .tv301shoptools .tvbuy{padding:2px 5px;font-size:10.5px;white-space:nowrap}
 
+
+/* t325: особые комнаты «Разведки» — золотой маркер на проходе и особый замок */
+:root button.acti[data-k=scoutdoor]{background-image:url(../img/ic-door.webp);filter:drop-shadow(0 3px 6px rgba(0,0,0,.75)) drop-shadow(0 0 11px rgba(255,214,89,1)) sepia(.5) saturate(2.2) brightness(1.15)}
+:root button.acti[data-k=scoutlock]{background-image:url(../img/ui/act-key.webp);width:56px;height:56px;margin:-28px 0 0 -28px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.75)) drop-shadow(0 0 12px rgba(255,170,40,1)) hue-rotate(-12deg) saturate(1.6)}

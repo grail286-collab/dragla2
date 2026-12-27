@@ -350,7 +350,7 @@ async function pudStepHero(p){const u=pudAt(p.r,p.c);if(!u||!alive(p))return;
   if(u.k==='acid'){const t=harm(p,{dmg:1});p.acid=ACID_HERO_T;addLog(`${p.name} ступает в кислоту: ${t}, ${ACID_B} ко всем проверкам на ${ACID_HERO_T} хода.`);toast(`${p.name}: кислота −1 ♥, ${ACID_B} к проверкам`,2200);sfx('acidStep');boardDirty=true;
     if(p.hp<=0&&p.mode!=='dead')await die(p,'','🧪','Без сил');}}
 // t203: поля монстра, которые идут вместе с ним при шаге/отбросе: acN — клетки кислоты, acT — сколько раундов ещё штраф, oilSk — пропуск хода (масло), cst — шаман/ведьма уже насылали порчу
-const MON_FX=['acN','acT','oilSk','cst','iceFall','_acidHit','stunT'];   // t247: stunT — оглушение «Натиска» (ходов без хода)
+const MON_FX=['acN','acT','oilSk','cst','iceFall','_acidHit','stunT','scoutRoom'];   // t325: метка стражи особой комнаты идёт вместе с монстром   // t247: stunT — оглушение «Натиска» (ходов без хода)
 const KNOCK_STUN=2;   // t247: после отброса враг лежит и пропускает 2 фазы монстров
 function monFxMove(x,t){MON_FX.forEach(k=>{t[k]=x[k]||null;x[k]=null;});}
 function monFxClear(x){MON_FX.forEach(k=>{x[k]=null;});}

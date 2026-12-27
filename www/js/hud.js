@@ -401,6 +401,7 @@ function paintWho(){
 }
 function render(){
   try{if(typeof holdBreakNow==='function')holdBreakNow();}catch(e){}   // t254: ритуал в круге прерывается сразу, как только круг опустел
+  try{if(typeof checkScoutRoomClear==='function'&&S&&S.scn&&S.scn.id==='scout'&&!S.scn.done){checkScoutRoomClear();if(S.scn.got>=S.scn.need)scnCheck();}}catch(e){}   // t325: зачистка особой комнаты — при любой гибели её стражи
   hedgeSoon();
   if(S&&S.bossUp&&!S.exitOpen)exitCheck();   // t177: босс пал — открыть лестницу
   TG=null;boardDirty=true;
