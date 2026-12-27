@@ -1162,7 +1162,7 @@
       <div class="tv314frame tv314goframe">
         ${o?`<div class="tv314ordhint">Контракт: <b>${esc(o.n)}</b></div>`:''}
         <div class="tv321gorow">
-          <button type="button" class="tvbuy tv321invbtn" data-poolopen="1">🎒 Инвентарь группы (${tv.bag.length+poolConsCount(tv)})</button>
+          <button type="button" class="tvbuy tv321invbtn" data-poolopen="1">Инвентарь (${tv.bag.length+poolConsCount(tv)})</button>
           <button type="button" class="tvgo tv301go" data-a="go" ${canGo?'':'disabled'}>В поход (${pIds.length}/4)</button>
         </div>
       </div>
@@ -1314,7 +1314,7 @@
     const poolBody=(poolConsRows||poolGearRows)
       ?`<div class="tvpoollist">${poolGearRows}${poolConsRows}</div>`
       :`<div class="tvpoolempty">Общий пул пока пуст. Купленные вещи появятся здесь — раздайте их героям в «Отряде».</div>`;
-    SHOP_POOL_HTML=`<div class="tvpophd"><div class="tvpoptit">🎒 Инвентарь группы · ${poolTotal?`${poolTotal} шт.`:'пусто'}</div><button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button></div>
+    SHOP_POOL_HTML=`<div class="tvpophd"><div class="tvpoptit">Инвентарь группы · ${poolTotal?`${poolTotal} шт.`:'пусто'}</div><button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button></div>
       <div class="tv301poolbody">${poolBody}</div>
       <button type="button" class="tvpopx" data-pop="close">Готово</button>`;
 
@@ -1324,7 +1324,7 @@
         <div class="tv301shoptools">
           <span class="tv301shopnote">${SHOP_FLT==='show'?'После похода':`Ранг гильдии ${rk}`}</span>
           ${SHOP_FLT==='show'?`<button type="button" class="tvbuy tvreroll" data-shopreroll="1" ${tv.gold<SHOP_REROLL?'disabled':''}>Обновить · ${SHOP_REROLL} 🪙</button>`:''}
-          <button type="button" class="tvbuy tv301poolbtn" data-poolopen="1">🎒 Инвентарь группы (${poolTotal})</button>
+          <button type="button" class="tvbuy tv301poolbtn" data-poolopen="1">Инвентарь группы (${poolTotal})</button>
         </div>
       </div>
       <div class="tv314frame tv314listframe">
