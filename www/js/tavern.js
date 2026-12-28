@@ -98,7 +98,7 @@
   const CONS=[
     {id:'potion',n:'Зелье здоровья',ic:'✚',img:'img/gear/pot_3.webp',cost:15,rank:1,d:'+1 зелье в поход (восстанавливает 1 ♥)'},
     {id:'medkit',n:'Набор первой помощи',ic:'🩹',img:'img/gear/medkit.webp',cost:25,rank:1,d:'+2 заряда поднятия павших союзников'},
-    {id:'haste',n:'Зелье скорости',ic:'»',img:'img/gear/pot_4.webp',cost:20,rank:1,d:'+1 зелье скорости в сумку на поход'},
+    {id:'haste',n:'Зелье скорости',ic:'»',img:'img/gear/pot_4.webp',cost:25,rank:1,d:'+1 зелье скорости в сумку на поход'},
     {id:'lockpick',n:'Отмычка',ic:'🗝',img:'img/gear/lockpick.webp',cost:20,rank:1,d:'+1 отмычка для закрытых дверей и сундуков'},
     {id:'luck',n:'Талисман удачи',ic:'☘',img:'img/gear/pot_9.webp',cost:35,rank:2,d:'+3 заряда удачи (+3 к проверкам d20)'},
     {id:'brave',n:'Зелье бесстрашия',ic:'🦁',img:'img/gear/pot_7.webp',cost:30,rank:1,d:'+1 заряд бесстрашия (автоуспех первой проверки Духа против нежити и потусторонних тварей)'},

@@ -15,7 +15,7 @@ function act(a,d={}){
   NET.sent=true;netInput({a,...d});
 }
 const PHASE_OK={roll:()=>S.phase==='roll',skip:()=>S.phase==='roll',hide:()=>S.phase==='roll',cloak:()=>S.phase==='roll',ghost:()=>S.phase==='roll',move:()=>S.phase==='move',exit:()=>S.phase==='exit',
-  potion:()=>['roll','move','exit'].includes(S.phase),adpot:()=>['roll','move','exit'].includes(S.phase)&&adPotDet(P()),haste:()=>S.phase==='roll',brave:()=>S.phase==='roll',bag:()=>['roll','move'].includes(S.phase),claim:()=>true,
+  potion:()=>['roll','move','exit'].includes(S.phase),adpot:()=>['roll','move','exit'].includes(S.phase)&&adPotDet(P()),haste:()=>['roll','move'].includes(S.phase),brave:()=>S.phase==='roll',bag:()=>['roll','move'].includes(S.phase),claim:()=>true,
   dact:()=>S.phase==='move'&&coopOn(),dend:()=>S.phase==='move'&&coopOn(),shoot:()=>S.phase==='move'&&coopOn(),dismantle:()=>S.phase==='move'&&coopOn(),abil:()=>abilOk(P())&&!abilPhase(P())};
 function doAct(a,d){
   switch(a){
@@ -39,6 +39,13 @@ function doAct(a,d){
     case'abil':return useAbility();
     case'tp':if(S.phase==='tp'&&S.tp&&S.tp.spots.some(([r,c])=>r===d.r&&c===d.c))S.tp.res([d.r,d.c]);return;
   }
+}
+function useHaste(){
+  const p=P();if((S.phase!=='roll'&&S.phase!=='move')||rolling||!(p.haste>0))return;
+  p.haste--;sfx('potion');
+  if(S.phase==='move'){p.moves+=2;toast('Зелье скорости: +2 к шагам этого хода.',2200);}
+  addLog(`${p.name} выпил зелье скорости (+2 к шагам).`);
+  render();
 }
 function useBrave(){
   const p=P();if((S.phase!=='roll'&&S.phase!=='move')||rolling||!(p.brave>0)||p.braveB)return;
