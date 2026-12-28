@@ -102,8 +102,8 @@
     {id:'lockpick',n:'Отмычка',ic:'🗝',img:'img/gear/lockpick.webp',cost:20,rank:1,d:'+1 отмычка для закрытых дверей и сундуков'},
     {id:'luck',n:'Талисман удачи',ic:'☘',img:'img/gear/pot_9.webp',cost:35,rank:2,d:'+3 заряда удачи (+3 к проверкам d20)'},
     {id:'brave',n:'Зелье бесстрашия',ic:'🦁',img:'img/gear/pot_7.webp',cost:30,rank:1,d:'+1 заряд бесстрашия (автоуспех первой проверки Духа против нежити и потусторонних тварей)'},
-    {id:'arrow',ic:'➶',img:'img/gear/shot-bow.webp',cost:15,rank:1,pack:15,d:'+15 стрел для лучницы на поход (сверх стартовых 15, потолок колчана 30)'},
-    {id:'bolt',ic:'➹',img:'img/gear/shot-xbow.webp',cost:10,rank:1,pack:10,d:'+10 болтов для следопыта на поход (сверх стартовых 10, потолок 20)'},
+    {id:'arrow',n:'Колчан стрел',ic:'➶',img:'img/shot-bow.webp',cost:15,rank:1,pack:15,d:'+15 стрел для лучницы на поход (сверх стартовых 15, потолок колчана 30)'},
+    {id:'bolt',n:'Ящик болтов',ic:'➹',img:'img/shot-xbow.webp',cost:10,rank:1,pack:10,d:'+10 болтов для следопыта на поход (сверх стартовых 10, потолок 20)'},
     // t311: свитки «Спуска» (COOP_SCROLLS) в Лавке Таверны
     {id:'scroll_harmony',scrollId:'harmony',n:'Свиток «Гармония духа»',ic:'✦',img:'img/gear/scroll.webp',cost:25,rank:1,d:'Снимает все негативные эффекты и даёт +1 ко всем d20 на 2 хода'},
     {id:'scroll_teleport',scrollId:'teleport',n:'Свиток «Телепортация»',ic:'✧',img:'img/gear/scroll.webp',cost:30,rank:1,d:'Переносит героя на выбранную клетку в радиусе 3 клеток'},
@@ -1240,7 +1240,7 @@
       const [kind,id]=[key[0],key.slice(2)];
       const on=SHOP_SEL===key;
       if(kind==='c'){
-        const it=(id),lock=it.rank>rk,cnt=(tv.cons&&tv.cons[it.id])||0;
+        const it=consById(id),lock=it.rank>rk,cnt=(tv.cons&&tv.cons[it.id])||0;
         return `<button type="button" class="tv301row ${on?'on':''} ${lock?'lock':''}" data-ssel="${key}">
           <img class="tvgimg sm rar-1" src="${it.img}" alt="">
           <span class="tv301rtxt"><b>${esc(it.n)}${cnt?` <em>×${cnt}</em>`:''}</b></span>
@@ -1894,6 +1894,9 @@
       if(b.dataset.buyc){
         const it=consById(b.dataset.buyc),rk=rankOf(tv.rep).cur.r;
         if(it&&it.rank<=rk&&tv.gold>=it.cost){
+          if(it.pack&&consCapLeft(it,tv)<it.pack){
+            toast('Больше не унести — пул боеприпасов полон.',2200);return;
+          }
           tv.gold-=it.cost;tv.cons[it.id]=(tv.cons[it.id]||0)+(it.pack||1);save();paint();
           if(typeof sfx==='function')sfx('coins');
           toast(`В общий пул: ${it.n}${it.pack?` ×${it.pack}`:''}.`,1800);
