@@ -140,7 +140,7 @@ function whyHaste(p){
 function whyBrave(p){
   if(!S||S.over||!alive(p)||!isLocal(p)||P()!==p||lockedTurn())return 'не твой ход';
   if(busy||rolling)return 'подожди';
-  if(S.phase!=='roll')return 'только перед броском d4';
+  if(S.phase!=='move')return 'после броска d4';
   if(p.braveB>0)return 'уже действует';
   return '';
 }

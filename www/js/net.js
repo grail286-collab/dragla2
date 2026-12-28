@@ -41,11 +41,11 @@ function doAct(a,d){
   }
 }
 function useBrave(){
-  const p=P();if(S.phase!=='roll'||rolling||!(p.brave>0)||p.braveB)return;
+  const p=P();if((S.phase!=='roll'&&S.phase!=='move')||rolling||!(p.brave>0)||p.braveB)return;
   p.brave--;p.braveB=1;sfx('potion');
   addLog(`${p.name} выпил зелье бесстрашия: следующая проверка против нежити и потусторонних тварей пройдёт на +20.`);
   if(isLocal(p))toast('Зелье бесстрашия: +20 к следующей проверке против нежити и потусторонних тварей',2600);
-  render();showRollPop(p);
+  render();if(S.phase==='roll')showRollPop(p);
 }
 /* ---------- игра по сети ---------- */
 // Адрес сервера: ?server=wss://… в адресе страницы, window.DRAGON_SERVER или значение по умолчанию.
