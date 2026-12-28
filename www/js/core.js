@@ -273,7 +273,7 @@ const P=()=>S.players[S.cur];
 const alive=p=>p.mode==='out'||p.mode==='room'||p.mode==='back';
 
 function mkP(name,short,color,home){const p={name,short,color,home,r:home[0],c:home[1],gold:0,mode:'out',searches:0,calm:0,
-  hp:MAXHP,armMax:1,arm:1,haste:0,luck:0,sword:false,shield:false,pick:false,silver:false,stun:0,potions:1,medkit:0,lockKey:0,lockpick:0,bleed:0,permaDead:false,bombs:0,scrolls:[],jinx:0,trail:[],moves:1};newLeg(p);return p;}
+  hp:MAXHP,armMax:1,arm:1,haste:0,luck:0,brave:0,sword:false,shield:false,pick:false,silver:false,stun:0,potions:1,medkit:0,lockKey:0,lockpick:0,bleed:0,permaDead:false,bombs:0,scrolls:[],jinx:0,trail:[],moves:1};newLeg(p);return p;}
 const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c;};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // места по кругу (по часовой): Юг → Запад → Север → Восток
@@ -350,6 +350,9 @@ const statV=(p,k)=>{const c=clsOf(p);return (c&&k?c.st[k]||0:0)+(p&&p.stBonus&&k
 function statB(p,k){const v=statV(p,k);return{b:v,t:v?`${v>0?'+':'−'}${Math.abs(v)} ${STATS[k].n}`:''};}
 // какая характеристика у боя с монстром: нежить и потустороннее — Дух, хитрые (m.st) — Разум, остальные — Сила
 const monStat=m=>m&&m.st?m.st:m&&(m.undead||m.voidTp)?'spi':'str';
+// Зелье бесстрашия: заряд расходуется на автоуспех первой проверки Духа против нежити и потусторонних тварей
+const braveOk=(p,m)=>p&&p.brave>0&&m&&(m.undead||m.voidTp);
+const braveUse=p=>{p.brave=Math.max(0,(p.brave||0)-1);};
 const abilDesc=c=>c.adD&&COOP()?c.adD:c.ad;   // t171: и у Чародейки / Ведуньи — своё описание в «Спуске»
 const abilOk=(p,id)=>{const c=clsOf(p);if(!c||(id&&c.ab!==id)||!S)return false;return coopOn()?p.abD!==S.depth:p.abD==null;};
 function abilUse(p){p.abD=coopOn()?S.depth:'g';}

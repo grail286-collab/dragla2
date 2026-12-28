@@ -101,6 +101,7 @@
     {id:'haste',n:'Зелье скорости',ic:'»',img:'img/gear/pot_4.webp',cost:20,rank:1,d:'+1 зелье скорости в сумку на поход'},
     {id:'lockpick',n:'Отмычка',ic:'🗝',img:'img/gear/lockpick.webp',cost:20,rank:1,d:'+1 отмычка для закрытых дверей и сундуков'},
     {id:'luck',n:'Талисман удачи',ic:'☘',img:'img/gear/pot_9.webp',cost:35,rank:2,d:'+3 заряда удачи (+3 к проверкам d20)'},
+    {id:'brave',n:'Зелье бесстрашия',ic:'🦁',img:'img/gear/pot_7.webp',cost:30,rank:2,d:'+1 заряд бесстрашия (автоуспех первой проверки Духа против нежити и потусторонних тварей)'}
     // t311: свитки «Спуска» (COOP_SCROLLS) в Лавке Таверны
     {id:'scroll_harmony',scrollId:'harmony',n:'Свиток «Гармония духа»',ic:'✦',img:'img/gear/scroll.webp',cost:25,rank:1,d:'Снимает все негативные эффекты и даёт +1 ко всем d20 на 2 хода'},
     {id:'scroll_teleport',scrollId:'teleport',n:'Свиток «Телепортация»',ic:'✧',img:'img/gear/scroll.webp',cost:30,rank:1,d:'Переносит героя на выбранную клетку в радиусе 3 клеток'},
@@ -865,7 +866,7 @@
   function activeParty(tv){
     return(tv.party||[]).filter(id=>typeof id==='number'&&id>=0&&id<8);
   }
-  function emptyCons(){return{potion:0,medkit:0,haste:0,lockpick:0,luck:0,scroll_harmony:0,scroll_teleport:0,scroll_necro:0};}
+  function Cons(){return{potion:0,medkit:0,haste:0,lockpick:0,luck:0,scroll_harmony:0,scroll_teleport:0,scroll_necro:0};}
   function heroGearCount(h){return['weapon','armor','amulet'].filter(s=>h&&h.eq&&h.eq[s]).length;}
   function poolConsCount(tv){return Object.values((tv&&tv.cons)||{}).reduce((a,b)=>a+(b||0),0);}
   function poolConsTxt(tv){return CONS.filter(it=>(tv.cons&&tv.cons[it.id]||0)>0).map(it=>`${it.ic}×${tv.cons[it.id]}`).join(', ');}
@@ -882,7 +883,7 @@
       v:1,gold:50,rep:0,runs:0,wins:0,
       party:[0,null,null,null],slotKeep:1,unlocked:STARTER_HEROES.slice(),selectedOrder:0,   // t294: старт с 1 героем
       heroes,bag:[],
-      cons:{potion:1,medkit:1,haste:0,lockpick:0,luck:0},
+      cons:{potion:1,medkit:1,haste:0,lockpick:0,luck:0,brave:0},
       orders:genOrders(0,true,heroes)
     };
   }
@@ -1967,6 +1968,7 @@
       hasteP:tv.cons.haste||0,
       lockpick:tv.cons.lockpick||0,
       luck:(tv.cons.luck||0)*3,
+      brave:tv.cons.brave||0
       scrolls
     };
     const seats=SEATS_FOR[run.party.length]||SEATS_FOR[1];
@@ -1999,7 +2001,7 @@
   function applyHeroBonuses(){
     if(!S||!S.tavern)return;
     const tv=load();
-    const pool=S.tavern.pool||(S.tavern.pool={potions:0,medkit:0,hasteP:0,lockpick:0,luck:0});
+    const pool=S.tavern.pool||(S.tavern.pool={potions:0,medkit:0,hasteP:0,lockpick:0,luck:0,brave:0});
     S.players.forEach(q=>{
       const h=tv.heroes[q.portrait];if(!h)return;
       const b=heroBonuses(h);
@@ -2013,7 +2015,7 @@
       q.hp=h.injured?1:maxHP(q);   // t321: погибший в прошлом походе начинает следующий с 1 ♥
       // t270/t311: проксируем расходники и свитки каждого героя на общую сумку отряда S.tavern.pool
       if(!Array.isArray(pool.scrolls))pool.scrolls=[];
-      ['potions','medkit','hasteP','lockpick','luck'].forEach(k=>{
+      ['potions','medkit','hasteP','lockpick','luck','brave'].forEach(k=>{
         Object.defineProperty(q,k,{
           configurable:true,
           enumerable:true,
@@ -2190,6 +2192,7 @@
       tv.cons.haste=Math.max(0,pl.hasteP||0);
       tv.cons.lockpick=Math.max(0,pl.lockpick||0);
       tv.cons.luck=Math.ceil(Math.max(0,pl.luck||0)/3);
+      tv.cons.brave=Math.max(0,pl.brave||0);
       const scArr=Array.isArray(pl.scrolls)?pl.scrolls:[];
       for(const it of CONS){
         if(!it.scrollId)continue;
