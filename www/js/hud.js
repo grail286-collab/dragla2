@@ -52,7 +52,7 @@ function openCharSheet(i){
 }
 // ---- «новое в рюкзаке»: флаг только на этом клиенте (в сеть и в сохранение не попадает), у каждого игрока за столом свой ----
 const INVNEW={S:null,seen:{},flag:{}};
-function invSig(p){const o={potions:p.potions||0,medkit:p.medkit||0,lockKey:p.lockKey||0,lockpick:p.lockpick||0,bombs:p.bombs||0,sword:p.sword?1:0,silver:p.silver?1:0,shield:p.shield?1:0,luck:p.luck||0,hasteP:p.hasteP||0,
+function invSig(p){const o={potions:p.potions||0,medkit:p.medkit||0,lockKey:p.lockKey||0,lockpick:p.lockpick||0,bombs:p.bombs||0,sword:p.sword?1:0,silver:p.silver?1:0,shield:p.shield?1:0,luck:p.luck||0,brave:p.brave||0,hasteP:p.hasteP||0,
   rope:p.rope?1:0,pick:p.pick?1:0,key:p.key||0,cloak:p.cloak||0,ghostP:p.ghostP||0,mantle:p.mantle?1:0};
   (p.scrolls||[]).forEach(id=>{o['s_'+id]=(o['s_'+id]||0)+1;});return o;}
 function invWatch(){
@@ -137,6 +137,13 @@ function whyHaste(p){
   if(p.haste>0)return 'уже действует';
   return '';
 }
+function whyBrave(p){
+  if(!S||S.over||!alive(p)||!isLocal(p)||P()!==p||lockedTurn())return 'не твой ход';
+  if(busy||rolling)return 'подожди';
+  if(S.phase!=='roll')return 'только перед броском d4';
+  if(p.braveB>0)return 'уже действует';
+  return '';
+}
 function invDo(kind,id){
   if(CS_MODE!=='inv')return;
   const p=S&&S.players[CS_IDX];if(!invCanAct(p))return;
@@ -145,6 +152,7 @@ function invDo(kind,id){
   else if(kind==='cloak')act('cloak');
   else if(kind==='ghost')act('ghost');
   else if(kind==='haste')act('haste');
+  else if(kind==='brave')act('brave');
   else if(kind==='scroll'&&id)act('bag',{id});
   else if(kind==='wpn')act('dact',{k:'wpn'});
   else if(kind==='give')invGiveDo(p,id);
@@ -203,7 +211,7 @@ function paintCharSheet(){
   $('csStats').innerHTML=`${hearts}${bag}${tro}`;
   const gear=[],cons=[],scs=[],arts=[],fx=[];
   const dco=coopOn()&&inv,two=dco&&p.sword&&p.silver,inHand=two?wpnOf(p):null;
-  const gv=k=>dco&&!(S.tavern&&['potion','medkit','haste','lockpick','luck'].includes(k))?invGive(p,k):null,wp=k=>two&&inHand!==k?{kind:'wpn',id:k,label:'Взять в руку',why:whyDesc(p)}:null;
+  const gv=k=>dco&&!(S.tavern&&['potion','medkit','haste','lockpick','luck','brave'].includes(k))?invGive(p,k):null,wp=k=>two&&inHand!==k?{kind:'wpn',id:k,label:'Взять в руку',why:whyDesc(p)}:null;
   if(p.sword)gear.push(csRow('†','g','Старый меч'+(inHand==='sword'?' · в руке':''),'+2 в бою (сталь не берёт призраков и им подобных)',null,[wp('sword'),gv('sword')]));
   if(p.silver)gear.push(csRow('†','s','Серебряный клинок'+(inHand==='silver'?' · в руке':''),two?'+5 против нежити, 0 против живых — когда в руке':'+5 против нежити вместо меча',null,[wp('silver'),gv('silver')]));
   if(p.shield)gear.push(csRow('⛨','y','Щит с драконом','Один раз примет удар в бою и расколется',null,gv('shield')));
@@ -220,6 +228,7 @@ function paintCharSheet(){
   if(p.medkit>0)cons.push(csRow('🩹','g','Набор первой помощи','Поднимает упавшего союзника (0 ♥): кнопка помощи над ним, действие. Набор рассчитан на 2 использования',mkLabel(p),gv('medkit')));
   if(p.bombs>0)cons.push(csRow('✹','s','Сонная бомба','В логове усыпляет дракона на несколько поисков без риска',p.bombs));
   if(p.hasteP>0)cons.push(csRow('»','g','Зелье скорости','Перед броском: 3 хода +1 шаг к броску d4',p.hasteP,[actOn?{kind:'haste',label:'Выпить',why:whyHaste(p)}:null,gv('haste')]));
+  if(p.brave>0)cons.push(csRow('🦁','g','Зелье бесстрашия','Перед броском: следующая проверка против нежити и потусторонних тварей пройдёт на +20 (расходуется в исходе проверки)',p.brave,[actOn?{kind:'brave',label:'Выпить',why:whyBrave(p)}:null,gv('brave')]));
   if(p.cloak>0)cons.push(csRow('❖','s','Плащ-невидимка','Накинуть перед броском: 3 хода охотники тебя не видят',p.cloak,actOn?{kind:'cloak',label:'Накинуть',why:whyCloak(p)}:null));
   if(p.ghostP>0)cons.push(csRow('≋','s','Зелье призрачного шага','Перед броском: этот ход проходишь сквозь стены',p.ghostP,actOn?{kind:'ghost',label:'Выпить',why:whyGhost(p)}:null));
   const bagSc=p.scrolls||[];
@@ -255,6 +264,7 @@ function paintCharSheet(){
   if(p.hidden)pushFx('☁','s','Затаился',0,'охотники потеряли след до следующего хода');
   if(p.ghost)pushFx('≋','s','Призрачный шаг',0,'этот ход проходишь сквозь стены');
   if(p.haste>0)pushFx('»','g','Скорость',p.haste,'+1 шаг к броску d4');
+  if(p.braveB)pushFx('🦁','g','Бесстрашие',0,'следующая проверка против нежити и потусторонних тварей: +20');
   if(huntOn()&&alive(p)&&huntActive().some(h=>S.players[h.tgt]===p)){
     const hs=huntActive().filter(h=>S.players[h.tgt]===p).map(h=>HUNTERS[h.k].n).join(', ');
     pushFx('☠','f','Цель охотника',0,hs+' идёт по твоему следу');

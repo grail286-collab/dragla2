@@ -15,7 +15,7 @@ function act(a,d={}){
   NET.sent=true;netInput({a,...d});
 }
 const PHASE_OK={roll:()=>S.phase==='roll',skip:()=>S.phase==='roll',hide:()=>S.phase==='roll',cloak:()=>S.phase==='roll',ghost:()=>S.phase==='roll',move:()=>S.phase==='move',exit:()=>S.phase==='exit',
-  potion:()=>['roll','move','exit'].includes(S.phase),adpot:()=>['roll','move','exit'].includes(S.phase)&&adPotDet(P()),haste:()=>S.phase==='roll',bag:()=>['roll','move'].includes(S.phase),claim:()=>true,
+  potion:()=>['roll','move','exit'].includes(S.phase),adpot:()=>['roll','move','exit'].includes(S.phase)&&adPotDet(P()),haste:()=>S.phase==='roll',brave:()=>S.phase==='roll',bag:()=>['roll','move'].includes(S.phase),claim:()=>true,
   dact:()=>S.phase==='move'&&coopOn(),dend:()=>S.phase==='move'&&coopOn(),shoot:()=>S.phase==='move'&&coopOn(),dismantle:()=>S.phase==='move'&&coopOn(),abil:()=>abilOk(P())&&!abilPhase(P())};
 function doAct(a,d){
   switch(a){
@@ -25,6 +25,7 @@ function doAct(a,d){
     case'cloak':return useCloak();
     case'ghost':return useGhost();
     case'haste':return useHaste();
+    case'brave':return useBrave();
     case'move':{const o=options(P()).find(o=>o.r===d.r&&o.c===d.c&&!!o.jump===!!d.j);return o?move(o):undefined;}
     case'exit':return doExit(d.r,d.c);
     case'potion':return drinkAct();
@@ -39,7 +40,13 @@ function doAct(a,d){
     case'tp':if(S.phase==='tp'&&S.tp&&S.tp.spots.some(([r,c])=>r===d.r&&c===d.c))S.tp.res([d.r,d.c]);return;
   }
 }
-
+function useBrave(){
+  const p=P();if(S.phase!=='roll'||rolling||!(p.brave>0)||p.braveB)return;
+  p.brave--;p.braveB=1;sfx('potion');
+  addLog(`${p.name} выпил зелье бесстрашия: следующая проверка против нежити и потусторонних тварей пройдёт на +20.`);
+  if(isLocal(p))toast('Зелье бесстрашия: +20 к следующей проверке против нежити и потусторонних тварей',2600);
+  render();showRollPop(p);
+}
 /* ---------- игра по сети ---------- */
 // Адрес сервера: ?server=wss://… в адресе страницы, window.DRAGON_SERVER или значение по умолчанию.
 const NET_SERVER=(()=>{let u='';try{u=new URLSearchParams(location.search).get('server')||'';}catch(e){}
