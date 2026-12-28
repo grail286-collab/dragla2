@@ -883,7 +883,7 @@
       v:1,gold:50,rep:0,runs:0,wins:0,
       party:[0,null,null,null],slotKeep:1,unlocked:STARTER_HEROES.slice(),selectedOrder:0,   // t294: старт с 1 героем
       heroes,bag:[],
-      cons:{potion:1,medkit:1,haste:0,lockpick:0,luck:0,brave:0},
+      cons:{potion:1,medkit:1,haste:0,lockpick:0,luck:0,},
       orders:genOrders(0,true,heroes)
     };
   }

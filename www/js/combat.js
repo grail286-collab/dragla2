@@ -204,7 +204,7 @@ function harm(p,h){if(typeof interruptCursedRitual==='function'&&h&&h.dmg)interr
     const pool=[];
     if(p.potions>0)pool.push(['potions','зелье здоровья']);if(p.bombs>0)pool.push(['bombs','сонную бомбу']);
     if(p.luck>0)pool.push(['luck','амулет удачи']);if(p.hasteP>0)pool.push(['hasteP','зелье скорости']);
-    if(p.ghostP>0)pool.push(['ghostP','зелье призрачного шага']);if(p.cloak>0)pool.push(['cloak','плащ-невидимку']);
+    if(p.ghostP>0)pool.push(['ghostP','зелье призрачного шага']);if(p.brave>0)pool.push(['brave','зелье бесстрашия']);
     if(p.scrolls&&p.scrolls.length)pool.push(['scrolls','свиток']);if(p.sword)pool.push(['sword','старый меч']);
     if(pool.length){const [k,n]=pool[rnd(pool.length)];
       if(k==='scrolls')p.scrolls.splice(rnd(p.scrolls.length),1);else if(k==='sword')p.sword=false;else if(k==='luck'||k==='haste')p[k]=0;else p[k]--;
@@ -307,8 +307,8 @@ async function resolve(ev,p){
       const hpLine=coop?`\n\nЗдоровье: ${'♥'.repeat(mx.hp)}${'♡'.repeat(mx.hpMax-mx.hp)} (${mx.hp} из ${mx.hpMax}). Удар: 1 ♥ и ещё по 1 ${dmgStepTxt(heroDmgStep(p))} сверх сложности; 20 на кубике — сразу наповал.`+(coop&&S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.fxHint?TV_SKILLS.fxHint(p):''):'';   // t298
       const _tvM=(coop&&S&&S.tavern&&window.TV_SKILLS)?TV_SKILLS.combatMods(p,mx):{atkB:0,dcRed:0,tags:[]};
       const dc=Math.max(4,(COOP()?m.dc-3+Math.min(4,Math.floor((S.depth-1)/2))+scnDcAdj(mx):m.dc+Math.round(2*(1-dist(p.r,p.c)/(N-1))))-_tvM.dcRed);
-      const sB=coop?scnAtkB(p):0,wb=weaponB(p,m),chB=coop&&p.chargeB?p.chargeB:0,b=wb.b+luckB()+cuB+sB+chB+_tvM.atkB;   // t180: «Натиск» +3
-      const bt=[wb.t,luckB()?'амулет':'',cuB?penLabel(p):'',sB?'проклятый зал −1':'',chB?'натиск +'+chB:'',..._tvM.tags].filter(Boolean).join(', ');
+      const sB=coop?scnAtkB(p):0,wb=weaponB(p,m),chB=coop&&p.chargeB?p.chargeB:0,braveB=braveOk(p,m)?20:0,b=wb.b+luckB()+cuB+sB+chB+_tvM.atkB+braveB;   // t180: «Натиск» +3; t330: зелье бесстрашия — гарантированная проверка Духа против нежити/пустотных
+      const bt=[wb.t,luckB()?'амулет':'',braveB?'бесстрашие +20':'',cuB?penLabel(p):'',sB?'проклятый зал −1':'',chB?'натиск +'+chB:'',..._tvM.tags].filter(Boolean).join(', ');
       const pen=[m.dmg?`−${m.dmg} ♥`:'',m.steal?`потеря ${m.steal*100}% золота`:'',m.skip?'пропуск хода':'',m.rot?`трупный яд — ${m.rot} хода на 1 шаг меньше`:'',m.hex?'ведьма утащит предмет из сумки':'',m.burn?`ожог на ${m.burn} хода (−3 к d20 в бою, +1 к d4)`:'',m.voidTp?`телепорт на случайную клетку в радиусе ${m.voidTp}`:''].filter(Boolean).join(', ');
       if(typeof interruptCursedRitual==='function'&&S.monCell&&S.dph==='mon')interruptCursedRitual(p);
       // t308: когда атакует герой — окно атаки героя (без картинки монстра, с портретом героя); когда нападает монстр — прежнее окно защиты
@@ -321,6 +321,7 @@ async function resolve(ev,p){
         roll:{st:monStat(m),pl:p,guard:!!m.dmg,combat:1,dc,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{
           let _wfxT='';   // t298
           if(p.luck>0)p.luck--;
+          if(braveB)braveUse(p);
           let t;
           if(win&&coop){const T=tot!=null?tot:r+b;let dmg=r===20?mx.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/heroDmgStep(p))-(m.armor||0));const _hpB=mx.hp;if(S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.weaponDmg)dmg=TV_SKILLS.weaponDmg(p,m,dmg,r===20,mx.hp);mx.hp=Math.max(0,mx.hp-dmg);_wfxT=(S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.weaponHit)?TV_SKILLS.weaponHit(p,mc[0],mc[1],{T,dc,roll:r,dmg}):'';if(S&&S.tavern&&window.TV_SKILLS)TV_SKILLS.onMeleeHit(p,mx);   // t131+t282
             if(mx.hp>0){sfx('success');t=`Удар: −${dmg} ♥ монстру. ${m.n} ещё держится — ${mx.hp} из ${mx.hpMax}. Добейте его!`+(_wfxT||'');addLog(`${p.name} ранил: ${m.n} (${mx.hp}/${mx.hpMax}).`);return t;}}
