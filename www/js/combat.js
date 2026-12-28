@@ -125,7 +125,7 @@ async function quake(p){
   cell(p.r,p.c).scar=q.k;boardDirty=true;
   await modal({icon:q.icon,tone:'fire',img:q.img,title:q.n,sub:'Подземелье дрожит',text:`${q.d}\n\nПри провале: ${q.pen}.`,
     roll:{st:'dex',pl:p,dc:q.dc,bonus:lb+cb,bonusText:[lb?'амулет':'',cb?penLabel(p):''].filter(Boolean).join(', '),forced:p.jinxTurn?1:0,outcome:(r,win)=>{
-      if(p.luck>0)p.luck--;
+      
       let t;
       if(win){sfx('success');t=q.k==='lava'?'Ты отпрыгнул от раскалённой струи!':q.k==='hole'?'Прыжок — и ты на твёрдом камне!':'Ловко увернулся от камней!';}
       else{const _dt=dmgHeroTxt(damageHero(p,1));buzz(150);   // t290

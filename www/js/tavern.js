@@ -2146,6 +2146,7 @@
   },true);
 
   async function onRunEnd(win,retreat,wiped){
+    pl.braveB=0;
     if(!S||!S.tavern||S._tvEnded)return;
     if(S.tvOrderDone)win=true;   // t299: выполненный заказ остаётся победой
     S._tvEnded=true;S.over=true;S.phase='over';busy=false;rolling=false;
