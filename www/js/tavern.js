@@ -102,8 +102,8 @@
     {id:'lockpick',n:'Отмычка',ic:'🗝',img:'img/gear/lockpick.webp',cost:20,rank:1,d:'+1 отмычка для закрытых дверей и сундуков'},
     {id:'luck',n:'Талисман удачи',ic:'☘',img:'img/gear/pot_9.webp',cost:35,rank:2,d:'+3 заряда удачи (+3 к проверкам d20)'},
     {id:'brave',n:'Зелье бесстрашия',ic:'🦁',img:'img/gear/pot_7.webp',cost:30,rank:1,d:'+1 заряд бесстрашия (автоуспех первой проверки Духа против нежити и потусторонних тварей)'},
-    {id:'arrow',n:'Колчан стрел',ic:'➶',img:'img/shot-bow.webp',cost:15,rank:1,pack:15,d:'+15 стрел для лучницы на поход (сверх стартовых 15, потолок колчана 30)'},
-    {id:'bolt',n:'Ящик болтов',ic:'➹',img:'img/shot-xbow.webp',cost:10,rank:1,pack:10,d:'+10 болтов для следопыта на поход (сверх стартовых 10, потолок 20)'},
+    {id:'arrow',n:'Колчан стрел',ic:'➶',img:'img/gear/shot-bow.webp',cost:15,rank:1,pack:15,d:'+15 стрел для лучницы на поход (сверх стартовых 15, потолок колчана 30)'},
+    {id:'bolt',n:'Ящик болтов',ic:'➹',img:'img/gear/shot-xbow.webp',cost:10,rank:1,pack:10,d:'+10 болтов для следопыта на поход (сверх стартовых 10, потолок 20)'},
     // t311: свитки «Спуска» (COOP_SCROLLS) в Лавке Таверны
     {id:'scroll_harmony',scrollId:'harmony',n:'Свиток «Гармония духа»',ic:'✦',img:'img/gear/scroll.webp',cost:25,rank:1,d:'Снимает все негативные эффекты и даёт +1 ко всем d20 на 2 хода'},
     {id:'scroll_teleport',scrollId:'teleport',n:'Свиток «Телепортация»',ic:'✧',img:'img/gear/scroll.webp',cost:30,rank:1,d:'Переносит героя на выбранную клетку в радиусе 3 клеток'},
