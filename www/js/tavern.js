@@ -1144,7 +1144,7 @@
           </button>
           <span class="tv321stats" aria-label="Здоровье ${hpTxt}, броня ${b.armMax}, ходов ${c.mv||3}">
             <span class="tv321st tv321hp${inj?' low':''}" title="${inj?'Погиб в походе — 1 ♥, нужно лечение':'Здоровье'}"><i class="tv321ic">❤️</i><b>${hpTxt}</b></span>
-            <span class="tv321st tv321arm" title="Броня">${armShield(null,b.armMax,'tv')}</span>
+            <span class="tv321st tv321arm" title="Броня"><i class="tv321ic">🛡</i><b>${b.armMax}</b></span>
             <span class="tv321st tv321mv" title="Личный запас ходов"><i class="tv321ic tv321arrow">➜</i><b>${c.mv||3}</b></span>
           </span>
           <div class="tv314acts tv321acts">
@@ -1576,7 +1576,7 @@
           <div class="tvinvh">
             <img src="${PORTRAITS[h.id]}" alt="">
             <div><b>${esc(c.cls)}</b> <span class="tvlvl">Ур.${h.lvl}</span>${h.injured?' <span class="tvinj">🩹 −1♥</span>':''}
-            <small>♥ ${b.maxHp} · ${armShield(null,b.armMax,'tv')} ${b.armMax} · +1 ♥ / ${b.dmgStep} очк. · КД умения ${cdNow}</small></div>
+            <small>♥ ${b.maxHp} · 🛡 ${b.armMax} · +1 ♥ / ${b.dmgStep} очк. · КД умения ${cdNow}</small>
           </div>
           <button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button>
         </div>
