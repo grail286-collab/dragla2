@@ -199,6 +199,10 @@
     a_mail:'armor_2',m_focus:'amulet_3',w_waraxe:'axe_3',
     a_cloak:'armor_5',m_heart:'amulet_2',w_runeblade:'sword_5',m_crown:'amulet_6'
   };
+  // Редкое снаряжение стоит в 2 раза дороже
+  GEAR.forEach(g => {
+    if (g.rar === 3) g.cost *= 2;
+  });
   const mapGearId=id=>LEGACY_GEAR_MAP[id]||id;
   const gearById=id=>GEAR.find(x=>x.id===mapGearId(id))||null;
 
