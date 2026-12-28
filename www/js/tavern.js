@@ -101,7 +101,7 @@
     {id:'haste',n:'Зелье скорости',ic:'»',img:'img/gear/pot_4.webp',cost:20,rank:1,d:'+1 зелье скорости в сумку на поход'},
     {id:'lockpick',n:'Отмычка',ic:'🗝',img:'img/gear/lockpick.webp',cost:20,rank:1,d:'+1 отмычка для закрытых дверей и сундуков'},
     {id:'luck',n:'Талисман удачи',ic:'☘',img:'img/gear/pot_9.webp',cost:35,rank:2,d:'+3 заряда удачи (+3 к проверкам d20)'},
-    {id:'brave',n:'Зелье бесстрашия',ic:'🦁',img:'img/gear/pot_7.webp',cost:30,rank:1,d:'+1 заряд бесстрашия (автоуспех первой проверки Духа против нежити и потусторонних тварей)'}
+    {id:'brave',n:'Зелье бесстрашия',ic:'🦁',img:'img/gear/pot_7.webp',cost:30,rank:1,d:'+1 заряд бесстрашия (автоуспех первой проверки Духа против нежити и потусторонних тварей)'},
     // t311: свитки «Спуска» (COOP_SCROLLS) в Лавке Таверны
     {id:'scroll_harmony',scrollId:'harmony',n:'Свиток «Гармония духа»',ic:'✦',img:'img/gear/scroll.webp',cost:25,rank:1,d:'Снимает все негативные эффекты и даёт +1 ко всем d20 на 2 хода'},
     {id:'scroll_teleport',scrollId:'teleport',n:'Свиток «Телепортация»',ic:'✧',img:'img/gear/scroll.webp',cost:30,rank:1,d:'Переносит героя на выбранную клетку в радиусе 3 клеток'},
@@ -1968,7 +1968,7 @@
       hasteP:tv.cons.haste||0,
       lockpick:tv.cons.lockpick||0,
       luck:(tv.cons.luck||0)*3,
-      brave:tv.cons.brave||0
+      brave:tv.cons.brave||0,
       scrolls
     };
     const seats=SEATS_FOR[run.party.length]||SEATS_FOR[1];
