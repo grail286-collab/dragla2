@@ -342,7 +342,12 @@
     return false;
   }
   const consById=id=>CONS.find(x=>x.id===id)||null;
-
+// сколько пачек боеприпаса ещё влезет в пул сверх стартовых (колчан 30 − 15, сумка 20 − 10)
+  function consCapLeft(it,tv){
+    if(!it.pack)return 0;
+    const cap=it.id==='arrow'?15:(it.id==='bolt'?10:0);
+    return cap-((tv&&tv.cons&&tv.cons[it.id])||0);
+  }
   // t273: тематические стаи монстров (реальные id из MONSTERS в js/core.js)
   const PACKS=[
     {id:'rats',ic:'🐀',n:'Крысиные норы',mons:[0,1,2,4]},
@@ -1235,11 +1240,11 @@
       const [kind,id]=[key[0],key.slice(2)];
       const on=SHOP_SEL===key;
       if(kind==='c'){
-        const it=consById(id),lock=it.rank>rk,cnt=(tv.cons&&tv.cons[it.id])||0;
+        const it=(id),lock=it.rank>rk,cnt=(tv.cons&&tv.cons[it.id])||0;
         return `<button type="button" class="tv301row ${on?'on':''} ${lock?'lock':''}" data-ssel="${key}">
           <img class="tvgimg sm rar-1" src="${it.img}" alt="">
           <span class="tv301rtxt"><b>${esc(it.n)}${cnt?` <em>×${cnt}</em>`:''}</b></span>
-          <span class="tv301rprice">${lock?`Ранг ${it.rank}`:`${it.cost} <img class="tv304ic sm" src="img/tavern/tv-gold.webp" alt="">`}</span>
+          <span class="tv301rprice">${lock?`Ранг ${it.rank}`:(it.pack&&consCapLeft(it,tv)<=0)?`<i class="tv301muted">Полный</i>`:`${it.cost} <img class="tv304ic sm" src="img/tavern/tv-gold.webp" alt="">`}</span>
         </button>`;
       }
       const it=gearById(id),lock=it.rank>rk,inStock=(tv.shopStock||[]).includes(it.id);
@@ -1260,15 +1265,16 @@
       const kind=SHOP_SEL[0],id=SHOP_SEL.slice(2);
       if(kind==='c'){
         const it=consById(id),lock=it.rank>rk,cnt=(tv.cons&&tv.cons[it.id])||0;
-        const dis=lock||tv.gold<it.cost;
-        const cbtn=`<button type="button" class="tvbuy tv301buy" data-buyc="${it.id}" ${dis?'disabled':''}>${lock?`Нужен ранг ${it.rank}`:(tv.gold<it.cost?`Не хватает · ${it.cost} 🪙`:`Купить за ${it.cost} 🪙`)}</button>`;
+        const cap=consCapLeft(it,tv),full=it.pack&&cap<=0;
+        const dis=lock||full||tv.gold<it.cost;
+        const cbtn=`<button type="button" class="tvbuy tv301buy" data-buyc="${it.id}" ${dis?'disabled':''}>${lock?`Нужен ранг ${it.rank}`:full?'Больше не унести':(tv.gold<it.cost?`Не хватает · ${it.cost} 🪙`:`Купить за ${it.cost} 🪙`)}</button>`;
         detail=`<div class="tv301detail tv301sdetail">
           <div class="tv314sdtop">
             <img class="tvgimg lg rar-1" src="${it.img}" alt="">
             <div class="tv301sdinf">
               <div class="tv301sdname"><b>${esc(it.n)}</b><em>${it.id.startsWith('scroll_')?'Свиток':'Расходник'}</em></div>
               <div class="tv301sdd">${esc(it.d)}</div>
-              <div class="tv301sdstat">${lock?`Откроется на ранге ${it.rank}`:`В общем пуле: ×${cnt}`}</div>
+              <div class="tv301sdstat">${lock?`Откроется на ранге ${it.rank}`:full?`Герой больше не унесёт (пул полон: ×${cnt})`:`В общем пуле: ×${cnt}`}</div>
             </div>
           </div>
           <div class="tv314buywrap">${cbtn}</div>
