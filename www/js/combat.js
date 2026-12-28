@@ -460,7 +460,9 @@ const AMMO={archer:{start:15,max:30,one:'стрела',gen:'стрел',no:'не
   ranger:{start:10,max:20,one:'болт',gen:'болтов',no:'нет болтов',n:'Болты',ic:'➹',img:'img/shot-xbow.jpg'}};
 const AMMO_PACK=5,AMMO_PRICE=10,AMMO_FIND=[1,15];
 const ammoCl=p=>{if(!coopOn()||!p)return null;const c=clsOf(p);return c&&AMMO[c.id]||null;};
-const ammoOf=p=>{const A=ammoCl(p);if(!A)return null;if(p.ammo==null)p.ammo=A.start;return p.ammo;};   // null — у героя нет боеприпасов (не стрелок)
+const ammoOf=p=>{const A=ammoCl(p);if(!A)return null;
+  if(p.ammo==null){const P=(S&&S.tavern&&S.tavern.pool)||{};p.ammo=Math.min(A.max,A.start+Math.max(0,P[clsOf(p).id==='archer'?'arrow':'bolt']||0));}
+  return p.ammo;};
 const ammoText=(p,n)=>{const A=ammoCl(p);return A?`${n} ${plural(n,A.one,A.gen==='стрел'?'стрелы':'болта',A.gen)}`:`${n}`;};
 const ammoShooters=id=>coopOn()&&S?S.players.filter(q=>alive(q)&&clsOf(q)&&clsOf(q).id===id):[];
 const ammoParty=()=>ammoShooters('archer').length>0||ammoShooters('ranger').length>0;

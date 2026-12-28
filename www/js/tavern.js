@@ -102,6 +102,8 @@
     {id:'lockpick',n:'Отмычка',ic:'🗝',img:'img/gear/lockpick.webp',cost:20,rank:1,d:'+1 отмычка для закрытых дверей и сундуков'},
     {id:'luck',n:'Талисман удачи',ic:'☘',img:'img/gear/pot_9.webp',cost:35,rank:2,d:'+3 заряда удачи (+3 к проверкам d20)'},
     {id:'brave',n:'Зелье бесстрашия',ic:'🦁',img:'img/gear/pot_7.webp',cost:30,rank:1,d:'+1 заряд бесстрашия (автоуспех первой проверки Духа против нежити и потусторонних тварей)'},
+    {id:'arrow',ic:'➶',img:'img/shot-bow.jpg',cost:15,rank:1,pack:15,d:'+15 стрел для лучницы на поход (сверх стартовых 15, потолок колчана 30)'},
+    {id:'bolt',ic:'➹',img:'img/shot-xbow.jpg',cost:10,rank:1,pack:10,d:'+10 болтов для следопыта на поход (сверх стартовых 10, потолок 20)'},
     // t311: свитки «Спуска» (COOP_SCROLLS) в Лавке Таверны
     {id:'scroll_harmony',scrollId:'harmony',n:'Свиток «Гармония духа»',ic:'✦',img:'img/gear/scroll.webp',cost:25,rank:1,d:'Снимает все негативные эффекты и даёт +1 ко всем d20 на 2 хода'},
     {id:'scroll_teleport',scrollId:'teleport',n:'Свиток «Телепортация»',ic:'✧',img:'img/gear/scroll.webp',cost:30,rank:1,d:'Переносит героя на выбранную клетку в радиусе 3 клеток'},
@@ -866,7 +868,7 @@
   function activeParty(tv){
     return(tv.party||[]).filter(id=>typeof id==='number'&&id>=0&&id<8);
   }
-  function Cons(){return{potion:0,medkit:0,haste:0,lockpick:0,luck:0,brave:0,scroll_harmony:0,scroll_teleport:0,scroll_necro:0};}
+  function Cons(){return{potion:0,medkit:0,haste:0,lockpick:0,luck:0,brave:0,arrow:0,bolt:0,scroll_harmony:0,scroll_teleport:0,scroll_necro:0};}
   function heroGearCount(h){return['weapon','armor','amulet'].filter(s=>h&&h.eq&&h.eq[s]).length;}
   function poolConsCount(tv){return Object.values((tv&&tv.cons)||{}).reduce((a,b)=>a+(b||0),0);}
   function poolConsTxt(tv){return CONS.filter(it=>(tv.cons&&tv.cons[it.id]||0)>0).map(it=>`${it.ic}×${tv.cons[it.id]}`).join(', ');}
@@ -1299,7 +1301,7 @@
     }
 
     const poolConsRows=CONS.filter(it=>(tv.cons[it.id]||0)>0).map(it=>{
-      const cnt=tv.cons[it.id],sell=Math.floor(it.cost/2);
+      const cnt=tv.cons[it.id],sell=Math.max(1,Math.floor(it.cost/2/(it.pack||1)));
       return `<div class="tvpoolit">
         <img class="tvgimg sm rar-1" src="${it.img}" alt="">
         <div class="tvpoolinf"><b>${esc(it.n)} <em>×${cnt}</em></b><small>${esc(it.d)}</small></div>
@@ -1886,9 +1888,9 @@
       if(b.dataset.buyc){
         const it=consById(b.dataset.buyc),rk=rankOf(tv.rep).cur.r;
         if(it&&it.rank<=rk&&tv.gold>=it.cost){
-          tv.gold-=it.cost;tv.cons[it.id]=(tv.cons[it.id]||0)+1;save();paint();
-          if(typeof sfx==='function')sfx('coins');   // t317: звук монет при покупке расходника/свитка
-          toast(`В общий пул: ${it.n}.`,1800);
+          tv.gold-=it.cost;tv.cons[it.id]=(tv.cons[it.id]||0)+(it.pack||1);save();paint();
+          if(typeof sfx==='function')sfx('coins');
+          toast(`В общий пул: ${it.n}${it.pack?` ×${it.pack}`:''}.`,1800);
         }
         return;
       }
@@ -1904,7 +1906,7 @@
       if(b.dataset.sellc){
         const cid=b.dataset.sellc,it=consById(cid);
         if(it&&(tv.cons[cid]||0)>0){
-          const p=Math.floor(it.cost/2);tv.cons[cid]--;tv.gold+=p;save();paint();if(POOL_OPEN)reopenPool();
+          const p=Math.max(1,Math.floor(it.cost/2/(it.pack||1)));tv.cons[cid]--;tv.gold+=p;save();paint();if(POOL_OPEN)reopenPool();
           toast(`Продано: ${it.n} (+${p} 🪙).`,1800);
         }
         return;
@@ -1969,6 +1971,8 @@
       lockpick:tv.cons.lockpick||0,
       luck:(tv.cons.luck||0)*3,
       brave:tv.cons.brave||0,
+      arrow:tv.cons.arrow||0,   // купленные стрелы сверх стартовых
+      bolt:tv.cons.bolt||0,
       scrolls
     };
     const seats=SEATS_FOR[run.party.length]||SEATS_FOR[1];
@@ -2194,6 +2198,9 @@
       tv.cons.lockpick=Math.max(0,pl.lockpick||0);
       tv.cons.luck=Math.ceil(Math.max(0,pl.luck||0)/3);
       tv.cons.brave=Math.max(0,pl.brave||0);
+      const arch=S.players.find(q=>q.portrait===1),rng=S.players.find(q=>q.portrait===5);
+      if(arch)tv.cons.arrow=arch.ammo!=null?Math.max(0,arch.ammo-15):(tv.cons.arrow||0);
+      if(rng)tv.cons.bolt=rng.ammo!=null?Math.max(0,rng.ammo-10):(tv.cons.bolt||0);
       const scArr=Array.isArray(pl.scrolls)?pl.scrolls:[];
       for(const it of CONS){
         if(!it.scrollId)continue;
