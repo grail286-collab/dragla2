@@ -41,15 +41,20 @@ function doAct(a,d){
   }
 }
 function useHaste(){
-  const p=P();if((S.phase!=='roll'&&S.phase!=='move')||rolling)return;
-  const have=p.hasteP!=null?p.hasteP:(p.haste||0);   // Таверна — пул hasteP, классика — поле haste
-  if(!(have>0))return;
-  if(p.hasteP!=null)p.hasteP--;else p.haste--;
-  sfx('potion');
-  if(S.phase==='move'){p.moves+=2;toast('Зелье скорости: +2 к шагам этого хода.',2200);}
-  else{p.haste=(p.haste||0)+3;toast('Зелье скорости: 3 хода подряд +1 шаг к броску.',2200);}   // старая механика до броска — через поле haste, как читает rollD4
-  addLog(`${p.name} выпил зелье скорости.`);
-  render();if(S.phase==='roll')showRollPop(p);
+  const p=P();
+  if((S.phase!=='roll'&&S.phase!=='move')||rolling)return;
+  if(!(p.hasteP>0)||p.haste>0)return;
+  if(S.phase==='move'){
+    p.hasteP--;sfx('speed');
+    p.moves+=2;
+    addLog(`${p.name} выпил зелье скорости: +2 к шагам этого хода.`);
+    if(isLocal(p))toast('Зелье скорости: +2 к шагам этого хода',2600);
+    render();return;
+  }
+  p.hasteP--;p.haste=3;sfx('speed');
+  addLog(`${p.name} выпил зелье скорости: 3 хода +1 шаг к броску d4.`);
+  if(isLocal(p))toast('Зелье скорости: 3 хода +1 шаг к броску d4',2600);
+  render();showRollPop(p);
 }
 function useBrave(){
   const p=P();if((S.phase!=='roll'&&S.phase!=='move')||rolling||!(p.brave>0)||p.braveB)return;
