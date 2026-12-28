@@ -866,7 +866,7 @@
   function activeParty(tv){
     return(tv.party||[]).filter(id=>typeof id==='number'&&id>=0&&id<8);
   }
-  function emptyCons(){return{potion:0,medkit:0,haste:0,lockpick:0,luck:0,brave:0,scroll_harmony:0,scroll_teleport:0,scroll_necro:0};}
+  function Cons(){return{potion:0,medkit:0,haste:0,lockpick:0,luck:0,brave:0,scroll_harmony:0,scroll_teleport:0,scroll_necro:0};}
   function heroGearCount(h){return['weapon','armor','amulet'].filter(s=>h&&h.eq&&h.eq[s]).length;}
   function poolConsCount(tv){return Object.values((tv&&tv.cons)||{}).reduce((a,b)=>a+(b||0),0);}
   function poolConsTxt(tv){return CONS.filter(it=>(tv.cons&&tv.cons[it.id]||0)>0).map(it=>`${it.ic}×${tv.cons[it.id]}`).join(', ');}
