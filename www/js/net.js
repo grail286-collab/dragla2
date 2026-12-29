@@ -39,11 +39,11 @@ function doAct(a,d){
     case'abil':return useAbility();
     case'tp':if(S.phase==='tp'&&S.tp&&S.tp.spots.some(([r,c])=>r===d.r&&c===d.c))S.tp.res([d.r,d.c]);return;
   }
-}
 function useHaste(){
   const p=P();
   if((S.phase!=='roll'&&S.phase!=='move')||rolling)return;
-  if(!(p.hasteP>0)||p.haste>0)return;
+  if(!(p.hasteP>0))return;
+  if(S.phase==='roll'&&p.haste>0)return;   // «уже действует» — только до броска
   if(S.phase==='move'){
     p.hasteP--;sfx('speed');
     p.moves+=2;
