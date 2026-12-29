@@ -133,8 +133,8 @@ function whyGhost(p){
 function whyHaste(p){
   if(!S||S.over||!alive(p)||!isLocal(p)||P()!==p||lockedTurn())return 'не твой ход';
   if(busy||rolling)return 'подожди';
-  if(S.phase!=='roll')return 'только перед броском d4';
-  if(p.haste>0)return 'уже действует';
+  if(S.phase!=='roll'&&S.phase!=='move')return 'сейчас нельзя';
+  if(S.phase==='roll'&&p.haste>0)return 'уже действует';
   return '';
 }
 function whyBrave(p){
@@ -227,7 +227,7 @@ function paintCharSheet(){
   if(p.potions>0)cons.push(csRow('✚','g','Зелье здоровья','Восстанавливает 1 ♥ (редко выдыхается или оказывается отравой)',p.potions,[actOn?{kind:'potion',label:'Выпить',why:whyPotion(p)}:null,gv('potion')]));
   if(p.medkit>0)cons.push(csRow('🩹','g','Набор первой помощи','Поднимает упавшего союзника (0 ♥): кнопка помощи над ним, действие. Набор рассчитан на 2 использования',mkLabel(p),gv('medkit')));
   if(p.bombs>0)cons.push(csRow('✹','s','Сонная бомба','В логове усыпляет дракона на несколько поисков без риска',p.bombs));
-  if(p.hasteP>0)cons.push(csRow('»','g','Зелье скорости','Перед броском: 3 хода +1 шаг к броску d4',p.hasteP,[actOn?{kind:'haste',label:'Выпить',why:whyHaste(p)}:null,gv('haste')]));
+  if(p.hasteP>0)cons.push(csRow('»','g','Зелье скорости','Перед броском: 3 хода +1 шаг к броску d4. После броска: +2 к шагам этого хода',p.hasteP,[actOn?{kind:'haste',label:'Выпить',why:whyHaste(p)}:null,gv('haste')]));
   if(p.brave>0)cons.push(csRow('🦁','g','Зелье бесстрашия','Перед броском: следующая проверка против нежити и потусторонних тварей пройдёт на +20 (расходуется в исходе проверки)',p.brave,[actOn?{kind:'brave',label:'Выпить',why:whyBrave(p)}:null,gv('brave')]));
   if(p.cloak>0)cons.push(csRow('❖','s','Плащ-невидимка','Накинуть перед броском: 3 хода охотники тебя не видят',p.cloak,actOn?{kind:'cloak',label:'Накинуть',why:whyCloak(p)}:null));
   if(p.ghostP>0)cons.push(csRow('≋','s','Зелье призрачного шага','Перед броском: этот ход проходишь сквозь стены',p.ghostP,actOn?{kind:'ghost',label:'Выпить',why:whyGhost(p)}:null));
