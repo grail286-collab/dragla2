@@ -39,6 +39,7 @@ function doAct(a,d){
     case'abil':return useAbility();
     case'tp':if(S.phase==='tp'&&S.tp&&S.tp.spots.some(([r,c])=>r===d.r&&c===d.c))S.tp.res([d.r,d.c]);return;
   }
+}  
 function useHaste(){
   const p=P();
   if((S.phase!=='roll'&&S.phase!=='move')||rolling)return;
