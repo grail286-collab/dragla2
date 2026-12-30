@@ -139,7 +139,10 @@ function startTurn(){
   S.players.forEach(q=>{if(q.shBy===S.cur){q.shBy=null;if(q!==p)addLog(`${q.name}: щит Стража опущен.`);}});   // t174: щит держится до начала хода Стража
   p.morTurn=(p.mor||0)>0;if(p.morTurn)p.mor--;   // t174: боевой дух
   p.ghost=0;
-  p.hidden=false;if(p.invis>0){p.invis--;if(!p.invis)addLog(`${p.name}: плащ-невидимка развеялся.`);}
+  p.hidden=false;if(p.invis>0){p.invis--;if(!p.invis)addLog(`${p.name}: невидимость рассеялась.`);}
+  if(p.bullStr>0){p.bullStr--;if(!p.bullStr)addLog(`${p.name}: действие «Бычьей силы» закончилось.`);}
+  if(p.phaseWall>0)p.phaseWall--;
+  if(p.fearless>0)p.fearless--;
   koboldTick(p);
   if(S.mission){const r=missionCheck();if(r){missionEnd(r);return;}}
   if(S.rules==='wake'||S.rules==='hunt'){
@@ -165,7 +168,7 @@ async function beginTurn(p){
   }
   // перед ходом — бросок d4: столько шагов герой сделает в этот ход
   S.phase='roll';S.roll=null;autoRollArm(p);if(typeof potMenuClose==='function')potMenuClose();   // t218   // t217
-  if(typeof noD4!=='undefined'&&noD4){noD4Arm(p);return;}   // t319: «Ходы без кубика» — личный запас ходов без броска
+  if(typeof useNoD4==='function'&&useNoD4()){noD4Arm(p);return;}   // t319: «Ходы без кубика» — личный запас ходов без броска
   S.msg=!isLocal(p)?`${p.name} бросает d4…`:'Брось кубик d4 — он покажет, сколько шагов ты сделаешь.';
   render();follow();
   showRollPop(p);
@@ -201,7 +204,7 @@ async function rollD4(){
   rolling=true;
   const p=P(),pop=$('rollpop'),pd=$('mdDie')||$('rpDie'),val=$('mdVal')||$('rpVal'),btn=$('movedie');
   if(pop)pop.hidden=true;
-  const fixed=typeof noD4!=='undefined'&&noD4;   // t319
+  const fixed=typeof useNoD4==='function'&&useNoD4();   // t319
   pd.classList.add('rolling');if(btn){btn.classList.add('rolling');btn.classList.remove('ready','done');}
   $('rollcard').classList.remove('ready');$('rpSkip').hidden=true;$('rpHide').hidden=true;$('rpCloak').hidden=true;$('rpGhost').hidden=true;
   if(!fixed){sfx('dice');if(window.DIE3D&&DIE3D.ok)DIE3D.spin();
@@ -216,7 +219,7 @@ async function rollD4(){
   await wait(fixed?120:750);
   if(btn)btn.classList.remove('done');
   p.moves=tot;S.roll=v;
-  addLog(psn?`${p.name} отравлен: d4 = 1, всего 1 шаг.`:`${p.name} ${fixed?`ходит без кубика: личный запас ${v}`:`бросил d4: ${v}`}${dm.haste?' +1 (скорость)':''}${dm.burn?' +1 (ожог)':''}${dm.rot?' −1 (трупный яд)':''}.`);
+  addLog(psn?`${p.name} отравлен: d4 = 1, всего 1 шаг.`:`${p.name} ${fixed?`ходит без кубика: личный запас ${v}`:`бросил d4: ${v}`}${dm.haste?` +${dm.haste} (скорость)`:''}${dm.burn?' +1 (ожог)':''}${dm.rot?' −1 (трупный яд)':''}.`);
   if(coopOn()){p.ap={atk:1,act:1,mv0:tot};addLog(`${p.name}: очки действий ${tot+2} = скорость ${tot} + 1 атака + 1 действие.`);}
   S.phase='move';S.msg=hereMsg(p);rolling=false;render();
   choiceToast(p);
@@ -297,7 +300,7 @@ async function move(o){
   // «Спуск»: шаг — 1 очко скорости, бой с монстром — атака, переход в соседний зал — действие
   let dcost=null;
   if(coopOn()&&p.ap){dcost=descCost(p,o);if(!dcost){busy=false;return;}
-    if(dcost==='atk')p.ap.atk--;else if(dcost==='act'){p.ap.act--;addLog(`${p.name} переходит в соседний зал (действие).`);}else p.moves--;
+    if(dcost==='atk')p.ap.atk--;else if(dcost==='act'){p.ap.act--;addLog(`${p.name} переходит в соседний зал (действие).`);}else p.moves--;if(typeof checkFlankAnnounce==='function')checkFlankAnnounce(p);
     {const t=cell(o.r,o.c);if(dcost==='mv'&&t&&t.ev==='monster'&&t.mon===7&&!t.visited&&!t.mimicOpen&&p.ap.atk>0)p.ap.atk--;}}   // t133: «сундук» оказался мимиком — засада тратит атаку этого хода
   if(o.jump){
     const ok=await crossChasm(p,'in');
@@ -441,7 +444,7 @@ let noD4T=null;
 function noD4Arm(p){clearTimeout(noD4T);noD4T=setTimeout(noD4Tick,p&&p.cpu?250:60);}
 function noD4Tick(){
   clearTimeout(noD4T);
-  if(typeof noD4==='undefined'||!noD4||!S||S.over||S.phase!=='roll'||rolling)return;
+  if(typeof useNoD4!=='function'||!useNoD4()||!S||S.over||S.phase!=='roll'||rolling)return;
   const p=P();if(!p||!alive(p)||lockedTurn())return;
   if(p.cpu)return;   // компьютер сам вызывает rollD4 в cpuTurn — там подставится личный запас
   if(typeof autoRollBlocked==='function'&&autoRollBlocked()){noD4T=setTimeout(noD4Tick,400);return;}

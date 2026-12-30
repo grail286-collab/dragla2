@@ -258,6 +258,7 @@
     if(!x || !isFoe(x)) return {dmg:0, killed:false, name:''};
     const boss = x.ev==='boss', m = boss ? bossOf(x) : MONSTERS[x.mon];
     if(!boss && x.hpMax==null){ x.hpMax = monHp(x.mon); x.hp = x.hpMax; }
+    if(dmg>0&&typeof window.hitFx==='function')try{window.hitFx({r,c});}catch(e){}
     const d = Math.max(1, Math.round(dmg));
     x.hp = Math.max(0, (x.hp||1) - d);
     x.awake = true; x.visited = false;
@@ -530,7 +531,7 @@
     let win = false;
     await modal({icon: ranged?'🏹':'⇶', iconImg: p.portrait!=null?PORTRAITS[p.portrait]:null, tone:'fire', title:`${title}: ${m.n}`, sub:`${p.name} · ${ranged?'Проверка на попадание':'Проверка'} d20`,
       text:`Сложность ${dc}. Успех — умение срабатывает, провал — нет.${fxHint(p)}`,
-      roll:{st: ranged ? ((R&&R.st)||'dex') : 'str', pl:p, dc, combat:1, bonus:b, bonusText:bt, forced:p.jinxTurn?1:0, outcome:(rr,w,tot)=>{
+      roll:{st: ranged ? ((R&&R.st)||'dex') : 'str', pl:p, dc, combat:1, bonus:b, bonusText:bt, forced:p.jinxTurn?1:0, minRoll:(info&&info.minRoll)||1, outcome:(rr,w,tot)=>{
         if(p.luck>0) p.luck--;
         win = !!w; if(w) sfx('success');
         if(info){ info.r = rr; info.tot = tot; info.b = b; info.dc = dc; }   // t294
@@ -626,7 +627,7 @@
       // ===== 2. ЛУЧНИЦА =====
       else if(sp.kind === 'arch_aim'){
         if(typeof playHeroAtkSfx==='function') playHeroAtkSfx(p, 'aim'); else if(typeof sfx==='function') sfx('shotBow');
-        const ok = await d20(p, r, c, true, node.name);   // t287: проверка на попадание d20
+        const ok = await d20(p, r, c, true, node.name, {minRoll:6});   // t287/t335: прицельный выстрел — минимум 6 на d20
         let res = {dmg:0};
         if(ok){
           res = dealMonPct(p, r, c, sp.pct, false, node.name);
@@ -1039,10 +1040,14 @@
     // Берсерк: Рваные раны I–III
     const bt = (p.bleedStance||0) > 0 ? groupTier(p, 'bleed') : 0;   // t321: только пока активна стойка
     if(bt > 0){
-      const bdur = [0, 2, 3, 3][bt];   // t287: 2/3/3 хода
-      mx.bld = Math.max(mx.bld||0, bdur);
-      mx.bldBy = S.players.indexOf(p);
-      addLog(`🩸 Рваные раны (${ROM[bt]}): враг истекает кровью (${bdur} х.).`);
+      const _mm=mx.mon!=null?MONSTERS[mx.mon]:null;
+      if(_mm&&_mm.undead){addLog('🩸 Нежить невосприимчива к кровотечению.');}
+      else{
+        const bdur = [0, 2, 3, 3][bt];   // t287: 2/3/3 хода
+        mx.bld = Math.max(mx.bld||0, bdur);
+        mx.bldBy = S.players.indexOf(p);
+        addLog(`🩸 Рваные раны (${ROM[bt]}): враг истекает кровью (${bdur} х.).`);
+      }
     }
     // Огненное оружие
     if((p.fireWpn||0) > 0 && !(typeof fireImmune==='function' && fireImmune(mx))){
@@ -1160,7 +1165,7 @@
         if(proc(fx.freezeOver)) tryFreeze(x, fx.freezeTurns, out);
       }
       if(t==='poison' && proc(fx.over)){ x.pois = Math.max(x.pois||0, fx.turns); x.poisBy = pi; out.push(`🧪 Яд (${fx.turns} х.)`); }
-      if(t==='bleed' && proc(fx.over)){ x.bld = Math.max(x.bld||0, fx.turns); x.bldBy = pi; out.push(`🩸 Кровотечение (${fx.turns} х.)`); }
+      if(t==='bleed' && proc(fx.over)){ const _mm=x.mon!=null?MONSTERS[x.mon]:null; if(_mm&&_mm.undead){out.push('🩸 Нежить не кровоточит');} else { x.bld = Math.max(x.bld||0, fx.turns); x.bldBy = pi; out.push(`🩸 Кровотечение (${fx.turns} х.)`); } }
       if(t==='slow' && proc(fx.over)){ x.tvSlow = Math.max(x.tvSlow||0, fx.turns); out.push(`🐌 Замедление (${fx.turns} х.)`); }
       if(t==='freeze' && proc(fx.over)) tryFreeze(x, fx.turns, out);
       if(t==='stun' && proc(fx.over)) tryStun(x, fx.turns, out);

@@ -36,7 +36,11 @@ async function setupGame(startMode,presetRules){
       <div class="cnt rules" role="group" aria-label="Правила партии"><span>Правила</span>${Object.entries(RULES_SET).filter(([k])=>k!=='descent').map(([k,x])=>`<button type="button" data-rules="${k}">${x.t}<small>${x.d}</small></button>`).join('')}</div>
       <div class="nms">${SEATS.map((x,i)=>field(i)).join('')}
         <div class="nm code" id="joinrow" hidden><span class="nmside">Код</span><input id="joincode" aria-label="Код комнаты" maxlength="4" autocomplete="off" inputmode="numeric" pattern="[0-9]*" placeholder="Код комнаты друга" value=""></div></div>`,
-    buttons:[{label:'В подземелье',cls:'primary',value:'go'},{label:'Открытые комнаты',cls:'primary',value:'browse'},{label:'Создать комнату',value:'create'},{label:'Войти по коду',value:'join'},{label:'← Назад',cls:'mback',value:'back'}],noFocus:true});
+    buttons:[...(coop?[{label:'Выбрать миссию: Случайная',value:'pickscn',onClick:()=>{}}]:[]),{label:'В подземелье',cls:'primary',value:'go'},{label:'Открытые комнаты',cls:'primary',value:'browse'},{label:'Создать комнату',value:'create'},{label:'Войти по коду',value:'join'},{label:'← Назад',cls:'mback',value:'back'}],noFocus:true});
+  let chosenScn=null;const scnIds=typeof SCN!=='undefined'?Object.keys(SCN):[];
+  const updScnBtn=()=>{const b=document.querySelector('#mbtns button[data-v="pickscn"]');if(b){b.hidden=!coop||mode==='net';b.textContent='Выбрать миссию: '+(chosenScn&&SCN[chosenScn]?SCN[chosenScn].n:'Случайная');}};
+  const bPick=document.querySelector('#mbtns button[data-v="pickscn"]');
+  if(bPick&&scnIds.length){bPick.onclick=e=>{e.preventDefault();e.stopPropagation();const idx=chosenScn?scnIds.indexOf(chosenScn):-1;chosenScn=idx+1<scnIds.length?scnIds[idx+1]:null;updScnBtn();try{sfx('btn');}catch(err){}};};
   const btn=v=>document.querySelector(`#mbtns button[data-v="${v}"]`);
   const shown=()=>[...document.querySelectorAll('.nm[data-seat]')].filter(l=>!l.hidden).map(l=>+l.dataset.seat);
   const refresh=()=>{
@@ -59,7 +63,7 @@ async function setupGame(startMode,presetRules){
     h.textContent=coop?'Кооператив: найдите лестницу вниз — встал на неё один, спускается весь отряд. Павшие встают в строй на следующем уровне. Чем глубже, тем злее монстры.':mode==='cpu'?`Ты играешь за Юг. ${cpuN===1?'С севера идёт компьютер.':`Против тебя ${cpuN} компьютера.`}`:
       'Выбери открытую комнату из списка, создай свою или войди по коду друга. Каждый играет на своём телефоне.';
     btn('go').hidden=mode==='net';btn('browse').hidden=mode!=='net';btn('create').hidden=mode!=='net';btn('join').hidden=mode!=='net';
-    paintPorts();};
+    updScnBtn();paintPorts();};
   document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;refresh();});
   document.querySelectorAll('.hot button').forEach(b=>b.onclick=()=>{count=+b.dataset.n;refresh();});
   document.querySelectorAll('.cpus button').forEach(b=>b.onclick=()=>{cpuN=+b.dataset.c;refresh();});
@@ -94,7 +98,7 @@ async function setupGame(startMode,presetRules){
     return{mode,map:mapSize,rules,players:seats.map((seat,k)=>k===0?{seat,name:CPU_NAMES.includes(all[0])?all[0]+' 2':(all[0]||SEATS[0].def),portrait:port[0]}:{seat,name:cn[k-1],cpu:true,portrait:free[k-1]})};
   }
   const used=new Set();uniqPorts(SEATS_FOR[count]);
-  return{mode,map:mapSize,rules,players:SEATS_FOR[count].map(i=>{
+  return{mode,map:mapSize,rules,scn:chosenScn,players:SEATS_FOR[count].map(i=>{
     let n=all[i]||SEATS[i].def;let k=2,base=n;while(used.has(n))n=`${base} ${k++}`;used.add(n);return{seat:i,name:n,portrait:port[i]};})};
 }
 // Главное меню: логотип, название, слоган, режимы игры, «Продолжить» (если есть сохранённая партия)
@@ -142,14 +146,14 @@ function mainMenu(startSub){
         `<div class="mmhead"><b>Тип партии</b><small class="mmruled">${partyRule.d}</small></div>`+
         MODES.map(([k,t,d])=>`<button type="button" class="${k==='cpu'?'primary':''}" data-m="${k}"><i>${ico[k]}</i><span><b>${k==='hot'?'На одном устройстве':t}</b><small>${desc[k]}</small></span></button>`).join('')+
         `<button type="button" class="mmback" data-m="torules">← Назад</button>`:
-        (st&&sub!=='play'?`<button type="button" class="primary mmres" data-m="resume"><b>${st.mission?(/^L\d/.test(st.mission)?'Продолжить урок':'Продолжить миссию'):'Продолжить экспедицию'}</b><small>${st.mission?esc(missionById(st.mission)?.t||''):st.players.map(p=>esc(p.name)).join(', ')}</small></button>`:'')+
         (sub==='play'?
           `<div class="mmhead"><b>Играть</b><small>Выбери, куда отправится отряд</small></div>`+
+          (st?`<button type="button" class="primary mmres" data-m="resume"><b>${st.mission?(/^L\d/.test(st.mission)?'Продолжить урок':'Продолжить миссию'):'Продолжить экспедицию'}</b><small>${st.mission?esc(missionById(st.mission)?.t||''):st.players.map(p=>esc(p.name)).join(', ')}</small></button>`:'')+
           `<button type="button" class="mmtut" data-m="descent"><i>⇣</i><span><b>Спуск</b><small>Вместе: 1–4 героя ищут путь вглубь</small></span><em>BETA</em></button>`+
           `<button type="button" data-m="arena"><i>⚔</i><span><b>Арена дракона</b><small>Против ИИ, вдвоём или по сети</small></span></button>`+
           `<button type="button" class="mmback" data-m="back">← Назад</button>`:
         `<button type="button" class="mmtut" data-m="tutor"><i>✦</i><span><b>Обучение</b><small>${lesDoneN()?`Уроки: пройдено ${lesDoneN()} из ${LESSONS.length}`:`${LESSONS.length} уроков — от простого к сложному`}</small></span>${fresh?'<em>Новичку</em>':''}</button>`+
-        `<button type="button" class="${!st?'primary':''}" data-m="play"><i>⚔</i><span><b>Играть</b><small>Спуск или Арена дракона</small></span></button>`+
+        `<button type="button" class="primary" data-m="play"><i>⚔</i><span><b>Играть</b><small>Спуск или Арена дракона</small></span></button>`+
         `<button type="button" class="mmtut" data-m="tavern"><i>🍺</i><span><b>Таверна</b><small>Заказы, прокачка отряда и лавка</small></span><em>Новое</em></button>`);
       // правила, громкость, сообщество и выход — только на самом первом экране меню; в подменю их нет
       const top=sub==='';
@@ -242,9 +246,9 @@ async function newGame(){
   if(cfg.mode==='net'){
     const st=await netLobby(cfg);
     if(!st){if(cfg.rules!=='descent'){arenaJump=true;arenaPartyJump=true;if(cfg.rules&&RULES_SET[cfg.rules])arenaRules=cfg.rules;}newGame();return;}
-    startGame(st.players,st.map,{seed:st.seed,online:true,rules:st.rules,timer:st.timer});return;
+    startGame(st.players,st.map,{seed:st.seed,online:true,rules:st.rules,timer:st.timer,scn:st.scn||null});return;
   }
-  startGame(cfg.players,cfg.map,{rules:cfg.rules});
+  startGame(cfg.players,cfg.map,{rules:cfg.rules,scn:cfg.scn||null});
 }
 /* ---------- обучение ----------
    Уроки-слайды (главное меню и меню ☰) с маленькими интерактивами: бросок d4, шаги по плиткам, проверка d20.
@@ -669,7 +673,7 @@ function startGame(names,map,opt={}){
   if(opt.seed)seedRNG(opt.seed);else RNG=Math.random;
   setMapSize(opt.rules==='descent'?DESC_N:(MAP_SIZES[map]||MAP_SIZES.small));
   playMusic(opt.rules==='descent'?'descent':'dungeon');   // t205: свой трек «Спуска»
-  S={N,cells:Array.from({length:N},()=>Array.from({length:N},blank)),
+  S={forcedScn:opt.scn||null,N,cells:Array.from({length:N},()=>Array.from({length:N},blank)),
     players:names.map(x=>{const q=mkP(x.name,x.name,SEATS[x.seat].color,SEATS[x.seat].home());q.cpu=!!x.cpu;q.portrait=x.portrait??x.seat;q.seat=x.seat;if(x.owner)q.net=x.owner;return q;}),
     cur:-1,phase:'move',log:[],msg:'',over:false,first:true,turnNo:0};
   {const used=new Set();S.players.forEach(q=>{if(used.has(q.portrait)){const k=PORTRAITS.findIndex((x,k)=>!used.has(k)&&!S.players.some(o=>o.portrait===k));if(k>=0)q.portrait=k;}used.add(q.portrait);});}   // одинаковых героев нет
@@ -731,7 +735,7 @@ function introCamera(){
     const set=(k,x,y)=>{st.style.transform=`translate(${x}px,${y}px) scale(${k})`;};
     introOn=true;bx.style.overflow='hidden';st.style.transformOrigin='0 0';st.style.willChange='transform';
     // в «Спуске» логова нет — подсказка о его цели: найти лестницу вниз
-    toast(COOP()?'Найдите лестницу вниз — встал на неё один, спускается весь отряд.':'Логово дракона — в центре подземелья. Набери золота и вернись живым!',3200);
+    if(!COOP())toast('Логово дракона — в центре подземелья. Набери золота и вернись живым!',3200);
     const t0=performance.now();let ended=false;
     const finish=()=>{if(ended)return;ended=true;introOn=false;introSkipAt=performance.now();
       document.removeEventListener('pointerdown',skip,true);

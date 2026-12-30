@@ -118,13 +118,70 @@ function hideTurn(){
   addLog(`${p.name} затаился в тени — охотники потеряли след.`);toast(`${p.name} затаился в тени`,1800);
   S.phase='event';render();nextTurn();
 }
-// зелье скорости пьют перед броском d4: этот и ещё 2 хода +1 шаг к броску
+
+// t335: зелье скорости (таверна/спуск): +2 к очкам движения на 2 хода, можно в начале и в конце хода
 function useHaste(){
-  const p=P();if(S.phase!=='roll'||rolling||!(p.hasteP>0)||p.haste>0)return;
+  const p=P();
+  if(rolling||!(p.hasteP>0))return;
+  if(COOP()){
+    if(S.phase!=='roll'&&S.phase!=='move')return;
+    p.hasteP--;
+    if(S.phase==='move'){
+      p.haste=Math.max(p.haste||0,1);
+      p.moves=(p.moves||0)+2;
+      if(p.ap)p.ap.mv0=(p.ap.mv0||0)+2;
+      sfx('speed');
+      addLog(`${p.name} выпил зелье скорости: +2 очка движения сейчас и +2 на следующий ход.`);
+      if(isLocal(p))toast('⚡ Зелье скорости: +2 очка движения!',2400);
+      S.msg=hereMsg(p);render();
+      return;
+    }
+    p.haste=2;sfx('speed');
+    addLog(`${p.name} выпил зелье скорости: 2 хода +2 к очкам движения.`);
+    if(isLocal(p))toast('⚡ Зелье скорости: 2 хода +2 к движению',2400);
+    render();showRollPop(p);
+    return;
+  }
+  if(S.phase!=='roll'||p.haste>0)return;
   p.hasteP--;p.haste=3;sfx('speed');addLog(`${p.name} выпил зелье скорости: 3 хода +1 шаг к броску d4.`);
   if(isLocal(p))toast('Зелье скорости: 3 хода +1 шаг к броску d4',2600);
   render();showRollPop(p);
 }
+// t335: 5 новых зелий
+function useNewPotion(id){
+  const p=P();
+  if(!p||!alive(p)||rolling||(S.phase!=='roll'&&S.phase!=='move'))return;
+  if(id==='antidote'){
+    if(!(p.potAntidote>0))return;
+    p.potAntidote--;p.poison=0;p.psnTurn=false;p.rot=0;
+    sfx('potion');addLog(`${p.name} выпил Противоядие — эффект яда снят!`);
+    toast('🧪 Противоядие: яд снят!',2200);
+  }else if(id==='bull'){
+    if(!(p.potBull>0))return;
+    p.potBull--;p.bullStr=3;
+    sfx('potion');addLog(`${p.name} выпил Бычью силу: 3 хода бонус к проверкам Силы (+9 / +6 / +3).`);
+    toast('🐂 Бычья сила: +9 к Силе в этот ход!',2400);
+  }else if(id==='phase'){
+    if(!(p.potPhase>0))return;
+    p.potPhase--;p.phaseWall=1;
+    sfx('teleport');addLog(`${p.name} выпил Зелье прохождения сквозь стены: может пройти сквозь стену в уже открытую комнату.`);
+    toast('👻 Можно пройти сквозь стену в открытую комнату!',2400);
+    S.msg=hereMsg(p);
+  }else if(id==='invis'){
+    if(!(p.potInvis>0))return;
+    p.potInvis--;p.invis=2;
+    sfx('despell');addLog(`${p.name} выпил Зелье невидимости: 2 хода монстры не атакуют и проходят мимо.`);
+    toast('🌫 Невидимость на 2 хода!',2400);
+  }else if(id==='fearless'){
+    if(!(p.potFearless>0))return;
+    p.potFearless--;p.fearless=1;
+    sfx('potion');addLog(`${p.name} выпил Зелье бесстрашия: +20 к атаке против нежити и потустороннего на 1 ход!`);
+    toast('🛡 Бесстрашие: +20 к атаке против нежити!',2400);
+  }
+  boardDirty=true;render();
+}
+window.useNewPotion=useNewPotion;
+
 function useGhost(){
   const p=P();if(S.phase!=='roll'||rolling||!(p.ghostP>0)||p.ghost||!(p.mode==='out'||p.mode==='back'))return;
   p.ghostP--;p.ghost=1;sfx('potion');addLog(`${p.name} выпил зелье призрачного шага: этот ход — сквозь стены.`);

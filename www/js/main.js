@@ -47,7 +47,6 @@ $('bMenu').onclick=async()=>{
   if(!S.online&&!S.tavern)items.push({label:'Начать заново',value:'restart'});
   items.push({label:'⚙ Настройки',value:'settings'});   // t270: громкость, автобросок d4 и подсказки в одном окне
   if(chatMode()==='game')items.push({label:'Чат'+(CHAT.unread?` · новых: ${CHAT.unread}`:''),value:'chat'});
-  if(COOP()&&S.scn&&!S.online&&!S.tavern)items.push({label:'🧪 Задание этажа (тест)',value:'taskpick'});   // t253: выбор задания всегда доступен из меню Спуска
   items.push(S.tavern?(S.tvOrderDone?{label:'🍺 Вернуться в Таверну (заказ выполнен)',cls:'primary',value:'tvretreat'}:{label:'🍺 Отступить в Таверну',cls:'danger',value:'tvretreat'}):{label:'Выйти из партии',cls:'danger',value:'quit'});
   const v=await modal({local:true,icon:'☰',tone:'gold',title:'Меню',sub:(S.online&&NET.room?`Логово дракона · комната ${NET.room.code}`:'Логово дракона')+` · сборка ${window.BUILD||''}`,text:COOP()&&S.scn?scnInfoText():'',buttons:items});
   if(v==='claim'){act('claim');return;}

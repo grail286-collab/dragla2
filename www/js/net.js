@@ -15,7 +15,7 @@ function act(a,d={}){
   NET.sent=true;netInput({a,...d});
 }
 const PHASE_OK={roll:()=>S.phase==='roll',skip:()=>S.phase==='roll',hide:()=>S.phase==='roll',cloak:()=>S.phase==='roll',ghost:()=>S.phase==='roll',move:()=>S.phase==='move',exit:()=>S.phase==='exit',
-  potion:()=>['roll','move','exit'].includes(S.phase),adpot:()=>['roll','move','exit'].includes(S.phase)&&adPotDet(P()),haste:()=>['roll','move'].includes(S.phase),brave:()=>S.phase==='roll',bag:()=>['roll','move'].includes(S.phase),claim:()=>true,
+  potion:()=>['roll','move','exit'].includes(S.phase),adpot:()=>['roll','move','exit'].includes(S.phase)&&adPotDet(P()),haste:()=>S.phase==='roll',bag:()=>['roll','move'].includes(S.phase),claim:()=>true,
   dact:()=>S.phase==='move'&&coopOn(),dend:()=>S.phase==='move'&&coopOn(),shoot:()=>S.phase==='move'&&coopOn(),dismantle:()=>S.phase==='move'&&coopOn(),abil:()=>abilOk(P())&&!abilPhase(P())};
 function doAct(a,d){
   switch(a){
@@ -25,7 +25,7 @@ function doAct(a,d){
     case'cloak':return useCloak();
     case'ghost':return useGhost();
     case'haste':return useHaste();
-    case'brave':return useBrave();
+    case'newpot':return useNewPotion(d.id);
     case'move':{const o=options(P()).find(o=>o.r===d.r&&o.c===d.c&&!!o.jump===!!d.j);return o?move(o):undefined;}
     case'exit':return doExit(d.r,d.c);
     case'potion':return drinkAct();
@@ -39,31 +39,8 @@ function doAct(a,d){
     case'abil':return useAbility();
     case'tp':if(S.phase==='tp'&&S.tp&&S.tp.spots.some(([r,c])=>r===d.r&&c===d.c))S.tp.res([d.r,d.c]);return;
   }
-}  
-function useHaste(){
-  const p=P();
-  if((S.phase!=='roll'&&S.phase!=='move')||rolling)return;
-  if(!(p.hasteP>0))return;
-  if(S.phase==='roll'&&p.haste>0)return;   // «уже действует» — только до броска
-  if(S.phase==='move'){
-    p.hasteP--;sfx('speed');
-    p.moves+=2;
-    addLog(`${p.name} выпил зелье скорости: +2 к шагам этого хода.`);
-    if(isLocal(p))toast('Зелье скорости: +2 к шагам этого хода',2600);
-    render();return;
-  }
-  p.hasteP--;p.haste=3;sfx('speed');
-  addLog(`${p.name} выпил зелье скорости: 3 хода +1 шаг к броску d4.`);
-  if(isLocal(p))toast('Зелье скорости: 3 хода +1 шаг к броску d4',2600);
-  render();showRollPop(p);
 }
-function useBrave(){
-  const p=P();if((S.phase!=='roll'&&S.phase!=='move')||rolling||!(p.brave>0)||p.braveB)return;
-  p.brave--;p.braveB=1;sfx('potion');
-  addLog(`${p.name} выпил зелье бесстрашия: следующая проверка против нежити и потусторонних тварей пройдёт на +20.`);
-  if(isLocal(p))toast('Зелье бесстрашия: +20 к следующей проверке против нежити и потусторонних тварей',2600);
-  render();if(S.phase==='roll')showRollPop(p);
-}
+
 /* ---------- игра по сети ---------- */
 // Адрес сервера: ?server=wss://… в адресе страницы, window.DRAGON_SERVER или значение по умолчанию.
 const NET_SERVER=(()=>{let u='';try{u=new URLSearchParams(location.search).get('server')||'';}catch(e){}
@@ -478,9 +455,11 @@ function netLobby(cfg){
         <div class="cnt maps lobmap" ${coopR?'hidden':''}><span>Карта${host?'':' (выбирает хозяин)'}</span>${[['large','Большая','41×41'],['medium','Средняя','31×31'],['small','Малая','21×21']].map(([k,t,d])=>`<button type="button" data-act="map" data-v="${k}" class="${r.map===k?'on':''}" ${host?'':'disabled'}>${t}<small>${d}</small></button>`).join('')}</div>
         <div class="lobrule"><small>Правила партии</small><b>${esc((RULES_SET[r.rules]||RULES_SET.free).t)}</b></div>
         <div class="cnt tmrs lobtmr"><span>Таймер хода${host?'':' (выбирает хозяин)'}</span>${[[0,'Без таймера','не спешить'],[30,'30 секунд','на ход'],[60,'60 секунд','на ход']].map(([k,t,d])=>`<button type="button" data-act="timer" data-v="${k}" class="${(+r.timer||0)===k?'on':''}" ${host?'':'disabled'}>${t}<small>${d}</small></button>`).join('')}</div>
+        ${coopR&&typeof SCN!=='undefined'?`<div class="cnt lobscn"><span>Миссия${host?'':' (выбирает хозяин)'}</span><select id="lobScnSel" ${host?'':'disabled'}><option value="">Случайная</option>${Object.entries(SCN).map(([k,v])=>`<option value="${k}" ${(r.scn||NET.wantScn||'')===k?'selected':''}>${esc(v.n)}</option>`).join('')}</select></div>`:''}
         <div class="cnt lobopen"><span>Комната${host?'':' (выбирает хозяин)'}</span><button type="button" data-act="open" data-v="1" class="${r.open?'on':''}" ${host?'':'disabled'}>Открытая<small>видна в списке</small></button><button type="button" data-act="open" data-v="0" class="${r.open?'':'on'}" ${host?'':'disabled'}>По коду<small>только друзья</small></button></div>
         ${mine?`<div class="lobhero"><span>Твой герой</span><button type="button" data-act="pickhero"><img alt="" src="${PORTRAITS[mine.portrait]}"><b>Сменить героя</b></button></div>`:''}
         <p class="lobstat">${err?`<span class="f">${esc(err)}</span><br>`:''}${host?(canStart?'Все готовы — можно начинать.':hs.length<2?(coopR?'Ждём хотя бы ещё одного игрока — «Спуск» по сети играют от 2 до 4 человек.':'Ждём хотя бы ещё одного игрока. Свободные места можно отдать ИИ.'):'Ждём, пока все нажмут «Готов».'):'Нажми «Готов» и жди, пока хозяин начнёт игру.'}</p>`;
+      const scSel=box.querySelector('#lobScnSel');if(scSel){scSel.onchange=()=>{NET.wantScn=scSel.value||null;netSend({t:'scn',v:NET.wantScn});};}
       if(bReady){bReady.hidden=host;bReady.textContent=mine&&mine.ready?'Не готов':'Готов';}
       if(bStart){bStart.hidden=!host;bStart.disabled=!canStart;}
     };
@@ -497,7 +476,7 @@ function netLobby(cfg){
     NET.onRoom=()=>{err='';paint();try{pickHero.refresh();}catch(e){}};
     NET.onRooms=m=>{rooms=Array.isArray(m.list)?m.list:[];online=m.online|0;if(!NET.room)paint();};
     NET.onError=m=>{err=m.msg||'Ошибка сервера.';paint();if(browsing&&!NET.room)askList();};
-    NET.onStart=m=>end({seed:m.seed,map:m.map,players:m.players,rules:m.rules,timer:m.timer});
+    NET.onStart=m=>end({seed:m.seed,map:m.map,players:m.players,rules:m.rules,timer:m.timer,scn:m.scn||NET.wantScn||null});
     modal({local:true,icon:'⚔',tone:'gold',title:'Игра по сети',sub:'Лобби',html:'<div id="lobby"></div>',noFocus:true,
       buttons:[{label:'Готов',cls:'primary',value:'ready',onClick:()=>{const r=NET.room,me=r&&r.slots.find(s=>s&&s.id===NET.id);netSend({t:'ready',v:!(me&&me.ready)});}},
         {label:'Начать игру',cls:'primary',value:'start',onClick:()=>netSend({t:'start'})},

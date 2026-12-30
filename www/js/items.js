@@ -2,6 +2,24 @@
 // Свитки лежат в «сумке свитков» героя (p.scrolls). Читать можно в свой ход — до броска d4, во время шагов
 // или в логове; один свиток за ход. После прочтения свиток исчезает.
 const SCROLLS={
+
+  revive:{n:'Свиток воскрешения',icon:'✚',tone:'good',t:'self',snd:'ultra',
+    d:'Поднимает павшего героя (даже если истекли ходы) с 1 ♥.',
+    self:p=>S.players.some(q=>q.mode==='dead')?'':'нет павших героев'},
+  fury:{n:'Метка ярости',icon:'💢',tone:'fire',t:'self',snd:'useScroll',
+    d:'Отмечает монстра на 2 хода: он атакует своих соратников на 2 ♥.',
+    self:p=>findRevMons().length?'':'нет видимых монстров'},
+  drain:{n:'Выкачивание жизни',icon:'🩸',tone:'fire',t:'self',snd:'useScroll',
+    d:'Забирает 50% здоровья у видимого монстра и пополняет 1 ♥ герою.',
+    self:p=>findRevMons().length?'':'нет видимых монстров'},
+  refresh:{n:'Перезарядка умений',icon:'⚡',tone:'good',t:'self',snd:'despell',
+    d:'Сбрасывает перезарядку всех умений этого героя.'},
+  massrefresh:{n:'Массовая перезарядка',icon:'⚡',tone:'good',t:'self',snd:'despell',
+    d:'Сбрасывает перезарядку всех умений у всех героев отряда.'},
+  firetrap:{n:'Огненная ловушка',icon:'🔥',tone:'fire',t:'self',snd:'fireball',
+    d:'На 2 хода создаёт огненную область 2×2 рядом с врагом (или героем), поджигая противников.'},
+  acidrain:{n:'Кислотный дождь',icon:'☣',tone:'fire',t:'self',snd:'alchFlask',
+    d:'Создаёт кислотную область 2×2: вступившие враги получают урон как от кислоты Алхимика.'},
   harmony:{n:'Гармония духа',icon:'✦',tone:'good',t:'self',snd:'despell',
     d:'Снимает с тебя все наложенные негативные эффекты (заговор, проклятие, рану, оцепенение) и даёт +1 ко всем броскам d20 на 2 хода. Сердце, отданное демону, не возвращает.'},
   teleport:{n:'Телепортация',icon:'✧',tone:'sleep',t:'self',snd:'teleport',
@@ -33,7 +51,9 @@ const SCROLL_IDS=Object.keys(SCROLLS).filter(id=>!SCROLLS[id].artifact);   // к
 // t133: цель «Сердца некроманта» в «Спуске» — монстр или босс рядом (раньше искались только рядовые монстры, ev==='monster', и босс не находился)
 const necroMon=x=>x.ev==='boss'?bossOf(x):MONSTERS[x.mon];
 const necroCand=x=>!!(x&&x.rev&&((x.ev==='monster'&&!x.visited&&x.mon!=null&&(x.mon!==7||x.mimicOpen))||x.ev==='boss'));
-const COOP_SCROLLS=['harmony','teleport','necro'];   // в «Спуске» — только свитки, которые не вредят своим
+function findRevMons(){const out=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(necroCand(x))out.push({r,c,x,m:necroMon(x)});}return out;}
+function resetHeroCds(q){if(!q)return;q.spCd=0;q.wallCd=0;q.abD=null;if(q.tvCd)Object.keys(q.tvCd).forEach(k=>{q.tvCd[k]=0;});}
+const COOP_SCROLLS=['harmony','teleport','necro','revive','fury','drain','refresh','massrefresh','firetrap','acidrain'];   // в «Спуске» — только свитки, которые не вредят своим
 const randomScroll=()=>{const ids=coopOn()?COOP_SCROLLS:SCROLL_IDS;return ids[rnd(ids.length)];};
 // стартовый свиток: в «Спуске» — как раньше; в режимах «Арены дракона» не выдаём «Сердце некроманта» и «Призыв зверя» (найти их позже можно, как и прежде)
 const START_NO=['necro','beast'];
@@ -125,6 +145,91 @@ async function applyScroll(p,id,q,pickLoot){
       break;}
     case'jinx':q.jinx=Math.max(q.jinx||0,2);addLog(`${q.name} проклят: 2 хода все проверки равны 1.`);
       await show({text:`Два следующих хода героя ${q.name} любая его проверка d20 даёт 1.`});break;
+
+    case'revive':{
+      const deadList=S.players.filter(x=>x.mode==='dead');
+      if(!deadList.length){await show({text:'Нет павших героев.'});break;}
+      let tgt=deadList[0];
+      if(deadList.length>1){
+        const idx=await show({text:'Кого воскресить?',buttons:deadList.map((x,i)=>({label:x.name,value:i}))});
+        tgt=deadList[idx]||deadList[0];
+      }
+      tgt.mode='out';tgt.hp=1;tgt.permaDead=false;tgt.bleed=0;tgt.stun=0;tgt.iceFall=false;newLeg(tgt);tgt.trail=[[tgt.r,tgt.c]];
+      sfx('ultra');addLog(`✚ ${p.name} воскресил ${tgt.name} Свитком воскрешения (1 ♥)!`);
+      await show({text:`${tgt.name} возвращается в строй с 1 ♥!`});
+      boardDirty=true;boardFull=true;break;}
+    case'fury':{
+      const mons=findRevMons().filter(o=>o.x.ev==='monster');
+      const pool=mons.length?mons:findRevMons();
+      if(!pool.length){await show({text:'Нет видимых монстров.'});break;}
+      let pick=pool[0];
+      if(pool.length>1){
+        const idx=await show({text:'Выберите цель для «Метки ярости»:',buttons:pool.slice(0,6).map((o,i)=>({label:`${o.m.n} (${o.x.hp}/${o.x.hpMax})`,value:i}))});
+        pick=pool[idx]||pool[0];
+      }
+      pick.x.fury=2;boardDirty=true;boardFull=true;
+      addLog(`💢 ${p.name} наложил «Метку ярости» на ${pick.m.n} (2 х.)!`);
+      await show({text:`${pick.m.n} впадает в безумие: 2 хода он будет атаковать своих соратников на 2 ♥!`});break;}
+    case'drain':{
+      const pool=findRevMons();
+      if(!pool.length){await show({text:'Нет видимых монстров.'});break;}
+      let pick=pool[0];
+      if(pool.length>1){
+        const idx=await show({text:'У какого монстра выкачать 50% здоровья?',buttons:pool.slice(0,6).map((o,i)=>({label:`${o.m.n} (${o.x.hp}/${o.x.hpMax})`,value:i}))});
+        pick=pool[idx]||pool[0];
+      }
+      if(pick.x.hpMax==null)pick.x.hpMax=pick.x.ev==='boss'?pick.x.hp:monHp(pick.x.mon);
+      const dmg=Math.max(1,Math.ceil((pick.x.hp||1)*0.5));
+      pick.x.hp=Math.max(0,(pick.x.hp||1)-dmg);
+      if(typeof window.hitFx==='function')try{window.hitFx({r:pick.r,c:pick.c});}catch(e){}
+      p.hp=Math.min(maxHP(p),p.hp+1);sfx('potion');
+      if(pick.x.hp<=0){
+        S.kills=(S.kills||0)+1;sfx('kill');
+        Object.assign(pick.x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,visited:true,tag:null,elit:null,frz:null,brn:null,fury:null});
+      }
+      boardDirty=true;boardFull=true;
+      addLog(`🩸 ${p.name} выкачал жизнь из ${pick.m.n}: −${dmg} ♥ монстру, +1 ♥ герою!`);
+      await show({text:`${pick.m.n} теряет ${dmg} ♥ (50%), а ${p.name} восстанавливает +1 ♥!`});break;}
+    case'refresh':{
+      resetHeroCds(p);
+      addLog(`⚡ ${p.name} перезарядил все свои умения!`);
+      await show({text:`Все умения героя ${p.name} снова готовы к использованию!`});break;}
+    case'massrefresh':{
+      S.players.filter(alive).forEach(resetHeroCds);
+      addLog(`⚡ ${p.name} перезарядил умения всех героев отряда!`);
+      await show({text:'Все умения у всех героев отряда снова готовы к использованию!'});break;}
+    case'firetrap':{
+      const mons=findRevMons();
+      const [cr,cc]=mons.length?[mons[0].r,mons[0].c]:[p.r,p.c];
+      const pi=S.players.indexOf(p);let hitN=0;
+      for(let dr=0;dr<=1;dr++)for(let dc=0;dc<=1;dc++){
+        const rr=cr+dr,cc2=cc+dc;if(!inB(rr,cc2)||!walkable(rr,cc2))continue;
+        const xx=cell(rr,cc2);if(!xx.rev||xx.block)continue;
+        xx.fireZ=2;xx.fireBy=pi;
+        if(isFoe(xx)&&!(typeof fireImmune==='function'&&fireImmune(xx))){xx.brn=Math.max(xx.brn||0,2);xx.brnBy=pi;hitN++;}
+      }
+      boardDirty=true;boardFull=true;
+      addLog(`🔥 ${p.name} создал огненную ловушку 2×2 на 2 хода (подожжено врагов: ${hitN}).`);
+      await show({text:`Вспыхивает огненная область 2×2 на 2 хода! Подожжено врагов: ${hitN}.`});break;}
+    case'acidrain':{
+      const mons=findRevMons();
+      const [cr,cc]=mons.length?[mons[0].r,mons[0].c]:[p.r,p.c];
+      const pi=S.players.indexOf(p);let hitN=0;
+      for(let dr=0;dr<=1;dr++)for(let dc=0;dc<=1;dc++){
+        const rr=cr+dr,cc2=cc+dc;if(!inB(rr,cc2)||!walkable(rr,cc2))continue;
+        const xx=cell(rr,cc2);if(!xx.rev||xx.block)continue;
+        xx.puddle={k:'acid',t:3,by:pi};
+        if(isFoe(xx)){
+          if(xx.ev!=='boss'){xx.acN=(xx.acN||0)+1;xx.acT=3;}
+          if(xx.hpMax==null)xx.hpMax=xx.ev==='boss'?xx.hp:monHp(xx.mon);
+          if(!(xx.ev==='boss'&&xx.hp<=1)){xx.hp=Math.max(0,(xx.hp||1)-1);if(typeof window.hitFx==='function')try{window.hitFx({r:rr,c:cc2});}catch(e){}}
+          if(xx.hp<=0){S.kills=(S.kills||0)+1;Object.assign(xx,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,visited:true,tag:null,elit:null});}
+          hitN++;
+        }
+      }
+      boardDirty=true;boardFull=true;
+      addLog(`☣ ${p.name} вызвал кислотный дождь 2×2 (задето врагов: ${hitN}).`);
+      await show({text:`Кислотный дождь заливает область 2×2! Задето врагов: ${hitN}.`});break;}
     case'harmony':{
       const was=[p.jinx>0||p.jinxTurn?'заговор на неудачу':'',p.curse>0||p.curseTurn?'проклятие демона':'',p.wound>0||p.woundTurn?'рана после встречи':'',p.burn>0||p.burnTurn?'ожог':'',p.stun>0?'оцепенение':''].filter(Boolean);
       p.burn=0;p.burnTurn=false;p.jinx=0;p.jinxTurn=false;p.curse=0;p.curseTurn=false;p.wound=0;p.woundTurn=false;p.stun=0;p.bless=2;

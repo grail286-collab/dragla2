@@ -125,7 +125,7 @@ async function quake(p){
   cell(p.r,p.c).scar=q.k;boardDirty=true;
   await modal({icon:q.icon,tone:'fire',img:q.img,title:q.n,sub:'Подземелье дрожит',text:`${q.d}\n\nПри провале: ${q.pen}.`,
     roll:{st:'dex',pl:p,dc:q.dc,bonus:lb+cb,bonusText:[lb?'амулет':'',cb?penLabel(p):''].filter(Boolean).join(', '),forced:p.jinxTurn?1:0,outcome:(r,win)=>{
-      
+      if(p.luck>0)p.luck--;
       let t;
       if(win){sfx('success');t=q.k==='lava'?'Ты отпрыгнул от раскалённой струи!':q.k==='hole'?'Прыжок — и ты на твёрдом камне!':'Ловко увернулся от камней!';}
       else{const _dt=dmgHeroTxt(damageHero(p,1));buzz(150);   // t290
@@ -191,20 +191,49 @@ function startHeart(risk){
   beat();heartTimer=setInterval(beat,period);
 }
 function stopHeart(){if(heartTimer){clearInterval(heartTimer);heartTimer=null;}}
+
+// ===== t335: тактический манёвр «Тиски» / «Окружён» =====
+function flankInfo(r,c){
+  if(!S||!S.players||r==null||c==null)return{state:null,label:'',dcRed:0,cnt:0};
+  const live=S.players.filter(q=>alive(q)&&q.r!=null);
+  const has=(dr,dc)=>live.some(q=>q.r===r+dr&&q.c===c+dc);
+  const u=has(-1,0),d=has(1,0),l=has(0,-1),ri=has(0,1);
+  const ul=has(-1,-1),ur=has(-1,1),dl=has(1,-1),dr2=has(1,1);
+  const cnt=live.filter(q=>Math.max(Math.abs(q.r-r),Math.abs(q.c-c))===1).length;
+  if(u&&d&&l&&ri)return{state:'surrounded',label:'Окружён!',dcRed:cnt*2,cnt};
+  if((u&&d)||(l&&ri)||(ul&&dr2)||(ur&&dl))return{state:'pincer',label:'Взят в тиски!',dcRed:cnt*2,cnt};
+  return{state:null,label:'',dcRed:0,cnt};
+}
+function checkFlankAnnounce(p){
+  if(!S||!COOP()||!p||!alive(p)||p.r==null)return;
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+    if(!dr&&!dc)continue;
+    const r=p.r+dr,c=p.c+dc;if(!inB(r,c))continue;
+    const x=cell(r,c);if(!isFoe(x))continue;
+    const fi=flankInfo(r,c);
+    if(fi.state&&x._flank!==fi.state){
+      x._flank=fi.state;
+      const mn=x.ev==='boss'?bossOf(x).n:MONSTERS[x.mon].n;
+      toast(`⚔ ${mn}: ${fi.label} (−${fi.dcRed} к сложности)`,2400);
+      addLog(`⚔ Тактический манёвр — ${mn}: ${fi.label} (проверка атаки для героев −${fi.dcRed}).`);
+    }else if(!fi.state&&x._flank){x._flank=null;}
+  }
+}
+window.flankInfo=flankInfo;window.checkFlankAnnounce=checkFlankAnnounce;
 function harm(p,h){if(typeof interruptCursedRitual==='function'&&h&&h.dmg)interruptCursedRitual(p);
   if(h.dmg)buzz(120*h.dmg);
   const parts=[];
   const _tvBlk=(h.dmg&&S&&S.tavern&&window.TV_SKILLS)?TV_SKILLS.blockDmg(p):'';
   if(_tvBlk)parts.push(_tvBlk);
   else if(h.dmg&&shielded(p))parts.push('щит Стража принял удар — сердца целы');   // t174
-  else if(h.dmg){const _r=damageHero(p,h.dmg);if(p.hp<=0&&S&&S.tavern&&S.tavern.tr)S.tavern.tr.down++;parts.push(dmgHeroTxt(_r));}   // t290: сначала броня
+  else if(h.dmg){const _r=damageHero(p,h.dmg);if(typeof window.hitFx==='function')try{window.hitFx({hero:p});}catch(e){}if(p.hp<=0&&S&&S.tavern&&S.tavern.tr)S.tavern.tr.down++;parts.push(dmgHeroTxt(_r));}   // t290: сначала броня
   if(h.steal&&p.gold>0){const l=Math.ceil(p.gold*h.steal);p.gold-=l;parts.push(`−${l} золотых`);}
   if(h.skip){if(warded(p))parts.push('камень судьбы уберёг от оцепенения');else{p.stun+=h.skip;parts.push(h.skip>1?`пропуск ${h.skip} ходов`:'пропуск хода');}}
   if(h.hex){   // ведьма утаскивает случайный предмет из сумки; если брать нечего — горсть золота
     const pool=[];
     if(p.potions>0)pool.push(['potions','зелье здоровья']);if(p.bombs>0)pool.push(['bombs','сонную бомбу']);
     if(p.luck>0)pool.push(['luck','амулет удачи']);if(p.hasteP>0)pool.push(['hasteP','зелье скорости']);
-    if(p.ghostP>0)pool.push(['ghostP','зелье призрачного шага']);if(p.brave>0)pool.push(['brave','зелье бесстрашия']);
+    if(p.ghostP>0)pool.push(['ghostP','зелье призрачного шага']);if(p.cloak>0)pool.push(['cloak','плащ-невидимку']);
     if(p.scrolls&&p.scrolls.length)pool.push(['scrolls','свиток']);if(p.sword)pool.push(['sword','старый меч']);
     if(pool.length){const [k,n]=pool[rnd(pool.length)];
       if(k==='scrolls')p.scrolls.splice(rnd(p.scrolls.length),1);else if(k==='sword')p.sword=false;else if(k==='luck'||k==='haste')p[k]=0;else p[k]--;
@@ -248,13 +277,15 @@ async function resolve(ev,p){
     case'rope':if(!p.rope||p.ropeWorn){p.rope=true;p.ropeWorn=false;await good('➰','Верёвка с крюком','Редкая находка! С ней бездонная пропасть у логова не страшна: переход туда и обратно без проверки.');}
       else{const g=tvLootGold(25);p.gold+=g;await good('➰','Ещё одна верёвка',`Лишняя верёвка пригодится торговцу: +${g} золотых.`);}break;
     case'amulet':p.luck=3;await good('☘','Амулет удачи','+3 к трём следующим проверкам в бою и в ловушках.');break;
-    case'sword':if(!p.sword){p.sword=true;await good('†','Старый меч','Зазубренный, но крепкий: +2 в бою с монстрами.');}
+    case'sword':if(S&&S.tavern){const g=tvLootGold(between([20,40]));p.gold+=g;await good('$','Тайник с золотом',`Вместо старого клинка в нише нашёлся кошель: +${g} золотых.`);break;}
+      if(!p.sword){p.sword=true;await good('†','Старый меч','Зазубренный, но крепкий: +2 в бою с монстрами.');}
       else{const g=tvLootGold(20);p.gold+=g;await good('†','Ещё один меч',`Второй меч не нужен. Продашь потом: +${g} золотых.`);}break;
     case'shield':if(!p.shield){p.shield=true;await good('⛨','Щит с драконом','Окованный щит с чёрным драконом. Один раз примет удар в проигранном бою — и расколется.');}
       else{const g=tvLootGold(20);p.gold+=g;await good('⛨','Ещё один щит',`Два щита не унести. Продашь потом: +${g} золотых.`);}break;
     case'pick':if(!p.pick){p.pick=true;await good('⚒','Кирка','Ржавая, но крепкая. Если упрёшься в тупик, кирка один раз пробьёт стену в соседнюю клетку — и сломается.');}
       else{const g=tvLootGold(20);p.gold+=g;await good('⚒','Ещё одна кирка',`Вторая кирка тяжела. Продашь потом: +${g} золотых.`);}break;
-    case'silver':if(!p.silver){p.silver=true;await good('†','Серебряный клинок','Клинок светится в темноте: +5 в бою с нежитью — скелетами, призраками, вампирами и зомби.');}
+    case'silver':if(S&&S.tavern){const g=tvLootGold(between([25,45]));p.gold+=g;await good('$','Тайник с серебром',`Горсть серебряных монет: +${g} золотых.`);break;}
+      if(!p.silver){p.silver=true;await good('†','Серебряный клинок','Клинок светится в темноте: +5 в бою с нежитью — скелетами, призраками, вампирами и зомби.');}
       else{const g=tvLootGold(30);p.gold+=g;await good('†','Ещё один клинок',`Серебро всегда в цене: +${g} золотых.`);}break;
     case'kobold':await koboldFight(p,luckB(),cuB);break;
     case'cultist':await cultistFight(p,luckB(),cuB);break;
@@ -305,10 +336,13 @@ async function resolve(ev,p){
       if(coop&&!S.monObj&&(mx.elit||mx.tag==='elite'))m={...m,n:`${m.n} (элита)`};   // t169
       if(coop&&scnK()&&m.dmg&&RNG()<.12*scnK())m={...m,dmg:m.dmg+1};   // t169: после 10-го этажа удар монстра иногда сильнее
       const hpLine=coop?`\n\nЗдоровье: ${'♥'.repeat(mx.hp)}${'♡'.repeat(mx.hpMax-mx.hp)} (${mx.hp} из ${mx.hpMax}). Удар: 1 ♥ и ещё по 1 ${dmgStepTxt(heroDmgStep(p))} сверх сложности; 20 на кубике — сразу наповал.`+(coop&&S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.fxHint?TV_SKILLS.fxHint(p):''):'';   // t298
+      const hpLineDef=coop?`\n\nЗдоровье: ${'♥'.repeat(mx.hp)}${'♡'.repeat(mx.hpMax-mx.hp)} (${mx.hp} из ${mx.hpMax})`:'';   // t335: в окне защиты только здоровье
       const _tvM=(coop&&S&&S.tavern&&window.TV_SKILLS)?TV_SKILLS.combatMods(p,mx):{atkB:0,dcRed:0,tags:[]};
-      const dc=Math.max(4,(COOP()?m.dc-3+Math.min(4,Math.floor((S.depth-1)/2))+scnDcAdj(mx):m.dc+Math.round(2*(1-dist(p.r,p.c)/(N-1))))-_tvM.dcRed);
-      const sB=coop?scnAtkB(p):0,wb=weaponB(p,m),chB=coop&&p.chargeB?p.chargeB:0,braveB=braveOk(p,m)?20:0,b=wb.b+luckB()+cuB+sB+chB+_tvM.atkB+braveB;   // t180: «Натиск» +3; t330: зелье бесстрашия — гарантированная проверка Духа против нежити/пустотных
-      const bt=[wb.t,luckB()?'амулет':'',braveB?'бесстрашие +20':'',cuB?penLabel(p):'',sB?'проклятый зал −1':'',chB?'натиск +'+chB:'',..._tvM.tags].filter(Boolean).join(', ');
+      const _fl=coop&&heroAtk?flankInfo(mc[0],mc[1]):{state:null,label:'',dcRed:0};
+      const dc=Math.max(4,(COOP()?m.dc-3+Math.min(4,Math.floor((S.depth-1)/2))+scnDcAdj(mx):m.dc+Math.round(2*(1-dist(p.r,p.c)/(N-1))))-_tvM.dcRed-_fl.dcRed);
+      const _fear=(p.fearless>0&&(m.undead||m.voidTp))?20:0;
+      const sB=coop?scnAtkB(p):0,wb=weaponB(p,m),chB=coop&&p.chargeB?p.chargeB:0,b=wb.b+luckB()+cuB+sB+chB+_tvM.atkB+_fear;   // t180/t335
+      const bt=[wb.t,luckB()?'амулет':'',cuB?penLabel(p):'',sB?'проклятый зал −1':'',chB?'натиск +'+chB:'',_fear?'бесстрашие +20':'',_fl.dcRed?`${_fl.label} −${_fl.dcRed}`:'',..._tvM.tags].filter(Boolean).join(', ');
       const pen=[m.dmg?`−${m.dmg} ♥`:'',m.steal?`потеря ${m.steal*100}% золота`:'',m.skip?'пропуск хода':'',m.rot?`трупный яд — ${m.rot} хода на 1 шаг меньше`:'',m.hex?'ведьма утащит предмет из сумки':'',m.burn?`ожог на ${m.burn} хода (−3 к d20 в бою, +1 к d4)`:'',m.voidTp?`телепорт на случайную клетку в радиусе ${m.voidTp}`:''].filter(Boolean).join(', ');
       if(typeof interruptCursedRitual==='function'&&S.monCell&&S.dph==='mon')interruptCursedRitual(p);
       // t308: когда атакует герой — окно атаки героя (без картинки монстра, с портретом героя); когда нападает монстр — прежнее окно защиты
@@ -316,14 +350,13 @@ async function resolve(ev,p){
         ? {icon:'⚔',iconImg:p.portrait!=null?PORTRAITS[p.portrait]:null,tone:'fire',title:`${p.chargeB?'Натиск':'Атака'}: ${m.n}`,sub:`${p.name} · ${p.chargeB?'Натиск':'Ближний бой'}`,
            text:`${m.noSword&&p.sword&&!wb.b?'Меч здесь бесполезен. ':''}${m.undead&&p.silver?'Серебро жжёт нежить! ':''}При промахе: ${pen}.${p.shield?' Щит примет удар.':''}${hpLine}`}
         : {icon:'☠',iconImg2:p.portrait!=null?PORTRAITS[p.portrait]:null,tone:'fire',img:m.img,title:m.n,sub:`Нападает на: ${p.name}`,
-           text:`${m.noSword&&p.sword&&!wb.b?'Меч здесь бесполезен. ':''}${m.undead&&p.silver?'Серебро жжёт нежить! ':''}При поражении: ${pen}.${p.shield?' Щит примет удар.':''}${hpLine}`};
+           text:`${m.noSword&&p.sword&&!wb.b?'Меч здесь бесполезен. ':''}${m.undead&&p.silver?'Серебро жжёт нежить! ':''}При поражении: ${pen}.${p.shield?' Щит примет удар.':''}${hpLineDef}`};
       await modal({..._mOpt,
         roll:{st:monStat(m),pl:p,guard:!!m.dmg,combat:1,dc,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{
           let _wfxT='';   // t298
           if(p.luck>0)p.luck--;
-          if(braveB)braveUse(p);
           let t;
-          if(win&&coop){const T=tot!=null?tot:r+b;let dmg=r===20?mx.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/heroDmgStep(p))-(m.armor||0));const _hpB=mx.hp;if(S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.weaponDmg)dmg=TV_SKILLS.weaponDmg(p,m,dmg,r===20,mx.hp);mx.hp=Math.max(0,mx.hp-dmg);_wfxT=(S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.weaponHit)?TV_SKILLS.weaponHit(p,mc[0],mc[1],{T,dc,roll:r,dmg}):'';if(S&&S.tavern&&window.TV_SKILLS)TV_SKILLS.onMeleeHit(p,mx);   // t131+t282
+          if(win&&coop){const T=tot!=null?tot:r+b;let dmg=r===20?mx.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/heroDmgStep(p))-(m.armor||0));const _hpB=mx.hp;if(S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.weaponDmg)dmg=TV_SKILLS.weaponDmg(p,m,dmg,r===20,mx.hp);mx.hp=Math.max(0,mx.hp-dmg);if(dmg>0&&typeof window.hitFx==='function')try{window.hitFx({r:mc[0],c:mc[1]});}catch(e){}_wfxT=(S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.weaponHit)?TV_SKILLS.weaponHit(p,mc[0],mc[1],{T,dc,roll:r,dmg}):'';if(S&&S.tavern&&window.TV_SKILLS)TV_SKILLS.onMeleeHit(p,mx);   // t131+t282
             if(mx.hp>0){sfx('success');t=`Удар: −${dmg} ♥ монстру. ${m.n} ещё держится — ${mx.hp} из ${mx.hpMax}. Добейте его!`+(_wfxT||'');addLog(`${p.name} ранил: ${m.n} (${mx.hp}/${mx.hpMax}).`);return t;}}
           if(win){sfx('kill');S.kills=(S.kills||0)+1;const g=tvLootGold(between(m.loot));p.gold+=g;t=`${coop?(m.boss?'Босс повержен! В его логове раскрывается лестница вниз. ':'Монстр повержен! '):'Победа! '}Трофей: +${g} золотых.`+trophy(p,m.dc-8)+(coop&&typeof _wfxT==='string'?_wfxT:'');
             if(m.brew){p.potions++;t+=' В котле ведьмы нашлось зелье здоровья ✚.';}
@@ -460,9 +493,7 @@ const AMMO={archer:{start:15,max:30,one:'стрела',gen:'стрел',no:'не
   ranger:{start:10,max:20,one:'болт',gen:'болтов',no:'нет болтов',n:'Болты',ic:'➹',img:'img/shot-xbow.jpg'}};
 const AMMO_PACK=5,AMMO_PRICE=10,AMMO_FIND=[1,15];
 const ammoCl=p=>{if(!coopOn()||!p)return null;const c=clsOf(p);return c&&AMMO[c.id]||null;};
-const ammoOf=p=>{const A=ammoCl(p);if(!A)return null;
-  if(p.ammo==null){const P=(S&&S.tavern&&S.tavern.pool)||{};p.ammo=Math.min(A.max,A.start+Math.max(0,P[clsOf(p).id==='archer'?'arrow':'bolt']||0));}
-  return p.ammo;};
+const ammoOf=p=>{const A=ammoCl(p);if(!A)return null;if(p.ammo==null)p.ammo=A.start;return p.ammo;};   // null — у героя нет боеприпасов (не стрелок)
 const ammoText=(p,n)=>{const A=ammoCl(p);return A?`${n} ${plural(n,A.one,A.gen==='стрел'?'стрелы':'болта',A.gen)}`:`${n}`;};
 const ammoShooters=id=>coopOn()&&S?S.players.filter(q=>alive(q)&&clsOf(q)&&clsOf(q).id===id):[];
 const ammoParty=()=>ammoShooters('archer').length>0||ammoShooters('ranger').length>0;
@@ -528,11 +559,11 @@ async function rangedShot(p,t,R0){
   let hit=false;
   await modal({icon:R.icon,iconImg:p.portrait!=null?PORTRAITS[p.portrait]:null,tone:'fire',title:fire?`${R.n}: ${m.n}`:`Выстрел: ${m.n}`,sub:`${p.name} · ${fire?'Заклинание · Разум':'Дальний бой'} · ${R.w} · ${t.d} ${plural(t.d,'клетка','клетки','клеток')}`,
     text:`${fire?`Попадание поджигает цель: −1 ♥ в фазе монстров ${R.burn} раунда. Перезарядка: ${R.cd} хода.`:''}${hpLine}`,
-    roll:{st:R.st||'dex',pl:p,dc,combat:1,bonus:b,bonusText:bt,forced:p.jinxTurn?1:0,outcome:(r,win,tot)=>{
+    roll:{st:R.st||'dex',pl:p,dc:Math.max(4,dc-(flankInfo(t.r,t.c).dcRed||0)),combat:1,bonus:b+(p.fearless>0&&(m.undead||m.voidTp)?20:0),bonusText:[bt,p.fearless>0&&(m.undead||m.voidTp)?'бесстрашие +20':'',flankInfo(t.r,t.c).dcRed?`${flankInfo(t.r,t.c).label} −${flankInfo(t.r,t.c).dcRed}`:''].filter(Boolean).join(', '),forced:p.jinxTurn?1:0,minRoll:R.aim?6:1,outcome:(r,win,tot)=>{
       if(p.luck>0)p.luck--;
       let s;
       if(!win){s=`Промах. ${m.n} заметил ${fire?'чародейку':'стрелка'}.`;addLog(`${p.name}: ${fire?'огненный шар':'выстрел'} мимо — ${m.n}.`);return s;}
-      hit=true;const T=tot!=null?tot:r+b;let dmg=r===20?x.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/heroDmgStep(p))-(m.armor||0))+(R.aim?1:0);if(!fire&&S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.weaponDmg)dmg=TV_SKILLS.weaponDmg(p,m,dmg,r===20,x.hp);x.hp=Math.max(0,x.hp-dmg);const _wfxT=(!fire&&S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.weaponHit)?TV_SKILLS.weaponHit(p,t.r,t.c,{T,dc,roll:r,dmg}):'';   // t298/* t294: пробитие 2-й цели больше не срабатывает от обычного выстрела */   // t180: прицельный — на 1 ♥ больше (минимум 2)
+      hit=true;const T=tot!=null?tot:r+b;let dmg=r===20?x.hp:Math.max(1,1+Math.floor(Math.max(0,T-dc)/heroDmgStep(p))-(m.armor||0))+(R.aim?1:0);if(!fire&&S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.weaponDmg)dmg=TV_SKILLS.weaponDmg(p,m,dmg,r===20,x.hp);x.hp=Math.max(0,x.hp-dmg);if(dmg>0&&typeof window.hitFx==='function')try{window.hitFx({r:t.r,c:t.c});}catch(e){}const _wfxT=(!fire&&S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.weaponHit)?TV_SKILLS.weaponHit(p,t.r,t.c,{T,dc,roll:r,dmg}):'';   // t298/* t294: пробитие 2-й цели больше не срабатывает от обычного выстрела */   // t180: прицельный — на 1 ♥ больше (минимум 2)
       const wasFrz=!!(x.frz>0);
       if(fire&&wasFrz)x.frz=null;   // t235: огненный шар по замороженному — наносит урон, снимает заморозку, НЕ поджигает
       const brn=x.hp>0&&fire&&R.burn&&!wasFrz&&!(typeof fireImmune==='function'&&fireImmune(x));   // t211: огненные монстры не горят; t235: оттаивающий не загорается

@@ -96,18 +96,32 @@
     {id:'amulet',n:'Амулеты'}
   ];
   const CONS=[
+    // Ранг 1 — базовые расходники, боеприпасы и свитки
     {id:'potion',n:'Зелье здоровья',ic:'✚',img:'img/gear/pot_3.webp',cost:15,rank:1,d:'+1 зелье в поход (восстанавливает 1 ♥)'},
-    {id:'medkit',n:'Набор первой помощи',ic:'🩹',img:'img/gear/medkit.webp',cost:25,rank:1,d:'+2 заряда поднятия павших союзников'},
-    {id:'haste',n:'Зелье скорости',ic:'»',img:'img/gear/pot_4.webp',cost:25,rank:1,d:'+1 зелье скорости в сумку на поход'},
+    {id:'arrows',n:'Колчан стрел (+5)',ic:'➶',img:'img/gear/arrows.webp',cost:20,rank:1,d:'+5 стрел Лучнице в начале похода'},
+    {id:'bolts',n:'Коробка болтов (+5)',ic:'🏹',img:'img/gear/bolts.webp',cost:20,rank:1,d:'+5 болтов Следопыту в начале похода'},
     {id:'lockpick',n:'Отмычка',ic:'🗝',img:'img/gear/lockpick.webp',cost:20,rank:1,d:'+1 отмычка для закрытых дверей и сундуков'},
-    {id:'luck',n:'Талисман удачи',ic:'☘',img:'img/gear/pot_9.webp',cost:35,rank:2,d:'+3 заряда удачи (+3 к проверкам d20)'},
-    {id:'brave',n:'Зелье бесстрашия',ic:'🦁',img:'img/gear/pot_7.webp',cost:30,rank:1,d:'+1 заряд бесстрашия (автоуспех первой проверки Духа против нежити и потусторонних тварей)'},
-    {id:'arrow',n:'Колчан стрел',ic:'➶',img:'img/gear/shot-bow.webp',cost:15,rank:1,pack:15,d:'+15 стрел для лучницы на поход (сверх стартовых 15, потолок колчана 30)'},
-    {id:'bolt',n:'Ящик болтов',ic:'➹',img:'img/gear/shot-xbow.webp',cost:10,rank:1,pack:10,d:'+10 болтов для следопыта на поход (сверх стартовых 10, потолок 20)'},
-    // t311: свитки «Спуска» (COOP_SCROLLS) в Лавке Таверны
+    {id:'pot_antidote',n:'Противоядие',ic:'🧪',img:'img/pot_antidote.webp',cost:20,rank:1,d:'Снимает эффект яда (отравление, трупный яд)'},
+    {id:'medkit',n:'Набор первой помощи',ic:'🩹',img:'img/gear/medkit.webp',cost:25,rank:1,d:'+2 заряда поднятия павших союзников'},
+    {id:'haste',n:'Зелье скорости',ic:'»',img:'img/gear/pot_4.webp',cost:25,rank:1,d:'2 хода +2 к очкам движения (можно в начале и в конце хода)'},
     {id:'scroll_harmony',scrollId:'harmony',n:'Свиток «Гармония духа»',ic:'✦',img:'img/gear/scroll.webp',cost:25,rank:1,d:'Снимает все негативные эффекты и даёт +1 ко всем d20 на 2 хода'},
     {id:'scroll_teleport',scrollId:'teleport',n:'Свиток «Телепортация»',ic:'✧',img:'img/gear/scroll.webp',cost:30,rank:1,d:'Переносит героя на выбранную клетку в радиусе 3 клеток'},
-    {id:'scroll_necro',scrollId:'necro',n:'Свиток «Сердце некроманта»',ic:'♥',img:'img/gear/scroll.webp',cost:40,rank:2,d:'Забирает 1 ♥ у монстра или босса рядом и отдаёт герою (кроме нежити)'}
+    // Ранг 2 — боевые зелья и свитки
+    {id:'luck',n:'Талисман удачи',ic:'☘',img:'img/gear/pot_9.webp',cost:35,rank:2,d:'+3 заряда удачи (+3 к проверкам d20)'},
+    {id:'pot_bull',n:'Бычья сила',ic:'🐂',img:'img/pot_bull.webp',cost:40,rank:2,d:'Баф к проверкам Силы на 3 хода: +9 / +6 / +3'},
+    {id:'scroll_necro',scrollId:'necro',n:'Свиток «Сердце некроманта»',ic:'♥',img:'img/gear/scroll.webp',cost:40,rank:2,d:'Забирает 1 ♥ у монстра или босса рядом и отдаёт герою (кроме нежити)'},
+    {id:'pot_fearless',n:'Зелье бесстрашия',ic:'🛡',img:'img/pot_fearless.webp',cost:45,rank:2,d:'+20 к очкам атаки против нежити и потустороннего на 1 ход'},
+    {id:'scroll_firetrap',scrollId:'firetrap',n:'Свиток огненной ловушки',ic:'🔥',img:'img/scroll_new.webp',cost:45,rank:2,d:'На 2 хода возникает огненная область 2×2 (поджигает врагов)'},
+    {id:'scroll_acidrain',scrollId:'acidrain',n:'Свиток кислотного дождя',ic:'☣',img:'img/scroll_new.webp',cost:50,rank:2,d:'Создаёт кислотную область 2×2 (урон как от кислоты Алхимика)'},
+    {id:'scroll_refresh',scrollId:'refresh',n:'Свиток перезарядки умений',ic:'⚡',img:'img/scroll_new.webp',cost:55,rank:2,d:'Сбрасывает перезарядку всех умений героя'},
+    // Ранг 3 — редкие зелья и свитки
+    {id:'pot_invis',n:'Зелье невидимости',ic:'🌫',img:'img/pot_invis.webp',cost:65,rank:3,d:'На 2 хода монстры не атакуют героя и проходят мимо; фигурка призрачная'},
+    {id:'scroll_fury',scrollId:'fury',n:'Свиток «Метка ярости»',ic:'💢',img:'img/scroll_new.webp',cost:70,rank:3,d:'Отмечает монстра на 2 хода — он атакует своих соратников на 2 ♥'},
+    {id:'pot_phase',n:'Зелье прохождения сквозь стены',ic:'👻',img:'img/pot_phase.webp',cost:75,rank:3,d:'Герой может пройти сквозь стену в уже открытую комнату'},
+    {id:'scroll_drain',scrollId:'drain',n:'Свиток выкачивания жизни',ic:'🩸',img:'img/scroll_new.webp',cost:80,rank:3,d:'Забирает 50% здоровья монстра и пополняет 1 ♥ герою'},
+    // Ранг 4 — легендарные свитки
+    {id:'scroll_revive',scrollId:'revive',n:'Свиток воскрешения',ic:'✚',img:'img/scroll_new.webp',cost:100,rank:4,d:'Поднимает павшего героя (даже если истекли ходы)'},
+    {id:'scroll_massrefresh',scrollId:'massrefresh',n:'Свиток массовой перезарядки',ic:'⚡',img:'img/scroll_new.webp',cost:110,rank:4,d:'Перезаряжает умения всех героев отряда'}
   ];
   // t275: 7 категорий снаряжения × 9 предметов (63 предмета) с редкостью 1..5
   function mkGearRow(cat, slot, ic, specs){
@@ -197,15 +211,14 @@
       ['Крылатый герб архимага',5,5,500,{dex:1,int:2,spi:4,hp:2},'+1 Ловкость, +2 Разум, +4 Дух, +2 ♥ макс']
     ])
   ];
+  // t335: редкое снаряжение (rar===3) дороже в 1.5 раза + тяжёлые доспехи (штраф всем кроме Гнома, Берсерка, Стража)
+  const HEAVY_ARMOR_IDS=new Set(['armor_3','armor_4','armor_6','armor_8','armor_9']);
+  GEAR.forEach(g=>{if(g.rar===3)g.cost=Math.round(g.cost*1.5);if(HEAVY_ARMOR_IDS.has(g.id)){g.heavy=true;g.d+=' · Тяжёлые (−1 шаг, −2 Сил/Ловк кроме Гнома/Берсерка/Стража)';}});
   const LEGACY_GEAR_MAP={
     w_blade:'sword_2',w_bow:'bow_2',w_staff:'staff_2',
     a_mail:'armor_2',m_focus:'amulet_3',w_waraxe:'axe_3',
     a_cloak:'armor_5',m_heart:'amulet_2',w_runeblade:'sword_5',m_crown:'amulet_6'
   };
-  // Редкое снаряжение стоит в 2 раза дороже
-  GEAR.forEach(g => {
-    if (g.rar === 3) g.cost *= 2;
-  });
   const mapGearId=id=>LEGACY_GEAR_MAP[id]||id;
   const gearById=id=>GEAR.find(x=>x.id===mapGearId(id))||null;
 
@@ -342,12 +355,7 @@
     return false;
   }
   const consById=id=>CONS.find(x=>x.id===id)||null;
-// сколько пачек боеприпаса ещё влезет в пул сверх стартовых (колчан 30 − 15, сумка 20 − 10)
-  function consCapLeft(it,tv){
-    if(!it.pack)return 0;
-    const cap=it.id==='arrow'?15:(it.id==='bolt'?10:0);
-    return cap-((tv&&tv.cons&&tv.cons[it.id])||0);
-  }
+
   // t273: тематические стаи монстров (реальные id из MONSTERS в js/core.js)
   const PACKS=[
     {id:'rats',ic:'🐀',n:'Крысиные норы',mons:[0,1,2,4]},
@@ -816,7 +824,7 @@
   function genOrders(rep,firstBoard,heroes){
     const mul=rankOf(rep).cur.mul;
     const mx=Math.max(1,...((heroes||[]).map(h=>h.lvl||1)));
-    if(mx<=4){
+    if(mx<=4||firstBoard){
       const a=mkOrder(1,firstBoard?TIERS[1].pool[0]:pick(TIERS[1].pool),mul,1);
       const rest=TIERS[1].pool.filter(x=>x.scnId!==a.scnId);
       const board=[a,mkOrder(1,pick(rest),mul,2),mkOrder(2,pick(TIERS[2].pool),mul)];ensureBoardLore(board);return board;
@@ -873,7 +881,7 @@
   function activeParty(tv){
     return(tv.party||[]).filter(id=>typeof id==='number'&&id>=0&&id<8);
   }
-  function Cons(){return{potion:0,medkit:0,haste:0,lockpick:0,luck:0,brave:0,arrow:0,bolt:0,scroll_harmony:0,scroll_teleport:0,scroll_necro:0};}
+  function emptyCons(){return{potion:0,medkit:0,haste:0,lockpick:0,luck:0,scroll_harmony:0,scroll_teleport:0,scroll_necro:0};}
   function heroGearCount(h){return['weapon','armor','amulet'].filter(s=>h&&h.eq&&h.eq[s]).length;}
   function poolConsCount(tv){return Object.values((tv&&tv.cons)||{}).reduce((a,b)=>a+(b||0),0);}
   function poolConsTxt(tv){return CONS.filter(it=>(tv.cons&&tv.cons[it.id]||0)>0).map(it=>`${it.ic}×${tv.cons[it.id]}`).join(', ');}
@@ -890,9 +898,57 @@
       v:1,gold:50,rep:0,runs:0,wins:0,
       party:[0,null,null,null],slotKeep:1,unlocked:STARTER_HEROES.slice(),selectedOrder:0,   // t294: старт с 1 героем
       heroes,bag:[],
-      cons:{potion:1,medkit:1,haste:0,lockpick:0,luck:0,},
+      cons:{potion:1,medkit:1,haste:0,lockpick:0,luck:0},
+      charges:TV_MAX_CHARGES,chargeRefillAt:0,
       orders:genOrders(0,true,heroes)
     };
+  }
+
+
+  // ===== t335: заряды Таверны (макс 5, обновление через 3 ч по времени сервера, +1 за рекламу) =====
+  const TV_MAX_CHARGES=5;
+  const TV_CHARGE_MS=3*3600*1000;
+  let TV_SRV_OFFSET=0,TV_SRV_SYNCED=false,TV_CHARGE_TIMER=null;
+  function serverNow(){return Date.now()+TV_SRV_OFFSET;}
+  async function syncServerTime(){
+    const urls=[];
+    try{if(location&&/^https?:$/.test(location.protocol))urls.push(location.origin+'/');}catch(e){}
+    urls.push('https://dragla2.relaxdev.ru/');
+    for(const u of urls){
+      try{
+        const res=await fetch(u,{method:'HEAD',cache:'no-store'});
+        const d=res.headers&&res.headers.get('date');
+        if(d){const ms=Date.parse(d);if(!isNaN(ms)){TV_SRV_OFFSET=ms-Date.now();TV_SRV_SYNCED=true;return true;}}
+      }catch(e){}
+    }
+    return false;
+  }
+  function ensureCharges(tv){
+    if(typeof tv.charges!=='number'||isNaN(tv.charges))tv.charges=TV_MAX_CHARGES;
+    if(tv.charges>TV_MAX_CHARGES)tv.charges=TV_MAX_CHARGES;
+    if(tv.charges<=0){
+      const now=serverNow();
+      if(!tv.chargeRefillAt)tv.chargeRefillAt=now+TV_CHARGE_MS;
+      if(now>=tv.chargeRefillAt){tv.charges=TV_MAX_CHARGES;tv.chargeRefillAt=0;return true;}
+    }else if(tv.chargeRefillAt){tv.chargeRefillAt=0;}
+    return false;
+  }
+  function fmtChargeLeft(ms){
+    const s=Math.max(0,Math.ceil(ms/1000));
+    const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;
+    return h+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+  }
+  function openChargePop(){
+    const tv=load();if(ensureCharges(tv))save();
+    const left=tv.charges<=0&&tv.chargeRefillAt?fmtChargeLeft(tv.chargeRefillAt-serverNow()):'';
+    const full=tv.charges>=TV_MAX_CHARGES;
+    const adOk=!(window.AD&&window.AD.canReward&&!window.AD.canReward());
+    showPop(`<div class="tvpoptit">⚡ Заряды Таверны · ${tv.charges}/${TV_MAX_CHARGES}</div>
+      <div class="tvpopsub">${tv.charges>0?'Каждый спуск в Таверне тратит 1 заряд. Когда заряды закончатся, все 5 восстановятся через 3 часа.':`Заряды закончились! Полное восстановление через <b>${left}</b>${TV_SRV_SYNCED?' (время сервера)':''}.`}</div>
+      <div class="tvpoprow">
+        ${!full?`<button type="button" class="primary" data-a="adcharge" ${adOk?'':'disabled'}>▶ +1 заряд за рекламу</button>`:''}
+        <button type="button" class="tvpopx" data-pop="close">Закрыть</button>
+      </div>`);
   }
 
   let TV=null,TAB='orders',SHOP_FLT='show',OPEN_RES=null;   // t292: Лавка открывается на «Витрине»
@@ -925,7 +981,8 @@
             h.bag={};
           });
           if(migBag)try{localStorage.setItem(KEY,JSON.stringify(v));}catch(e){}
-          if(!Array.isArray(v.orders)||v.orders.length!==3)v.orders=genOrders(v.rep||0,true,v.heroes);
+          if(!Array.isArray(v.orders)||v.orders.length!==3)v.orders=genOrders(v.rep||0,!(v.wins>0),v.heroes);
+          if(!(v.wins>0)&&!v.orders.some(o=>o&&o.scnId==='clear'&&(o.depth||1)===1)){v.orders[0]=mkOrder(1,TIERS[1].pool[0],rankOf(v.rep||0).cur.mul,1);}
           v.orders.forEach(migrateOrder);   // t265
           ensureBoardLore(v.orders);   // t302: старые сохранения без loreIdx получают закреплённый текст
           if(typeof v.selectedOrder!=='number'||v.selectedOrder<0||v.selectedOrder>2)v.selectedOrder=0;
@@ -1003,7 +1060,7 @@
 
   function paint(){
     const root=el();if(!root||root.hidden)return;
-    const tv=load();
+    const tv=load();if(ensureCharges(tv))save();
     const pIds=activeParty(tv);
     const rk=rankOf(tv.rep);
     const nextRep=rk.next?rk.next.rep:rk.cur.rep;
@@ -1016,6 +1073,7 @@
           <span class="tv304keeper"><img class="tv304dwarf" src="img/tavern/tv-dwarf.webp" alt=""><img class="tv304mug" src="img/tavern/tv-mug.webp" alt=""></span>
           <div><b>Таверна</b><small><img class="tv304ic xs" src="img/tavern/tv-rep.webp" alt="">Ранг ${rk.cur.r} · ${esc(rk.cur.n)}</small></div>
         </div>
+        <button type="button" class="tvcharge" data-a="chargepop" title="Заряды Таверны"><img src="img/btn-tavern-charge.webp?v=t335" alt=""><b>${tv.charges}/${TV_MAX_CHARGES}</b>${tv.charges<=0&&tv.chargeRefillAt?`<small>${fmtChargeLeft(tv.chargeRefillAt-serverNow())}</small>`:''}</button>
         <div class="tvgold" title="Золото гильдии"><img class="tv304ic" src="img/tavern/tv-gold.webp" alt=""><b>${tv.gold}</b></div>
         <div class="tvhacts">
           <button type="button" class="tvibtn tv304ibtn" data-a="reset" title="Сбросить кампанию" aria-label="Сбросить кампанию"><img src="img/tavern/tv-btn-reset.webp" alt=""></button>
@@ -1038,8 +1096,10 @@
     else if(TAB==='party')body=paintParty(tv);
     else body=paintShop(tv);
 
+    const prevScroll=(root.querySelector('.tvshop-scroll')||root.querySelector('.tv301list'))?.scrollTop||0;
     const bodyCls='tvbody tvbody-301 tvbody-301-'+TAB;   // t301: master-detail, без общего футера
     root.innerHTML=`<div class="tvin">${head}<div class="${bodyCls}">${body}</div><div class="tvpop" id="tvPop" hidden></div></div>`;
+    if(prevScroll){const ns=root.querySelector('.tvshop-scroll')||root.querySelector('.tv301list');if(ns)ns.scrollTop=prevScroll;}
   }
 
   function modBadges(o,tv){
@@ -1151,7 +1211,7 @@
           </button>
           <span class="tv321stats" aria-label="Здоровье ${hpTxt}, броня ${b.armMax}, ходов ${c.mv||3}">
             <span class="tv321st tv321hp${inj?' low':''}" title="${inj?'Погиб в походе — 1 ♥, нужно лечение':'Здоровье'}"><i class="tv321ic">❤️</i><b>${hpTxt}</b></span>
-            <span class="tv321st tv321arm" title="Броня"><i class="tv321ic">🛡</i><b>${b.armMax}</b></span>
+            <span class="tv321st tv321arm" title="Броня">${armShield(null,b.armMax,'tv')}</span>
             <span class="tv321st tv321mv" title="Личный запас ходов"><i class="tv321ic tv321arrow">➜</i><b>${c.mv||3}</b></span>
           </span>
           <div class="tv314acts tv321acts">
@@ -1174,7 +1234,7 @@
       <div class="tv314frame tv314goframe">
         ${o?`<div class="tv314ordhint">Контракт: <b>${esc(o.n)}</b></div>`:''}
         <div class="tv321gorow">
-          <button type="button" class="tvbuy tv321invbtn" data-poolopen="1">Инвентарь (${tv.bag.length+poolConsCount(tv)})</button>
+          <button type="button" class="tvbuy tv321invbtn" data-poolopen="1">🎒 Инвентарь группы (${tv.bag.length+poolConsCount(tv)})</button>
           <button type="button" class="tvgo tv301go" data-a="go" ${canGo?'':'disabled'}>В поход (${pIds.length}/4)</button>
         </div>
       </div>
@@ -1243,8 +1303,8 @@
         const it=consById(id),lock=it.rank>rk,cnt=(tv.cons&&tv.cons[it.id])||0;
         return `<button type="button" class="tv301row ${on?'on':''} ${lock?'lock':''}" data-ssel="${key}">
           <img class="tvgimg sm rar-1" src="${it.img}" alt="">
-          <span class="tv301rtxt"><b>${esc(it.n)}${cnt?` <em>×${cnt}</em>`:''}</b></span>
-          <span class="tv301rprice">${lock?`Ранг ${it.rank}`:(it.pack&&consCapLeft(it,tv)<=0)?`<i class="tv301muted">Полный</i>`:`${it.cost} <img class="tv304ic sm" src="img/tavern/tv-gold.webp" alt="">`}</span>
+          <span class="tv301rtxt"><b>${esc(it.n)}</b></span>
+          <span class="tv301rprice">${lock?`Ранг ${it.rank}`:`${it.cost} <img class="tv304ic sm" src="img/tavern/tv-gold.webp" alt="">`}</span>
         </button>`;
       }
       const it=gearById(id),lock=it.rank>rk,inStock=(tv.shopStock||[]).includes(it.id);
@@ -1255,7 +1315,7 @@
       else price=`${it.cost} <img class="tv304ic sm" src="img/tavern/tv-gold.webp" alt="">`;
       return `<button type="button" class="tv301row rar-row-${it.rar} ${on?'on':''} ${lock?'lock':''} ${!lock&&!inStock?'nostock':''}" data-ssel="${key}">
         <img class="tvgimg sm rar-${it.rar}" src="${it.img}" alt="">
-        <span class="tv301rtxt"><b class="rar-t-${it.rar}">${esc(it.n)}</b>${inPool?` <em>×${inPool}</em>`:''}</span>
+        <span class="tv301rtxt"><b class="rar-t-${it.rar}">${esc(it.n)}</b></span>
         <span class="tv301rprice">${price}</span>
       </button>`;
     }).join('');
@@ -1265,16 +1325,15 @@
       const kind=SHOP_SEL[0],id=SHOP_SEL.slice(2);
       if(kind==='c'){
         const it=consById(id),lock=it.rank>rk,cnt=(tv.cons&&tv.cons[it.id])||0;
-        const cap=consCapLeft(it,tv),full=it.pack&&cap<=0;
-        const dis=lock||full||tv.gold<it.cost;
-        const cbtn=`<button type="button" class="tvbuy tv301buy" data-buyc="${it.id}" ${dis?'disabled':''}>${lock?`Нужен ранг ${it.rank}`:full?'Больше не унести':(tv.gold<it.cost?`Не хватает · ${it.cost} 🪙`:`Купить за ${it.cost} 🪙`)}</button>`;
+        const dis=lock||tv.gold<it.cost;
+        const cbtn=`<button type="button" class="tvbuy tv301buy" data-buyc="${it.id}" ${dis?'disabled':''}>${lock?`Нужен ранг ${it.rank}`:(tv.gold<it.cost?`Не хватает · ${it.cost} 🪙`:`Купить за ${it.cost} 🪙`)}</button>`;
         detail=`<div class="tv301detail tv301sdetail">
           <div class="tv314sdtop">
             <img class="tvgimg lg rar-1" src="${it.img}" alt="">
             <div class="tv301sdinf">
               <div class="tv301sdname"><b>${esc(it.n)}</b><em>${it.id.startsWith('scroll_')?'Свиток':'Расходник'}</em></div>
               <div class="tv301sdd">${esc(it.d)}</div>
-              <div class="tv301sdstat">${lock?`Откроется на ранге ${it.rank}`:full?`Герой больше не унесёт (пул полон: ×${cnt})`:`В общем пуле: ×${cnt}`}</div>
+              <div class="tv301sdstat">${lock?`Откроется на ранге ${it.rank}`:`В общем пуле: ×${cnt}`}</div>
             </div>
           </div>
           <div class="tv314buywrap">${cbtn}</div>
@@ -1307,7 +1366,7 @@
     }
 
     const poolConsRows=CONS.filter(it=>(tv.cons[it.id]||0)>0).map(it=>{
-      const cnt=tv.cons[it.id],sell=Math.max(1,Math.floor(it.cost/2/(it.pack||1)));
+      const cnt=tv.cons[it.id],sell=Math.floor(it.cost/2);
       return `<div class="tvpoolit">
         <img class="tvgimg sm rar-1" src="${it.img}" alt="">
         <div class="tvpoolinf"><b>${esc(it.n)} <em>×${cnt}</em></b><small>${esc(it.d)}</small></div>
@@ -1327,7 +1386,7 @@
     const poolBody=(poolConsRows||poolGearRows)
       ?`<div class="tvpoollist">${poolGearRows}${poolConsRows}</div>`
       :`<div class="tvpoolempty">Общий пул пока пуст. Купленные вещи появятся здесь — раздайте их героям в «Отряде».</div>`;
-    SHOP_POOL_HTML=`<div class="tvpophd"><div class="tvpoptit">Инвентарь группы · ${poolTotal?`${poolTotal} шт.`:'пусто'}</div><button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button></div>
+    SHOP_POOL_HTML=`<div class="tvpophd"><div class="tvpoptit">🎒 Инвентарь группы · ${poolTotal?`${poolTotal} шт.`:'пусто'}</div><button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button></div>
       <div class="tv301poolbody">${poolBody}</div>
       <button type="button" class="tvpopx" data-pop="close">Готово</button>`;
 
@@ -1337,7 +1396,7 @@
         <div class="tv301shoptools">
           <span class="tv301shopnote">${SHOP_FLT==='show'?'После похода':`Ранг гильдии ${rk}`}</span>
           ${SHOP_FLT==='show'?`<button type="button" class="tvbuy tvreroll" data-shopreroll="1" ${tv.gold<SHOP_REROLL?'disabled':''}>Обновить · ${SHOP_REROLL} 🪙</button>`:''}
-          <button type="button" class="tvbuy tv301poolbtn" data-poolopen="1">Инвентарь группы (${poolTotal})</button>
+          <button type="button" class="tvbuy tv301poolbtn" data-poolopen="1">🎒 Инвентарь группы (${poolTotal})</button>
         </div>
       </div>
       <div class="tv314frame tv314listframe">
@@ -1584,7 +1643,7 @@
           <div class="tvinvh">
             <img src="${PORTRAITS[h.id]}" alt="">
             <div><b>${esc(c.cls)}</b> <span class="tvlvl">Ур.${h.lvl}</span>${h.injured?' <span class="tvinj">🩹 −1♥</span>':''}
-            <small>♥ ${b.maxHp} · 🛡 ${b.armMax} · +1 ♥ / ${b.dmgStep} очк. · КД умения ${cdNow}</small>
+            <small>♥ ${b.maxHp} · ${armShield(null,b.armMax,'tv')} ${b.armMax} · +1 ♥ / ${b.dmgStep} очк. · КД умения ${cdNow}</small></div>
           </div>
           <button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button>
         </div>
@@ -1894,12 +1953,9 @@
       if(b.dataset.buyc){
         const it=consById(b.dataset.buyc),rk=rankOf(tv.rep).cur.r;
         if(it&&it.rank<=rk&&tv.gold>=it.cost){
-          if(it.pack&&consCapLeft(it,tv)<it.pack){
-            toast('Больше не унести — пул боеприпасов полон.',2200);return;
-          }
-          tv.gold-=it.cost;tv.cons[it.id]=(tv.cons[it.id]||0)+(it.pack||1);save();paint();
-          if(typeof sfx==='function')sfx('coins');
-          toast(`В общий пул: ${it.n}${it.pack?` ×${it.pack}`:''}.`,1800);
+          tv.gold-=it.cost;tv.cons[it.id]=(tv.cons[it.id]||0)+1;save();paint();
+          if(typeof sfx==='function')sfx('coins');   // t317: звук монет при покупке расходника/свитка
+          toast(`В общий пул: ${it.n}.`,1800);
         }
         return;
       }
@@ -1915,7 +1971,7 @@
       if(b.dataset.sellc){
         const cid=b.dataset.sellc,it=consById(cid);
         if(it&&(tv.cons[cid]||0)>0){
-          const p=Math.max(1,Math.floor(it.cost/2/(it.pack||1)));tv.cons[cid]--;tv.gold+=p;save();paint();if(POOL_OPEN)reopenPool();
+          const p=Math.floor(it.cost/2);tv.cons[cid]--;tv.gold+=p;save();paint();if(POOL_OPEN)reopenPool();
           toast(`Продано: ${it.n} (+${p} 🪙).`,1800);
         }
         return;
@@ -1926,15 +1982,26 @@
         return;
       }
 
+      if(b.dataset.a==='chargepop'){openChargePop();return;}
+      if(b.dataset.a==='adcharge'){
+        const grant=()=>{if(tv.charges<TV_MAX_CHARGES){tv.charges++;if(tv.charges>0)tv.chargeRefillAt=0;save();hidePop();paint();toast('⚡ Получен +1 заряд Таверны!',2200);}};
+        if(window.AD&&typeof window.AD.reward==='function'){
+          window.AD.reward('tavern_charge').then(ok=>{if(ok)grant();else toast('Ролик не досмотрен — заряд не начислен.',2200);}).catch(()=>toast('Реклама сейчас недоступна.',2200));
+        }else{grant();}
+        return;
+      }
       if(b.dataset.a==='reset'){openResetPop();return;}
       if(b.dataset.a==='menu'){close(null);return;}
       if(b.dataset.a==='go'){
+        if(ensureCharges(tv))save();
+        if(tv.charges<=0){openChargePop();return;}
         const ord=tv.orders[tv.selectedOrder],pIds=activeParty(tv);
         if(!ord||!pIds.length)return;
         const und=pIds.filter(i=>tv.heroes[i].lvl<ord.minLvl);
         if(und.length&&!b.dataset.force){showPop(`<div class="tvpoptit">⚠ Опасный заказ</div>
           <div class="tvpopsub">«${esc(ord.n)}» рассчитан на ур. ${ord.minLvl}–${ord.maxLvl}, глубина ${ord.depth}. Ниже уровня: ${und.map(i=>esc(HERO_CLASSES[i].cls)+' ('+tv.heroes[i].lvl+')').join(', ')}. Отряд может погибнуть.</div>
           <div class="tvpoprow"><button type="button" class="tvpopx" data-pop="close">Отмена</button><button type="button" class="danger" data-a="go" data-force="1">Всё равно идти</button></div>`);return;}
+        tv.charges=Math.max(0,(tv.charges||0)-1);if(tv.charges<=0)tv.chargeRefillAt=serverNow()+TV_CHARGE_MS;save();
         hidePop();close({order:ord,party:pIds});
         return;
       }
@@ -1946,6 +2013,8 @@
     const root=el();if(!root)return Promise.resolve(null);
     root.hidden=false;
     if(typeof $('rollpop')!=='undefined'&&$('rollpop'))$('rollpop').hidden=true;
+    syncServerTime().then(()=>{if(!root.hidden)paint();});
+    clearInterval(TV_CHARGE_TIMER);TV_CHARGE_TIMER=setInterval(()=>{if(root.hidden){clearInterval(TV_CHARGE_TIMER);return;}const _t=load();if(_t.charges<=0){if(ensureCharges(_t))save();paint();}},1000);
     paint();
     if(TV&&Array.isArray(TV._migratedGear)&&TV._migratedGear.length){
       const names=TV._migratedGear.map(m=>{const it=gearById(m.item);return `${it?it.n:'предмет'} (${HERO_CLASSES[m.hero]?HERO_CLASSES[m.hero].cls:''})`;});
@@ -1956,7 +2025,7 @@
   }
 
   function close(val){
-    const root=el();if(root)root.hidden=true;
+    clearInterval(TV_CHARGE_TIMER);const root=el();if(root)root.hidden=true;
     hidePop();
     const r=OPEN_RES;OPEN_RES=null;
     if(r)r(val);
@@ -1979,9 +2048,11 @@
       hasteP:tv.cons.haste||0,
       lockpick:tv.cons.lockpick||0,
       luck:(tv.cons.luck||0)*3,
-      brave:tv.cons.brave||0,
-      arrow:tv.cons.arrow||0,   // купленные стрелы сверх стартовых
-      bolt:tv.cons.bolt||0,
+      potAntidote:tv.cons.pot_antidote||0,
+      potBull:tv.cons.pot_bull||0,
+      potPhase:tv.cons.pot_phase||0,
+      potInvis:tv.cons.pot_invis||0,
+      potFearless:tv.cons.pot_fearless||0,
       scrolls
     };
     const seats=SEATS_FOR[run.party.length]||SEATS_FOR[1];
@@ -2014,7 +2085,7 @@
   function applyHeroBonuses(){
     if(!S||!S.tavern)return;
     const tv=load();
-    const pool=S.tavern.pool||(S.tavern.pool={potions:0,medkit:0,hasteP:0,lockpick:0,luck:0,brave:0});
+    const pool=S.tavern.pool||(S.tavern.pool={potions:0,medkit:0,hasteP:0,lockpick:0,luck:0});
     S.players.forEach(q=>{
       const h=tv.heroes[q.portrait];if(!h)return;
       const b=heroBonuses(h);
@@ -2024,11 +2095,14 @@
       q.wpnFx=weaponFxOf(h);   // t298: эффект надетого подходящего оружия (иначе null)
       q.fxCd=b.fxCd||0;
       q.armMax=b.arm>0?b.arm:1;q.arm=q.armMax;   // t290: броня полная на старте похода
+      q.heavyArmor=!!(h.eq&&h.eq.armor&&HEAVY_ARMOR_IDS.has(h.eq.armor));
       q.dmgStep=b.dmgStep>0?b.dmgStep:5;
       q.hp=h.injured?1:maxHP(q);   // t321: погибший в прошлом походе начинает следующий с 1 ♥
       // t270/t311: проксируем расходники и свитки каждого героя на общую сумку отряда S.tavern.pool
       if(!Array.isArray(pool.scrolls))pool.scrolls=[];
-      ['potions','medkit','hasteP','lockpick','luck','brave'].forEach(k=>{
+      if(clsOf(q)&&clsOf(q).id==='archer'&&(tv.cons.arrows||0)>0){q.ammo=(q.ammo||15)+(tv.cons.arrows*5);tv.cons.arrows=0;save();}
+      if(clsOf(q)&&clsOf(q).id==='ranger'&&(tv.cons.bolts||0)>0){q.ammo=(q.ammo||10)+(tv.cons.bolts*5);tv.cons.bolts=0;save();}
+      ['potions','medkit','hasteP','lockpick','luck','potAntidote','potBull','potPhase','potInvis','potFearless'].forEach(k=>{
         Object.defineProperty(q,k,{
           configurable:true,
           enumerable:true,
@@ -2159,7 +2233,6 @@
   },true);
 
   async function onRunEnd(win,retreat,wiped){
-    if(S.players)S.players.forEach(q=>{q.braveB=0;});
     if(!S||!S.tavern||S._tvEnded)return;
     if(S.tvOrderDone)win=true;   // t299: выполненный заказ остаётся победой
     S._tvEnded=true;S.over=true;S.phase='over';busy=false;rolling=false;
@@ -2176,7 +2249,8 @@
     const goldBonus=bonOk?Math.round(goldOrder*0.3):0;
     const goldTreas=win?treasure:Math.floor(treasure*0.5);
     const goldTotal=goldOrder+goldBonus+goldTreas;
-    const xpGain=win?ord.xp:Math.floor(ord.xp*0.3);
+    const allDead=!!wiped||S.players.every(q=>q.mode==='dead'||q.hp<=0);
+    const xpGain=allDead?0:(win?ord.xp:Math.floor(ord.xp*0.3));   // t335: если все погибли — опыт не начисляется
     const repGain=win?Math.round(ord.rep*mods.goldMul):0;
     const oldRank=rankOf(tv.rep).cur.r;
     migrateSlots(tv);
@@ -2206,17 +2280,18 @@
       tv.cons.haste=Math.max(0,pl.hasteP||0);
       tv.cons.lockpick=Math.max(0,pl.lockpick||0);
       tv.cons.luck=Math.ceil(Math.max(0,pl.luck||0)/3);
-      tv.cons.brave=Math.max(0,pl.brave||0);
-      const arch=S.players.find(q=>q.portrait===1),rng=S.players.find(q=>q.portrait===5);
-      if(arch)tv.cons.arrow=arch.ammo!=null?Math.max(0,arch.ammo-15):(tv.cons.arrow||0);
-      if(rng)tv.cons.bolt=rng.ammo!=null?Math.max(0,rng.ammo-10):(tv.cons.bolt||0);
+      tv.cons.pot_antidote=Math.max(0,pl.potAntidote||0);
+      tv.cons.pot_bull=Math.max(0,pl.potBull||0);
+      tv.cons.pot_phase=Math.max(0,pl.potPhase||0);
+      tv.cons.pot_invis=Math.max(0,pl.potInvis||0);
+      tv.cons.pot_fearless=Math.max(0,pl.potFearless||0);
       const scArr=Array.isArray(pl.scrolls)?pl.scrolls:[];
       for(const it of CONS){
         if(!it.scrollId)continue;
         tv.cons[it.id]=scArr.filter(x=>x===it.scrollId).length;
       }
     }
-    tv.orders=genOrders(tv.rep,false,tv.heroes);
+    tv.orders=genOrders(tv.rep,!(tv.wins>0),tv.heroes);
     tv.selectedOrder=0;
     rollShopStock(tv);   // t292: витрина обновляется после каждого похода (победа, поражение, отступление)
     save();

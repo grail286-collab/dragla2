@@ -110,7 +110,7 @@ function modal(o){
     me.setBtns=setBtns;   // t127: окну с рекламой нужна вторая стадия кнопок
     const roll=$('mroll');
     if(o.roll){
-      let {dc,bonus,bonusText,outcome,forced}=o.roll;bonus=bonus||0;
+      let {dc,bonus,bonusText,outcome,forced,minRoll}=o.roll;bonus=bonus||0;minRoll=minRoll||1;
       // характеристика героя (o.roll.st) прибавляется здесь — одним местом для всех проверок d20; подпись видна в окне («+2 Сила»)
       const pl=o.roll.pl||owner,sk=o.roll.st,sb=sk&&pl?statB(pl,sk):{b:0,t:''},cl=pl?clsOf(pl):null;
       if(sb.b){bonus+=sb.b;bonusText=bonusT(bonusText,sb.t);}
@@ -144,7 +144,7 @@ function modal(o){
       };
       const throwDie=(b,t,cb)=>{
         me.anim=true;sfx('dice');$('mbtns').querySelectorAll('button').forEach(x=>x.disabled=true);
-        const r=forced||1+rnd(20),tot=forced?forced:Math.max(1,r+b),die=$('die');
+        const r=forced||Math.max(minRoll,1+rnd(20)),tot=forced?forced:Math.max(1,r+b),die=$('die');
         die.classList.remove('spin','idle');void die.offsetWidth;die.classList.add('spin');die.textContent=r;
         setTimeout(()=>{
           if(tot<dc)sfx('fail');

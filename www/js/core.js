@@ -3,10 +3,13 @@
 const XMAS_THEME=true;
 /* t217: «Автобросок кубика d4» — настройка (по умолчанию выключена), хранится в localStorage. */
 /* t319: «Ходы без кубика» — герои ходят на личный запас ходов (HERO_CLASSES[i].mv), без броска d4. По умолчанию выключено. */
-let noD4=false;try{noD4=localStorage.getItem('dragon-no-d4')==='on';}catch(e){}
-function setNoD4(v){noD4=!!v;try{localStorage.setItem('dragon-no-d4',noD4?'on':'off');}catch(e){}
-  if(noD4)setTimeout(()=>{try{noD4Tick();}catch(e){}},200);}
-function heroMoves(p){const c=typeof clsOf==='function'?clsOf(p):null;return c&&c.mv?c.mv:3;}
+/* t335: в «Спуске» и «Таверне» ходы всегда без броска d4; в «Арене дракона» — обычный d4 (с настройкой автоброска). */
+function useNoD4(){return !!(typeof COOP==='function'&&COOP());}
+let noD4=false;
+function setNoD4(){}
+const HEAVY_ARMOR_EXEMPT=new Set(['guard','warrior','orc']);
+function heavyArmorPenalty(p){if(!p||!p.heavyArmor)return{mv:0,stat:0};const c=typeof clsOf==='function'?clsOf(p):null;if(c&&HEAVY_ARMOR_EXEMPT.has(c.id))return{mv:0,stat:0};return{mv:-1,stat:-2};}
+function heroMoves(p){const c=typeof clsOf==='function'?clsOf(p):null;const base=c&&c.mv?c.mv:3;const pen=heavyArmorPenalty(p).mv;return Math.max(1,base+pen);}
 let autoD4=false;try{autoD4=localStorage.getItem('dragon-auto-d4')==='on';}catch(e){}
 function setAutoD4(v){autoD4=!!v;try{localStorage.setItem('dragon-auto-d4',autoD4?'on':'off');}catch(e){}
   if(autoD4)setTimeout(()=>{try{autoRollTick();}catch(e){}},300);}   // t217: включили посреди ожидания броска — бросить сейчас
@@ -115,6 +118,16 @@ function optionsBase(p){
   const x=cell(p.r,p.c);
   const prev=p.stack.length?p.stack[p.stack.length-1]:null;
   const opts=[];
+  // t335: зелье прохождения сквозь стены — шаг сквозь стену в уже открытую комнату
+  if(p.phaseWall>0&&!p.ghost){
+    for(const d of ['U','R','D','L']){
+      const r=p.r+D[d][0],c=p.c+D[d][1];
+      if(!inB(r,c)||!walkable(r,c))continue;
+      const t=cell(r,c);
+      if(!t.rev||t.block||t.swall)continue;
+      if(!opts.some(o=>o.r===r&&o.c===c))opts.push({d,r,c,ghost:true,back:!!prev&&prev[0]===r&&prev[1]===c});
+    }
+  }
   // зелье призрачного шага: весь ход — в любую соседнюю клетку сквозь стены
   if(p.ghost){
     for(const d of ['U','R','D','L']){const r=p.r+D[d][0],c=p.c+D[d][1];
@@ -273,7 +286,7 @@ const P=()=>S.players[S.cur];
 const alive=p=>p.mode==='out'||p.mode==='room'||p.mode==='back';
 
 function mkP(name,short,color,home){const p={name,short,color,home,r:home[0],c:home[1],gold:0,mode:'out',searches:0,calm:0,
-  hp:MAXHP,armMax:1,arm:1,haste:0,luck:0,brave:0,braveB:0,sword:false,shield:false,pick:false,silver:false,stun:0,potions:1,medkit:0,lockKey:0,lockpick:0,bleed:0,permaDead:false,bombs:0,scrolls:[],jinx:0,trail:[],moves:1};newLeg(p);return p;}
+  hp:MAXHP,armMax:1,arm:1,haste:0,luck:0,sword:false,shield:false,pick:false,silver:false,stun:0,potions:1,medkit:0,lockKey:0,lockpick:0,bleed:0,permaDead:false,bombs:0,scrolls:[],jinx:0,trail:[],moves:1};newLeg(p);return p;}
 const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c;};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // места по кругу (по часовой): Юг → Запад → Север → Восток
@@ -345,15 +358,11 @@ function armShield(p,val,cls){const v=val!=null?val:(p?(ensureArm(p),p.arm):1);
 // t247: удар по врагу = 1 ♥ + по 1 ♥ за каждые DMG_STEP очка сверх сложности (было 3)
 const MK_CH=2,mkCur=p=>{const n=(p&&p.medkit)||0;return n<=0?0:(n%MK_CH||MK_CH);},mkKits=p=>Math.ceil(((p&&p.medkit)||0)/MK_CH);
 const mkLabel=p=>mkKits(p)>1?`${mkCur(p)}/${MK_CH} +${mkKits(p)-1}`:`${mkCur(p)}/${MK_CH}`;
-const statV=(p,k)=>{const c=clsOf(p);return (c&&k?c.st[k]||0:0)+(p&&p.stBonus&&k?p.stBonus[k]||0:0);};   // t260: бонусы Таверны
+const statV=(p,k)=>{const c=clsOf(p);const base=(c&&k?c.st[k]||0:0)+(p&&p.stBonus&&k?p.stBonus[k]||0:0);const hp=(k==='str'||k==='dex')?heavyArmorPenalty(p).stat:0;const bull=(k==='str'&&p&&p.bullStr>0)?(p.bullStr>=3?9:p.bullStr===2?6:3):0;return base+hp+bull;};   // t260: бонусы Таверны
 // ЕДИНЫЙ помощник: модификатор характеристики к проверке и подпись для окна броска («+2 Сила»)
 function statB(p,k){const v=statV(p,k);return{b:v,t:v?`${v>0?'+':'−'}${Math.abs(v)} ${STATS[k].n}`:''};}
 // какая характеристика у боя с монстром: нежить и потустороннее — Дух, хитрые (m.st) — Разум, остальные — Сила
 const monStat=m=>m&&m.st?m.st:m&&(m.undead||m.voidTp)?'spi':'str';
-// Зелье бесстрашия: заряд расходуется на автоуспех первой проверки Духа против нежити и потусторонних тварей
-const braveOk=(p,m)=>p&&p.braveB>0&&m&&(m.undead||m.voidTp);
-const braveUse=p=>{p.braveB=0;};
-const braveDrink=p=>{if(p.brave>0){p.brave--;p.braveB=1;return true;}return false;};
 const abilDesc=c=>c.adD&&COOP()?c.adD:c.ad;   // t171: и у Чародейки / Ведуньи — своё описание в «Спуске»
 const abilOk=(p,id)=>{const c=clsOf(p);if(!c||(id&&c.ab!==id)||!S)return false;return coopOn()?p.abD!==S.depth:p.abD==null;};
 function abilUse(p){p.abD=coopOn()?S.depth:'g';}

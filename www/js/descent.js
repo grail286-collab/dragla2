@@ -80,7 +80,7 @@ function genRoom(R,Cc,from,start){
   for(let k=0;k<nm&&spots.length;k++){const [r,c]=take(),x=cell(r,c);x.ev='monster';x.mon=pickMon(null);x.hpMax=monHp(x.mon);x.hp=x.hpMax;scnEliteMon(x,rm);}
   const w=RNG();
   if(w<.3+deep*.04+.03*scnK()+(S.scn&&S.scn.id==='escape'?.15:0))rm.trap=Math.floor(RNG()*TRAPS.length);
-  else if(w<.85&&spots.length){const [r,c]=take();cell(r,c).ev=pickW(ammoParty()?DITEMS:DITEMS.filter(x=>x[0]!=='ammo'));}
+  else if(w<.85&&spots.length){const [r,c]=take();let pool=ammoParty()?DITEMS:DITEMS.filter(x=>x[0]!=='ammo');if(S&&S.tavern)pool=pool.filter(x=>x[0]!=='sword'&&x[0]!=='silver');cell(r,c).ev=pickW(pool);}
   if(spots.length&&RNG()<.16+deep*.03){const [r,c]=take();cell(r,c).ev='trap';}   // скрытая ловушка на клетке: проверка — только у наступившего
   if(S.hall&&!S.hall.done&&inHall(R,Cc))hallForm();   // t191: первый зал большого зала алтаря открылся — открываются все четыре
   if(typeof prisTrapFix==='function')prisTrapFix();   // t207: ловушка не на единственном пути пленника
@@ -247,7 +247,7 @@ const trapDis=i=>TRAP_DIS.has(i);
    Только того, кто сработал, бьют 4 «точечные»: сеть под потолком, шипы из стены, падающая решётка, лезвие-маятник.
    Ловушка зала: сразу — сработавший и его соседи; замеченная (не обезвредили) в фазе злодеяния — все, кто был в этом зале в этом раунде
    (точечная — тот, кто её заметил). Ядовитый газ (не обезвредили) — без проверки: −1 ♥ и отравление на 2 хода (d4 всегда 1, −10 ко всем проверкам). */
-const TRAP_ONE=new Set([0,1,3,10]),TRAP_GAS=5,TRAP_NET=0,TRAP_SAND=8;
+const TRAP_ONE=new Set([0,1,3,4,10]),TRAP_GAS=5,TRAP_NET=0,TRAP_SAND=8;   // t335: 4 = Яма с кольями — только на первого наступившего
 const POISON_T=2,POISON_B=-10;
 const trapNear=(r,c,p)=>S.players.filter(q=>q!==p&&alive(q)&&q.r!=null&&(cheb(q.r,q.c,r,c)<=1||(p&&p.r!=null&&cheb(q.r,q.c,p.r,p.c)<=1)));
 // кого бьёт ловушка: сработавший герой + (кроме точечных) соседи

@@ -522,7 +522,7 @@ function scnCells(k){const out=[];for(const key of Object.keys(S.rooms||{})){con
 function scnStart(){
   const d=S.depth,cyc=Math.floor((d-1)/10);
   S.scnPlan=S.scnPlan||{};if(!S.scnPlan[cyc])S.scnPlan[cyc]=scnPlan();
-  let id=(S.tavern&&S.tavern.scnId&&SCN[S.tavern.scnId])?S.tavern.scnId:S.scnPlan[cyc][(d-1)%10];if(id==='cursedHalls'&&!hasCursedCasters())id='levers';const T=SCN[id],k=scnK(),bonus=!!S.scnBonus;S.scnBonus=0;S.scnFail=null;
+  let id=(S.tavern&&S.tavern.scnId&&SCN[S.tavern.scnId])?S.tavern.scnId:(S.forcedScn&&SCN[S.forcedScn]?S.forcedScn:S.scnPlan[cyc][(d-1)%10]);if(S.forcedScn)S.forcedScn=null;if(id==='cursedHalls'&&!hasCursedCasters())id='levers';const T=SCN[id],k=scnK(),bonus=!!S.scnBonus;S.scnBonus=0;S.scnFail=null;
   const mod=SCN_MOD[rnd(6)].id;
   const sc=S.scn={id,t:0,done:false,lim:T.lim?Math.max(Math.ceil(T.lim/2),T.lim-k)+(bonus?2:0):null,mod,clean:true,bonus,
     put:[],got:0,need:0,fails:0,prog:0,hp:{},ann:false,cn:0};

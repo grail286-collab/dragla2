@@ -265,7 +265,7 @@ function weaponB(p,m={}){
   return w;
 }
 // модификаторы броска d4 (скорость, ожог, трупный яд) — те же, что в rollD4 и в листе персонажа
-function d4Mods(p){const haste=p&&p.haste>0?1:0,burn=p&&p.burnTurn?1:0,rot=p&&p.rot>0?1:0;return{haste,burn,rot,total:haste+burn-rot};}
+function d4Mods(p){const haste=p&&p.haste>0?(COOP()?2:1):0,burn=p&&p.burnTurn?1:0,rot=p&&p.rot>0?1:0;return{haste,burn,rot,total:haste+burn-rot};}
 // щит один раз принимает удар проигранного боя и раскалывается
 function shieldSave(p){
   if(p.aegisNow){const g=S.players[p.aegisNow-1]||p;p.aegisNow=0;p.aegisHit=true;sfx('shield');buzz(90);addLog(`${g.name}: «Плащ-щит» принял удар${g!==p?` за ${p.name}`:''}.`);return true;}

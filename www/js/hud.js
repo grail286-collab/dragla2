@@ -52,7 +52,7 @@ function openCharSheet(i){
 }
 // ---- «новое в рюкзаке»: флаг только на этом клиенте (в сеть и в сохранение не попадает), у каждого игрока за столом свой ----
 const INVNEW={S:null,seen:{},flag:{}};
-function invSig(p){const o={potions:p.potions||0,medkit:p.medkit||0,lockKey:p.lockKey||0,lockpick:p.lockpick||0,bombs:p.bombs||0,sword:p.sword?1:0,silver:p.silver?1:0,shield:p.shield?1:0,luck:p.luck||0,brave:p.brave||0,hasteP:p.hasteP||0,
+function invSig(p){const o={potions:p.potions||0,medkit:p.medkit||0,lockKey:p.lockKey||0,lockpick:p.lockpick||0,bombs:p.bombs||0,sword:p.sword?1:0,silver:p.silver?1:0,shield:p.shield?1:0,luck:p.luck||0,hasteP:p.hasteP||0,potAntidote:p.potAntidote||0,potBull:p.potBull||0,potPhase:p.potPhase||0,potInvis:p.potInvis||0,potFearless:p.potFearless||0,
   rope:p.rope?1:0,pick:p.pick?1:0,key:p.key||0,cloak:p.cloak||0,ghostP:p.ghostP||0,mantle:p.mantle?1:0};
   (p.scrolls||[]).forEach(id=>{o['s_'+id]=(o['s_'+id]||0)+1;});return o;}
 function invWatch(){
@@ -118,7 +118,7 @@ function whyPotion(p){
 function whyCloak(p){
   if(!S||S.over||!alive(p)||!isLocal(p)||P()!==p||lockedTurn())return 'не твой ход';
   if(busy||rolling)return 'подожди';
-  if(S.phase!=='roll')return 'только перед броском d4';
+  if(COOP()){if(S.phase!=='roll'&&S.phase!=='move')return 'только в свой ход';}else if(S.phase!=='roll')return 'только перед броском d4';
   if((p.invis||0)>0)return 'уже невидим';
   return '';
 }
@@ -133,15 +133,8 @@ function whyGhost(p){
 function whyHaste(p){
   if(!S||S.over||!alive(p)||!isLocal(p)||P()!==p||lockedTurn())return 'не твой ход';
   if(busy||rolling)return 'подожди';
-  if(S.phase!=='roll'&&S.phase!=='move')return 'сейчас нельзя';
-  if(S.phase==='roll'&&p.haste>0)return 'уже действует';
-  return '';
-}
-function whyBrave(p){
-  if(!S||S.over||!alive(p)||!isLocal(p)||P()!==p||lockedTurn())return 'не твой ход';
-  if(busy||rolling)return 'подожди';
-  if(S.phase!=='move')return 'после броска d4';
-  if(p.braveB>0)return 'уже действует';
+  if(S.phase!=='roll')return 'только перед броском d4';
+  if(p.haste>0)return 'уже действует';
   return '';
 }
 function invDo(kind,id){
@@ -152,7 +145,7 @@ function invDo(kind,id){
   else if(kind==='cloak')act('cloak');
   else if(kind==='ghost')act('ghost');
   else if(kind==='haste')act('haste');
-  else if(kind==='brave')act('brave');
+  else if(kind==='newpot'&&id)act('newpot',{id});
   else if(kind==='scroll'&&id)act('bag',{id});
   else if(kind==='wpn')act('dact',{k:'wpn'});
   else if(kind==='give')invGiveDo(p,id);
@@ -202,16 +195,16 @@ function paintCharSheet(){
   {const c=clsOf(p);$('csTitle').textContent=p.name+(c&&c.cls.toLowerCase()!==String(p.name).trim().toLowerCase()?' · '+c.cls:'')+(p.cpu?' · ИИ':'');}   // имя = класс (по умолчанию «Страж») — одно слово
   const st={out:COOP()?'ищет лестницу вниз':'идёт к логову',room:'в логове дракона',back:'возвращается с добычей',home:'выбрался из подземелья',dead:COOP()?'без сил — его можно поднять':'погиб'}[p.mode]||'';
   const inv=CS_MODE==='inv';
-  $('csSub').textContent=inv?(S.tavern?'Инвентарь · Общая сумка':'Инвентарь'):'Лист персонажа'+(st?' · '+st:'');   // в инвентаре — без «куда идёт герой»
+  $('csSub').textContent=inv?(S.tavern?'Инвентарь · Общая сумка':'Инвентарь'):'Лист персонажа';   // в инвентаре — без «куда идёт герой»
   const hp=Math.max(0,p.hp),cap=Math.max(maxHP(p),hp);
-  const hearts=`</div>
-    <div class="pl2"><span class="coin"><b>${p.gold}</b></span>${S&&S.rules==='trophy'?`<span class="tro" title="Трофеи охотника">⚔<b>${p.tro||0}</b></span>`:''}<span class="st">${st}</span><span class="hp">${hpMarks(p)}</span> <span>${hp} из ${cap}</span>`;
   const tro=S.rules==='trophy'?`<span class="tro" title="Трофеи охотника">⚔ трофеи <b>${p.tro||0}</b></span>`:'';
   const bag=p.mode==='dead'&&!COOP()?'<span>мешок потерян</span>':`<span class="coin" title="Золото в мешке"><b>${p.gold}</b></span>`;
-  $('csStats').innerHTML=`${hearts}${bag}${tro}`;
+  const armH=typeof armorBadge==='function'?armorBadge(p):'';
+  // t335: вверху только золото, жизни и броня (без «ищет лестницу» и «3 из 3»)
+  $('csStats').innerHTML=`${bag}<span class="hp">${hpMarks(p)}</span>${armH}${tro}`;
   const gear=[],cons=[],scs=[],arts=[],fx=[];
   const dco=coopOn()&&inv,two=dco&&p.sword&&p.silver,inHand=two?wpnOf(p):null;
-  const gv=k=>dco&&!(S.tavern&&['potion','medkit','haste','lockpick','luck','brave'].includes(k))?invGive(p,k):null,wp=k=>two&&inHand!==k?{kind:'wpn',id:k,label:'Взять в руку',why:whyDesc(p)}:null;
+  const gv=k=>dco&&!(S.tavern&&['potion','medkit','haste','lockpick','luck'].includes(k))?invGive(p,k):null,wp=k=>two&&inHand!==k?{kind:'wpn',id:k,label:'Взять в руку',why:whyDesc(p)}:null;
   if(p.sword)gear.push(csRow('†','g','Старый меч'+(inHand==='sword'?' · в руке':''),'+2 в бою (сталь не берёт призраков и им подобных)',null,[wp('sword'),gv('sword')]));
   if(p.silver)gear.push(csRow('†','s','Серебряный клинок'+(inHand==='silver'?' · в руке':''),two?'+5 против нежити, 0 против живых — когда в руке':'+5 против нежити вместо меча',null,[wp('silver'),gv('silver')]));
   if(p.shield)gear.push(csRow('⛨','y','Щит с драконом','Один раз примет удар в бою и расколется',null,gv('shield')));
@@ -227,8 +220,13 @@ function paintCharSheet(){
   if(p.potions>0)cons.push(csRow('✚','g','Зелье здоровья','Восстанавливает 1 ♥ (редко выдыхается или оказывается отравой)',p.potions,[actOn?{kind:'potion',label:'Выпить',why:whyPotion(p)}:null,gv('potion')]));
   if(p.medkit>0)cons.push(csRow('🩹','g','Набор первой помощи','Поднимает упавшего союзника (0 ♥): кнопка помощи над ним, действие. Набор рассчитан на 2 использования',mkLabel(p),gv('medkit')));
   if(p.bombs>0)cons.push(csRow('✹','s','Сонная бомба','В логове усыпляет дракона на несколько поисков без риска',p.bombs));
-  if(p.hasteP>0)cons.push(csRow('»','g','Зелье скорости','Перед броском: 3 хода +1 шаг к броску d4. После броска: +2 к шагам этого хода',p.hasteP,[actOn?{kind:'haste',label:'Выпить',why:whyHaste(p)}:null,gv('haste')]));
-  if(p.brave>0)cons.push(csRow('🦁','g','Зелье бесстрашия','Перед броском: следующая проверка против нежити и потусторонних тварей пройдёт на +20 (расходуется в исходе проверки)',p.brave,[actOn?{kind:'brave',label:'Выпить',why:whyBrave(p)}:null,gv('brave')]));
+  if(p.hasteP>0)cons.push(csRow('»','g','Зелье скорости',COOP()?'2 хода +2 к очкам движения (можно в начале и в конце хода)':'Перед броском: 3 хода +1 шаг к броску d4',p.hasteP,[actOn?{kind:'haste',label:'Выпить',why:whyHaste(p)}:null,gv('haste')]));
+  const whyPot=()=>!S||S.over||!alive(p)||!isLocal(p)||P()!==p||lockedTurn()?'не твой ход':(busy||rolling?'подожди':(S.phase!=='roll'&&S.phase!=='move'?'только в свой ход':''));
+  if(p.potAntidote>0)cons.push(csRow('🧪','g','Противоядие','Снимает эффект яда (отравление, трупный яд)',p.potAntidote,actOn?{kind:'newpot',id:'antidote',label:'Выпить',why:whyPot()}:null));
+  if(p.potBull>0)cons.push(csRow('🐂','g','Бычья сила','3 хода к проверкам Силы: +9 / +6 / +3',p.potBull,actOn?{kind:'newpot',id:'bull',label:'Выпить',why:whyPot()}:null));
+  if(p.potPhase>0)cons.push(csRow('👻','s','Прохождение сквозь стены','Можно пройти сквозь стену в уже открытую комнату (1 ход)',p.potPhase,actOn?{kind:'newpot',id:'phase',label:'Выпить',why:whyPot()}:null));
+  if(p.potInvis>0)cons.push(csRow('🌫','s','Зелье невидимости','2 хода монстры не атакуют и проходят мимо, фигурка призрачная',p.potInvis,actOn?{kind:'newpot',id:'invis',label:'Выпить',why:whyPot()}:null));
+  if(p.potFearless>0)cons.push(csRow('🛡','y','Зелье бесстрашия','+20 к очкам атаки против нежити и потустороннего на 1 ход',p.potFearless,actOn?{kind:'newpot',id:'fearless',label:'Выпить',why:whyPot()}:null));
   if(p.cloak>0)cons.push(csRow('❖','s','Плащ-невидимка','Накинуть перед броском: 3 хода охотники тебя не видят',p.cloak,actOn?{kind:'cloak',label:'Накинуть',why:whyCloak(p)}:null));
   if(p.ghostP>0)cons.push(csRow('≋','s','Зелье призрачного шага','Перед броском: этот ход проходишь сквозь стены',p.ghostP,actOn?{kind:'ghost',label:'Выпить',why:whyGhost(p)}:null));
   const bagSc=p.scrolls||[];
@@ -264,7 +262,6 @@ function paintCharSheet(){
   if(p.hidden)pushFx('☁','s','Затаился',0,'охотники потеряли след до следующего хода');
   if(p.ghost)pushFx('≋','s','Призрачный шаг',0,'этот ход проходишь сквозь стены');
   if(p.haste>0)pushFx('»','g','Скорость',p.haste,'+1 шаг к броску d4');
-  if(p.braveB)pushFx('🦁','g','Бесстрашие',0,'следующая проверка против нежити и потусторонних тварей: +20');
   if(huntOn()&&alive(p)&&huntActive().some(h=>S.players[h.tgt]===p)){
     const hs=huntActive().filter(h=>S.players[h.tgt]===p).map(h=>HUNTERS[h.k].n).join(', ');
     pushFx('☠','f','Цель охотника',0,hs+' идёт по твоему следу');
@@ -277,7 +274,26 @@ function paintCharSheet(){
   if(p.mode==='room'&&!COOP())extra+=`<p class="csbonus note" style="margin-top:8px">Поисков в логове: ${p.searches||0}. Риск разбудить дракона сейчас ${risk(p)}%.</p>`;
   const d20=d20FightLine(p),d4=d4BonusLine(p);
   const bonus=`<div class="csbonus">${esc(d20.line)}<div style="margin-top:6px">${esc(d4)}</div>${d20.notes.map(t=>`<div class="note">${esc(t)}</div>`).join('')}${extra}</div>`;
-  const body=[csSec('Статусы',fx),csSec('Снаряжение',gear),csSec('Расходники',cons),csSec('Свитки',scs),csSec('Артефакты',arts)].join('');
+  const modList=[];
+  if(p.haste>0)modList.push({t:`Движение +2 (Зелье скорости, ${p.haste} х.)`,c:'pos'});
+  if(p.bullStr>0){const bv=p.bullStr>=3?9:p.bullStr===2?6:3;modList.push({t:`Сила +${bv} (Бычья сила, ${p.bullStr} х.)`,c:'pos'});}
+  if(p.phaseWall>0)modList.push({t:`Сквозь стены (Зелье, ${p.phaseWall} х.)`,c:'pos'});
+  if(p.invis>0)modList.push({t:`Невидимость (${p.invis} х.)`,c:'pos'});
+  if(p.fearless>0)modList.push({t:`Атака +20 против нежити (Зелье бесстрашия, ${p.fearless} х.)`,c:'pos'});
+  if(p.sword)modList.push({t:'Атака +2 (Старый меч)',c:'pos'});
+  if(p.silver)modList.push({t:'Атака +5 против нежити (Серебряный клинок)',c:'pos'});
+  if(p.luck>0)modList.push({t:`Проверки +3 (Амулет удачи, ${p.luck})`,c:'pos'});
+  if(p.bless>0)modList.push({t:`Проверки +1 (Гармония духа, ${p.bless} х.)`,c:'pos'});
+  if(p.mor>0||p.morTurn)modList.push({t:'Проверки +2 (Боевой дух)',c:'pos'});
+  if(p.burn>0||p.burnTurn)modList.push({t:'Атака −3, Движение +1 (Ожог)',c:'neg'});
+  if(p.rot>0)modList.push({t:`Движение −1 (Трупный яд, ${p.rot} х.)`,c:'neg'});
+  if(p.curse>0)modList.push({t:`Проверки −3 (Проклятие, ${p.curse} х.)`,c:'neg'});
+  if(p.sick>0||p.sickTurn)modList.push({t:'Проверки −3 (Болезнь)',c:'neg'});
+  if(p.acid>0||p.acidTurn)modList.push({t:'Проверки −2 (Кислота)',c:'neg'});
+  if(p.poison>0||p.psnTurn)modList.push({t:'Отравление (−1 ♥ в ход)',c:'neg'});
+  if(typeof heavyArmorPenalty==='function'){const hp0=heavyArmorPenalty(p);if(hp0.mv)modList.push({t:`Движение ${hp0.mv} (Тяжёлые доспехи)`,c:'neg'});if(hp0.stat)modList.push({t:`Сила и Ловкость ${hp0.stat} (Тяжёлые доспехи)`,c:'neg'});}
+  const modsHtml=modList.length?`<div class="csmods"><h4>Модификаторы</h4><ul>${modList.map(m=>`<li class="${m.c}">${esc(m.t)}</li>`).join('')}</ul></div>`:'';
+  const body=[csSec('Статусы',fx),csSec('Снаряжение',gear),csSec('Расходники',cons),csSec('Свитки',scs),csSec('Артефакты',arts)].join('')+modsHtml;
   const empty=!fx.length&&!gear.length&&!cons.length&&!scs.length&&!arts.length;
   let clsH='';
   {const c=clsOf(p);if(c){const ok=abilOk(p),acts=c.kind==='active'&&inv?{kind:'abil',label:'Применить',why:ok?whyAbil(p):''}:null;
@@ -486,7 +502,7 @@ async function useAbility(){
       boardFull=true;sfx('map');addLog(`${p.name}: «${c.an}» — открыты плиты вокруг.`);render();
       await modal({icon:'◎',tone:'good',img:'img/item-map.jpg',title:c.an,sub,text:'Следопыт читает следы и сквозняки: плиты на 2 клетки вокруг открыты на поле, как по обрывку карты.'});}
     else if(c.ab==='scout'){
-      const fx=typeof noD4!=='undefined'&&noD4;   // t319: без кубика — ещё личный запас ходов
+      const fx=typeof useNoD4==='function'&&useNoD4();   // t319: без кубика — ещё личный запас ходов
       const v=p.psnTurn?1:fx?heroMoves(p):1+rnd(4);p.moves+=v;if(!fx)sfx('dice');addLog(`${p.name}: «${c.an}» — ${fx?'ещё личный запас ходов':'лишний бросок d4'}: ${v}.`);render();
       await modal({icon:'◎',tone:'good',title:c.an,sub,text:`${fx?'Ещё личный запас ходов':'Лишний бросок d4'}: ${v}. Ещё ${v} ${plural(v,'шаг','шага','шагов')} в этот ход.`});}
   }finally{busy=false;}
