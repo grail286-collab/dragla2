@@ -234,7 +234,7 @@ function paintCharSheet(){
   Object.keys(scCnt).forEach(id=>{
     const sc=SCROLLS[id];if(!sc)return;
     const act=[actOn?{kind:'scroll',id,label:sc.artifact?'Использовать':'Прочитать',why:whyScroll(p,id)}:null,dco?invGive(p,'scroll',id):null];
-    const row=csRow(sc.icon,sc.tone==='fire'?'f':sc.tone==='good'?'g':sc.tone==='gold'?'y':'s',sc.n,sc.d,scCnt[id],act);
+    const row=csRow(sc.artifact?sc.icon:scrollImg(30),sc.tone==='fire'?'f':sc.tone==='good'?'g':sc.tone==='gold'?'y':'s',sc.n,sc.d,scCnt[id],act);
     if(sc.artifact)arts.push(row);else scs.push(row);
   });
   const pushFx=(ico,cls,name,turns,desc,later)=>{fx.push(csRow(ico,cls,name,turns?`${csTurns(turns)} · ${later?'со следующего хода, ':''}${desc}`:desc));};

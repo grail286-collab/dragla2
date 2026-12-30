@@ -83,7 +83,8 @@ function modal(o){
       me.stage++;me.acts=[];me.anim=false;
       const b=$('mbtns');b.innerHTML='';
       const cpuOwned=!!(owner&&owner.cpu&&!o.local),remote=sync&&owner&&!owner.cpu&&!isLocal(owner);
-      list.forEach((x,i)=>{const el=document.createElement('button');el.textContent=x.label;el.className=x.cls||'';el.dataset.v=x.value??'';
+      list.forEach((x,i)=>{const el=document.createElement('button');el.textContent=x.label;el.className=x.cls||'';
+        if(x.iconImg){const bi=document.createElement('img');bi.src=x.iconImg;bi.alt='';bi.className='t338scroll';bi.style.cssText='display:inline-block;width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:6px';el.prepend(bi);}el.dataset.v=x.value??'';
         const run=()=>{if(MODAL!==me&&!me.local)return;x.onClick?x.onClick(el):done(x.value);};me.acts.push(run);
         el.onclick=()=>{
           if(!sync)return run();

@@ -1067,7 +1067,7 @@ body:has(#modal:not([hidden])) .coach,body:has(#tutor:not([hidden])) .coach{disp
 #bPotion{background-image:url(../img/btn-potion.webp)}
 #bScroll{background-image:url(../img/btn-bag.webp)}
 #bZoom{background-image:url(../img/btn-zoom.webp)}
-#bQuest{background-image:url(../img/btn-quest.webp?v=t335)}   /* t181: «!» — задание этажа */
+#bQuest{background-image:url(../img/btn-quest.webp?v=t338)}   /* t181: «!» — задание этажа */
 .bottom .tools.five{gap:clamp(6px,3.4vw,24px)}
 @media (max-width:360px){.bottom .tools.five{gap:clamp(4px,2.4vw,24px)}.bottom .tools.five .bbtn{width:46px;height:46px}}
 #bQuest.done{filter:drop-shadow(0 3px 4px rgba(0,0,0,.65)) drop-shadow(0 0 7px rgba(125,255,138,.85))}
@@ -1349,7 +1349,7 @@ button:focus-visible,.pick:focus-visible{outline:none}
 :root .potmenu button.potb .poti-oil{background-image:url(../img/ic-alch-oil.webp?v=t218)}
 :root .potmenu button.potb .poti-acid{background-image:url(../img/ic-alch-acid.webp?v=t218)}
 :root .potmenu button.potb .poti-shield{background-image:url(../img/ic-shield.webp?v=t235)}
-:root .potmenu button.potb .poti-wall{background-image:url(../img/ic-wall.webp?v=t335)}
+:root .potmenu button.potb .poti-wall{background-image:url(../img/ic-wall.webp?v=t338)}
 :root .potmenu button.potb.potb-dim{opacity:.48;filter:grayscale(.6)}
 :root .potmenu button.potb .poti-dis{display:flex;align-items:center;justify-content:center;width:54px;height:54px;margin:5px 0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c85a3a,#6e2414);border:2px solid #f0b36e;color:#fff4dc;font-size:26px;font-weight:900;line-height:1}
 :root .potmenu button.potb:active .poti{transform:scale(.93)}
@@ -2640,3 +2640,7 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 .tvcharge img{width:17px;height:15px;object-fit:contain;display:block}
 .tvtitle{min-width:0;overflow:hidden}.tvtitle small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .tvcharge small{font-size:10px;color:#fca5a5;margin-left:2px}
+
+/* t338: три кнопки выбора героя в Таверне помещаются по ширине экрана */
+.mmhacts:has(.mmhrem){gap:5px}
+:root .mmhacts:has(.mmhrem) button,:root #mainmenu .mmhacts:has(.mmhrem) button{box-sizing:border-box;flex:1 1 0;min-width:0;width:auto;padding-left:2px;padding-right:2px;border-left-width:10px;border-right-width:10px;font-size:14px;white-space:nowrap}

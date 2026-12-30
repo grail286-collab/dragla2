@@ -69,19 +69,21 @@ function greedLoot(q){
 }
 const scrollTargets=(c,id)=>S.players.filter(q=>q!==c&&alive(q)).map(q=>({q,why:warded(q)?'его хранит камень судьбы':SCROLLS[id].ok?SCROLLS[id].ok(c,q):''}));
 const canReadScroll=p=>!!(p&&alive(p)&&p.scrolls&&p.scrolls.length&&(p.scrollTurn!==S.turnNo||(p.qrTurn===S.turnNo))&&['roll','move','lair'].includes(S.phase)&&!busy&&!rolling);
+const SCROLL_IMG='img/scroll_new.webp?v=t338';   // t338: единая прозрачная картинка всех свитков
+const scrollImg=(px=28)=>`<img class="t338scroll" src="${SCROLL_IMG}" alt="" style="display:inline-block;width:${px}px;height:${px}px;object-fit:contain;vertical-align:middle">`;
 function scrollBagHtml(p){
   const cnt={};p.scrolls.forEach(id=>cnt[id]=(cnt[id]||0)+1);
-  return Object.keys(cnt).map(id=>`<b>${SCROLLS[id].n}</b>${cnt[id]>1?` ×${cnt[id]}`:''} — ${SCROLLS[id].d}`).join('<br><br>');
+  return Object.keys(cnt).map(id=>`${SCROLLS[id].artifact?'':scrollImg()+' '}<b>${SCROLLS[id].n}</b>${cnt[id]>1?` ×${cnt[id]}`:''} — ${SCROLLS[id].d}`).join('<br><br>');
 }
 // окно сумки: выбор свитка, затем цели; возвращает true, если свиток прочитан
 async function openScrollBag(){
   const p=P();
-  if(!p.scrolls||!p.scrolls.length){await modal({icon:'§',iconImg:'img/ic-scroll.webp?v=t186',iconCls:'ic',tone:'gold',title:'Сумка свитков',sub:p.name,text:'Сумка пуста. Свитки попадаются в подземелье.'});return false;}
-  if(p.scrollTurn===S.turnNo&&!(p.qrTurn===S.turnNo)){await modal({icon:'§',iconImg:'img/ic-scroll.webp?v=t186',iconCls:'ic',tone:'gold',title:'Сумка свитков',sub:p.name,html:`<p style="margin:0 0 10px">В этот ход ты уже читал свиток. Следующий — в свой следующий ход.</p><div class="scrolls">${scrollBagHtml(p)}</div>`});return false;}
+  if(!p.scrolls||!p.scrolls.length){await modal({icon:'§',iconImg:'img/scroll_new.webp?v=t338',iconCls:'ic',tone:'gold',title:'Сумка свитков',sub:p.name,text:'Сумка пуста. Свитки попадаются в подземелье.'});return false;}
+  if(p.scrollTurn===S.turnNo&&!(p.qrTurn===S.turnNo)){await modal({icon:'§',iconImg:'img/scroll_new.webp?v=t338',iconCls:'ic',tone:'gold',title:'Сумка свитков',sub:p.name,html:`<p style="margin:0 0 10px">В этот ход ты уже читал свиток. Следующий — в свой следующий ход.</p><div class="scrolls">${scrollBagHtml(p)}</div>`});return false;}
   const ids=[...new Set(p.scrolls)];
-  const v=await modal({icon:'§',iconImg:'img/ic-scroll.webp?v=t186',iconCls:'ic',tone:'gold',title:'Сумка свитков',sub:`${p.name} · ${p.scrolls.length} шт.`,
+  const v=await modal({icon:'§',iconImg:'img/scroll_new.webp?v=t338',iconCls:'ic',tone:'gold',title:'Сумка свитков',sub:`${p.name} · ${p.scrolls.length} шт.`,
     html:`<p style="margin:0 0 6px;color:var(--muted)">Один свиток за ход. После прочтения он исчезает.</p>`,
-    buttons:[...ids.map(id=>{const k=p.scrolls.filter(x=>x===id).length;return{label:`${SCROLLS[id].icon} ${SCROLLS[id].n}${k>1?` ×${k}`:''}`,value:id};}),{label:'Закрыть',cls:'primary',value:null}]});
+    buttons:[...ids.map(id=>{const k=p.scrolls.filter(x=>x===id).length;return SCROLLS[id].artifact?{label:`${SCROLLS[id].icon} ${SCROLLS[id].n}${k>1?` ×${k}`:''}`,value:id}:{label:`${SCROLLS[id].n}${k>1?` ×${k}`:''}`,value:id,iconImg:SCROLL_IMG};}),{label:'Закрыть',cls:'primary',value:null}]});
   if(!v)return false;
   return await castScroll(p,v);
 }
@@ -89,12 +91,12 @@ async function castScroll(p,id,pickTarget,pickLoot){
   const sc=SCROLLS[id];
   let target=null;
   if(sc.t==='self'&&sc.self){const why=sc.self(p);
-    if(why){if(!p.cpu)await modal({icon:sc.icon,tone:sc.tone,title:sc.n,sub:'Сейчас нельзя',text:`${sc.d}\n\nСейчас нельзя: ${why}.`});return false;}}
+    if(why){if(!p.cpu)await modal({icon:sc.icon,...(sc.artifact?{}:{iconImg:SCROLL_IMG,iconCls:'ic'}),tone:sc.tone,title:sc.n,sub:'Сейчас нельзя',text:`${sc.d}\n\nСейчас нельзя: ${why}.`});return false;}}
   if(coopOn()&&id==='necro'){   // цель — монстр на соседней клетке
     const near=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const r=p.r+dr,c=p.c+dc;if((dr||dc)&&inB(r,c)){const x=cell(r,c);if(necroCand(x))near.push([r,c,x]);}}
     const okM=near.filter(([,,x])=>!necroMon(x).undead);
-    if(!okM.length){if(!p.cpu)await modal({icon:sc.icon,tone:sc.tone,title:sc.n,sub:'Нет подходящей цели',text:sc.d+'\n\n'+(near.length?'Рядом только нежить — её сердце давно не бьётся.':'Рядом нет монстров. Подойди вплотную, можно наискосок.')});return false;}
-    const v=okM.length===1?0:await modal({icon:sc.icon,tone:sc.tone,title:sc.n,sub:'Выбери монстра',text:sc.d,
+    if(!okM.length){if(!p.cpu)await modal({icon:sc.icon,...(sc.artifact?{}:{iconImg:SCROLL_IMG,iconCls:'ic'}),tone:sc.tone,title:sc.n,sub:'Нет подходящей цели',text:sc.d+'\n\n'+(near.length?'Рядом только нежить — её сердце давно не бьётся.':'Рядом нет монстров. Подойди вплотную, можно наискосок.')});return false;}
+    const v=okM.length===1?0:await modal({icon:sc.icon,...(sc.artifact?{}:{iconImg:SCROLL_IMG,iconCls:'ic'}),tone:sc.tone,title:sc.n,sub:'Выбери монстра',text:sc.d,
       buttons:[...okM.map(([r,c,x],i)=>({label:`${necroMon(x).n} (${x.hp??monHp(x.mon)} ♥)`,value:i,cls:'tgt'})),{label:'Отмена',value:-1}]});
     if(v===-1||v==null)return false;
     const [mr,mc,mx]=okM[v],m=necroMon(mx),wasBoss=mx.ev==='boss';
@@ -103,17 +105,17 @@ async function castScroll(p,id,pickTarget,pickLoot){
     mx.hp--;const healed=p.hp<MAXHP;if(healed)p.hp++;mx.awake=true;let t=`${m.n} теряет сердце: ${mx.hp} из ${mx.hpMax}.${healed?` ${p.name} получает +1 ♥.`:` У ${p.name} и так полное здоровье.`}`;
     if(mx.hp<=0){const g=tvLootGold(between(m.loot));p.gold+=g;Object.assign(mx,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,mimicOpen:false});sfx('kill');S.kills=(S.kills||0)+1;t=`${m.n} падает замертво — сердце вырвано. ${wasBoss?'Путь к лестнице свободен. ':''}${healed?`${p.name} получает +1 ♥. `:''}Добыча: +${g} золотых.`;}
     addLog(`${p.name}: «${sc.n}» на ${m.n.toLowerCase()} — ${t}`);boardDirty=true;render();
-    await modal({icon:sc.icon,tone:sc.tone,title:sc.n,sub:`${p.name} → ${m.n}`,img:m.img,text:t});
+    await modal({icon:sc.icon,...(sc.artifact?{}:{iconImg:SCROLL_IMG,iconCls:'ic'}),tone:sc.tone,title:sc.n,sub:`${p.name} → ${m.n}`,img:m.img,text:t});
     return true;}
   if(sc.t==='one'){
     const ts=scrollTargets(p,id),okT=ts.filter(x=>!x.why);
     if(!okT.length){
-      if(!p.cpu)await modal({icon:sc.icon,tone:sc.tone,title:sc.n,sub:'Нет подходящей цели',text:sc.d+'\n\n'+(ts.length?ts.map(x=>`${x.q.name}: ${x.why}.`).join('\n'):'В подземелье нет других героев.')});
+      if(!p.cpu)await modal({icon:sc.icon,...(sc.artifact?{}:{iconImg:SCROLL_IMG,iconCls:'ic'}),tone:sc.tone,title:sc.n,sub:'Нет подходящей цели',text:sc.d+'\n\n'+(ts.length?ts.map(x=>`${x.q.name}: ${x.why}.`).join('\n'):'В подземелье нет других героев.')});
       return false;
     }
     if(pickTarget)target=pickTarget(okT.map(x=>x.q));
     else{
-      const v=await modal({icon:sc.icon,tone:sc.tone,title:sc.n,sub:'Выбери цель',
+      const v=await modal({icon:sc.icon,...(sc.artifact?{}:{iconImg:SCROLL_IMG,iconCls:'ic'}),tone:sc.tone,title:sc.n,sub:'Выбери цель',
         text:sc.d+(ts.some(x=>x.why)?'\n\n'+ts.filter(x=>x.why).map(x=>`${x.q.name} — нельзя: ${x.why}.`).join('\n'):''),
         buttons:[...okT.map(x=>({label:x.q.name,value:S.players.indexOf(x.q),cls:'tgt'})),{label:'Отмена',value:-1}]});
       if(v===-1||v==null)return false;
@@ -129,7 +131,7 @@ async function castScroll(p,id,pickTarget,pickLoot){
 }
 async function applyScroll(p,id,q,pickLoot){
   const sc=SCROLLS[id];
-  const show=(o)=>modal({icon:sc.icon,tone:sc.tone,title:sc.n,sub:q?`${p.name} → ${q.name}`:p.name,...o});
+  const show=(o)=>modal({icon:sc.icon,...(sc.artifact?{}:{iconImg:SCROLL_IMG,iconCls:'ic'}),tone:sc.tone,title:sc.n,sub:q?`${p.name} → ${q.name}`:p.name,...o});
   switch(id){
     case'evileye':{
       const tr=TRAPS[rnd(TRAPS.length)];sfx('trap');sfx('fail');
@@ -385,7 +387,7 @@ async function lairTurn(){
     if(!aw)b.push({label:r?`Искать сокровища · риск ${r}%`:'Искать · дракон крепко спит',cls:r?'danger':'sleep',value:'search'});
     if(!aw&&p.bombs&&!calmN())b.push({label:`Сонная бомба (${p.bombs}) · ${bp} ${plural(bp,'поиск','поиска','поисков')} без риска`,cls:'sleep',value:'bomb'});
     if(p.potions&&p.hp<maxHP(p))b.push({label:`Выпить зелье ✚ (${p.potions})`,cls:'heal',value:'potion'});
-    if(!p.cpu&&canReadScroll(p))b.push({label:`§ Сумка свитков (${p.scrolls.length})`,value:'scroll'});
+    if(!p.cpu&&canReadScroll(p))b.push({label:`Сумка свитков (${p.scrolls.length})`,value:'scroll',iconImg:SCROLL_IMG});
     if(abilOk(p,'brew'))b.push({label:'⚗ Котелок: сварить зелье',value:'brew'});
     b.push({label:`Уйти с ${p.gold} золотыми`,cls:'primary',value:'leave'});
     const state=calmN()?`Дракон в глубоком сне ещё ${calmN()} ${plural(calmN(),'поиск','поиска','поисков')} — для всех, кто в логове.`:p.searches?`Поисков: ${p.searches}. Дракон беспокойно ворочается.`:'Дракон спит, посапывая дымом.';

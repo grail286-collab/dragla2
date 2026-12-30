@@ -259,7 +259,7 @@ async function ammoFind(p,cache){
     await mod(A.ic,A.img,A.n,`${p.name} нашёл ${what}. Это не для его оружия, поэтому отряд делится: ${what} уходят ${who} ${q.name}. У неё/него теперь ${q.ammo}.`.replace('У неё/него',id==='archer'?'У неё':'У него'));}
   render();}
 async function resolve(ev,p){
-  const good=(icon,title,text)=>{addLog(text);sfx(ev==='chest'?'searchOk':FIND_SFX[ev]);return modal({icon,tone:'good',img:ev==='key'?'img/key.jpg':`img/item-${ev}.jpg`,title,sub:'Находка',text,buttons:[{label:'Забрать',cls:'primary'}]});};
+  const good=(icon,title,text)=>{addLog(text);sfx(ev==='chest'?'searchOk':FIND_SFX[ev]);return modal({icon,tone:'good',img:ev==='key'?'img/key.jpg':ev==='scroll'?SCROLL_IMG:`img/item-${ev}.jpg`,title,sub:'Находка',text,buttons:[{label:'Забрать',cls:'primary'}]});};
   const luckB=()=>p.luck>0?3:0,cuB=curseB(p);
   switch(ev){
     case'gold':{const g=tvLootGold(between([15,40]));p.gold+=g;await good('$','Кошель',`В луже лежит потёртый кошель: +${g} золотых.`);break;}
@@ -439,7 +439,7 @@ async function secretRoom(p){
     addLog(`${p.name} нашёл в тайнике редкий предмет.`);render();
     await show('✦','good',img,'Редкая находка',t);return;}
   if(x<90){const id=randomScroll();p.scrolls=p.scrolls||[];p.scrolls.push(id);sfx('findScroll');addLog(`${p.name} нашёл в тайнике свиток «${SCROLLS[id].n}».`);render();
-    await show('§','good','img/item-scroll.jpg','Свиток',`На полке лежит свиток «${SCROLLS[id].n}». ${SCROLLS[id].d} Он в сумке свитков.`);return;}
+    await show('§','good','img/scroll_new.webp?v=t338','Свиток',`На полке лежит свиток «${SCROLLS[id].n}». ${SCROLLS[id].d} Он в сумке свитков.`);return;}
   sfx('monster');addLog(`${p.name}: в тайнике сидел монстр!`);
   await show('☠','fire','img/secret_door.jpg','Засада!','Из темноты тайника на тебя бросается его страж!');
   S._monAmbush=true;try{await resolve('monster',p);}finally{S._monAmbush=false;}

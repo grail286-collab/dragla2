@@ -98,30 +98,30 @@
   const CONS=[
     // Ранг 1 — базовые расходники, боеприпасы и свитки
     {id:'potion',n:'Зелье здоровья',ic:'✚',img:'img/gear/pot_3.webp',cost:15,rank:1,d:'+1 зелье в поход (восстанавливает 1 ♥)'},
-    {id:'arrows',n:'Колчан стрел (+5)',ic:'➶',img:'img/gear/arrows.webp',cost:20,rank:1,d:'+5 стрел Лучнице в начале похода'},
-    {id:'bolts',n:'Коробка болтов (+5)',ic:'🏹',img:'img/gear/bolts.webp',cost:20,rank:1,d:'+5 болтов Следопыту в начале похода'},
+    {id:'arrows',n:'Колчан стрел (+5)',ic:'➶',img:'img/gear/arrows.webp?v=t338',cost:20,rank:1,d:'+5 стрел Лучнице в начале похода'},
+    {id:'bolts',n:'Коробка болтов (+5)',ic:'🏹',img:'img/gear/bolts.webp?v=t338',cost:20,rank:1,d:'+5 болтов Следопыту в начале похода'},
     {id:'lockpick',n:'Отмычка',ic:'🗝',img:'img/gear/lockpick.webp',cost:20,rank:1,d:'+1 отмычка для закрытых дверей и сундуков'},
-    {id:'pot_antidote',n:'Противоядие',ic:'🧪',img:'img/pot_antidote.webp',cost:20,rank:1,d:'Снимает эффект яда (отравление, трупный яд)'},
+    {id:'pot_antidote',n:'Противоядие',ic:'🧪',img:'img/pot_antidote.webp?v=t338',cost:20,rank:1,d:'Снимает эффект яда (отравление, трупный яд)'},
     {id:'medkit',n:'Набор первой помощи',ic:'🩹',img:'img/gear/medkit.webp',cost:25,rank:1,d:'+2 заряда поднятия павших союзников'},
     {id:'haste',n:'Зелье скорости',ic:'»',img:'img/gear/pot_4.webp',cost:25,rank:1,d:'2 хода +2 к очкам движения (можно в начале и в конце хода)'},
-    {id:'scroll_harmony',scrollId:'harmony',n:'Свиток «Гармония духа»',ic:'✦',img:'img/gear/scroll.webp',cost:25,rank:1,d:'Снимает все негативные эффекты и даёт +1 ко всем d20 на 2 хода'},
-    {id:'scroll_teleport',scrollId:'teleport',n:'Свиток «Телепортация»',ic:'✧',img:'img/gear/scroll.webp',cost:30,rank:1,d:'Переносит героя на выбранную клетку в радиусе 3 клеток'},
+    {id:'scroll_harmony',scrollId:'harmony',n:'Свиток «Гармония духа»',ic:'✦',img:'img/scroll_new.webp?v=t338',cost:25,rank:1,d:'Снимает все негативные эффекты и даёт +1 ко всем d20 на 2 хода'},
+    {id:'scroll_teleport',scrollId:'teleport',n:'Свиток «Телепортация»',ic:'✧',img:'img/scroll_new.webp?v=t338',cost:30,rank:1,d:'Переносит героя на выбранную клетку в радиусе 3 клеток'},
     // Ранг 2 — боевые зелья и свитки
     {id:'luck',n:'Талисман удачи',ic:'☘',img:'img/gear/pot_9.webp',cost:35,rank:2,d:'+3 заряда удачи (+3 к проверкам d20)'},
-    {id:'pot_bull',n:'Бычья сила',ic:'🐂',img:'img/pot_bull.webp',cost:40,rank:2,d:'Баф к проверкам Силы на 3 хода: +9 / +6 / +3'},
-    {id:'scroll_necro',scrollId:'necro',n:'Свиток «Сердце некроманта»',ic:'♥',img:'img/gear/scroll.webp',cost:40,rank:2,d:'Забирает 1 ♥ у монстра или босса рядом и отдаёт герою (кроме нежити)'},
-    {id:'pot_fearless',n:'Зелье бесстрашия',ic:'🛡',img:'img/pot_fearless.webp',cost:45,rank:2,d:'+20 к очкам атаки против нежити и потустороннего на 1 ход'},
-    {id:'scroll_firetrap',scrollId:'firetrap',n:'Свиток огненной ловушки',ic:'🔥',img:'img/scroll_new.webp',cost:45,rank:2,d:'На 2 хода возникает огненная область 2×2 (поджигает врагов)'},
-    {id:'scroll_acidrain',scrollId:'acidrain',n:'Свиток кислотного дождя',ic:'☣',img:'img/scroll_new.webp',cost:50,rank:2,d:'Создаёт кислотную область 2×2 (урон как от кислоты Алхимика)'},
-    {id:'scroll_refresh',scrollId:'refresh',n:'Свиток перезарядки умений',ic:'⚡',img:'img/scroll_new.webp',cost:55,rank:2,d:'Сбрасывает перезарядку всех умений героя'},
+    {id:'pot_bull',n:'Бычья сила',ic:'🐂',img:'img/pot_bull.webp?v=t338',cost:40,rank:2,d:'Баф к проверкам Силы на 3 хода: +9 / +6 / +3'},
+    {id:'scroll_necro',scrollId:'necro',n:'Свиток «Сердце некроманта»',ic:'♥',img:'img/scroll_new.webp?v=t338',cost:40,rank:2,d:'Забирает 1 ♥ у монстра или босса рядом и отдаёт герою (кроме нежити)'},
+    {id:'pot_fearless',n:'Зелье бесстрашия',ic:'🛡',img:'img/pot_fearless.webp?v=t338',cost:45,rank:2,d:'+20 к очкам атаки против нежити и потустороннего на 1 ход'},
+    {id:'scroll_firetrap',scrollId:'firetrap',n:'Свиток огненной ловушки',ic:'🔥',img:'img/scroll_new.webp?v=t338',cost:45,rank:2,d:'На 2 хода возникает огненная область 2×2 (поджигает врагов)'},
+    {id:'scroll_acidrain',scrollId:'acidrain',n:'Свиток кислотного дождя',ic:'☣',img:'img/scroll_new.webp?v=t338',cost:50,rank:2,d:'Создаёт кислотную область 2×2 (урон как от кислоты Алхимика)'},
+    {id:'scroll_refresh',scrollId:'refresh',n:'Свиток перезарядки умений',ic:'⚡',img:'img/scroll_new.webp?v=t338',cost:55,rank:2,d:'Сбрасывает перезарядку всех умений героя'},
     // Ранг 3 — редкие зелья и свитки
-    {id:'pot_invis',n:'Зелье невидимости',ic:'🌫',img:'img/pot_invis.webp',cost:65,rank:3,d:'На 2 хода монстры не атакуют героя и проходят мимо; фигурка призрачная'},
-    {id:'scroll_fury',scrollId:'fury',n:'Свиток «Метка ярости»',ic:'💢',img:'img/scroll_new.webp',cost:70,rank:3,d:'Отмечает монстра на 2 хода — он атакует своих соратников на 2 ♥'},
-    {id:'pot_phase',n:'Зелье прохождения сквозь стены',ic:'👻',img:'img/pot_phase.webp',cost:75,rank:3,d:'Герой может пройти сквозь стену в уже открытую комнату'},
-    {id:'scroll_drain',scrollId:'drain',n:'Свиток выкачивания жизни',ic:'🩸',img:'img/scroll_new.webp',cost:80,rank:3,d:'Забирает 50% здоровья монстра и пополняет 1 ♥ герою'},
+    {id:'pot_invis',n:'Зелье невидимости',ic:'🌫',img:'img/pot_invis.webp?v=t338',cost:65,rank:3,d:'На 2 хода монстры не атакуют героя и проходят мимо; фигурка призрачная'},
+    {id:'scroll_fury',scrollId:'fury',n:'Свиток «Метка ярости»',ic:'💢',img:'img/scroll_new.webp?v=t338',cost:70,rank:3,d:'Отмечает монстра на 2 хода — он атакует своих соратников на 2 ♥'},
+    {id:'pot_phase',n:'Зелье прохождения сквозь стены',ic:'👻',img:'img/pot_phase.webp?v=t338',cost:75,rank:3,d:'Герой может пройти сквозь стену в уже открытую комнату'},
+    {id:'scroll_drain',scrollId:'drain',n:'Свиток выкачивания жизни',ic:'🩸',img:'img/scroll_new.webp?v=t338',cost:80,rank:3,d:'Забирает 50% здоровья монстра и пополняет 1 ♥ герою'},
     // Ранг 4 — легендарные свитки
-    {id:'scroll_revive',scrollId:'revive',n:'Свиток воскрешения',ic:'✚',img:'img/scroll_new.webp',cost:100,rank:4,d:'Поднимает павшего героя (даже если истекли ходы)'},
-    {id:'scroll_massrefresh',scrollId:'massrefresh',n:'Свиток массовой перезарядки',ic:'⚡',img:'img/scroll_new.webp',cost:110,rank:4,d:'Перезаряжает умения всех героев отряда'}
+    {id:'scroll_revive',scrollId:'revive',n:'Свиток воскрешения',ic:'✚',img:'img/scroll_new.webp?v=t338',cost:100,rank:4,d:'Поднимает павшего героя (даже если истекли ходы)'},
+    {id:'scroll_massrefresh',scrollId:'massrefresh',n:'Свиток массовой перезарядки',ic:'⚡',img:'img/scroll_new.webp?v=t338',cost:110,rank:4,d:'Перезаряжает умения всех героев отряда'}
   ];
   // t275: 7 категорий снаряжения × 9 предметов (63 предмета) с редкостью 1..5
   function mkGearRow(cat, slot, ic, specs){
@@ -1234,7 +1234,7 @@
       <div class="tv314frame tv314goframe">
         ${o?`<div class="tv314ordhint">Контракт: <b>${esc(o.n)}</b></div>`:''}
         <div class="tv321gorow">
-          <button type="button" class="tvbuy tv321invbtn" data-poolopen="1">🎒 Инвентарь группы (${tv.bag.length+poolConsCount(tv)})</button>
+          <button type="button" class="tvbuy tv321invbtn" data-poolopen="1">Инвентарь</button>
           <button type="button" class="tvgo tv301go" data-a="go" ${canGo?'':'disabled'}>В поход (${pIds.length}/4)</button>
         </div>
       </div>
@@ -1386,7 +1386,7 @@
     const poolBody=(poolConsRows||poolGearRows)
       ?`<div class="tvpoollist">${poolGearRows}${poolConsRows}</div>`
       :`<div class="tvpoolempty">Общий пул пока пуст. Купленные вещи появятся здесь — раздайте их героям в «Отряде».</div>`;
-    SHOP_POOL_HTML=`<div class="tvpophd"><div class="tvpoptit">🎒 Инвентарь группы · ${poolTotal?`${poolTotal} шт.`:'пусто'}</div><button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button></div>
+    SHOP_POOL_HTML=`<div class="tvpophd"><div class="tvpoptit">Инвентарь группы</div><button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button></div>
       <div class="tv301poolbody">${poolBody}</div>
       <button type="button" class="tvpopx" data-pop="close">Готово</button>`;
 
@@ -1396,7 +1396,7 @@
         <div class="tv301shoptools">
           <span class="tv301shopnote">${SHOP_FLT==='show'?'После похода':`Ранг гильдии ${rk}`}</span>
           ${SHOP_FLT==='show'?`<button type="button" class="tvbuy tvreroll" data-shopreroll="1" ${tv.gold<SHOP_REROLL?'disabled':''}>Обновить · ${SHOP_REROLL} 🪙</button>`:''}
-          <button type="button" class="tvbuy tv301poolbtn" data-poolopen="1">🎒 Инвентарь группы (${poolTotal})</button>
+          <button type="button" class="tvbuy tv301poolbtn" data-poolopen="1">Инвентарь</button>
         </div>
       </div>
       <div class="tv314frame tv314listframe">
@@ -1449,7 +1449,7 @@
     const k=await window.pickHero({
       current:startId,
       title:`Слот ${slotIdx+1} · Отряд Таверны`,
-      confirm:curHid!=null?'Выбрать героя':'Взять в отряд',
+      confirm:'Выбрать',
       remove:curHid!=null,
       swap:true,
       taken:()=>tv.party.filter((id,i)=>id!=null&&i!==slotIdx),

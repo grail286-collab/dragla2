@@ -1157,13 +1157,8 @@ function scnTaskText(prog){const sc=S.scn,T=SCN[sc.id],mod=scnMod(),L=[];
   return L.join('\n');}
 function scnTask(start){if(!S||!S.scn)return Promise.resolve();const T=SCN[S.scn.id];
   const hold=start&&!S.online;if(hold)TASK_HOLD=true;
-  // t249: для тестов — в окне задания этажа выпадающий список «другое задание» (только без сети, до первого хода этажа)
-  const testPick=start&&!S.online&&COOP();   // t253: на брифинге любого этажа Спуска (без сети), не только до первого раунда
   return modal({local:true,icon:T.ic,tone:'gold',title:`Уровень ${S.depth}: ${T.n}`,sub:start?'Задание этажа':`Задание и прогресс${S.scn.done?' · цель выполнена ✓':''}`,text:scnTaskText(!start),
-    buttons:[{label:start?'Начать':'Понятно',cls:'primary',value:true},...(testPick?[{label:'🧪 Другое задание (тест)',value:'pick'}]:[])]}).then(async v=>{
-      if(v!=='pick')return;
-      const id=await scnTestPicker();if(!id||id===S.scn.id)return scnTask(true);
-      scnTestApply(id);return scnTask(true);}).finally(()=>{if(hold)TASK_HOLD=false;});}
+    buttons:[{label:start?'Начать':'Понятно',cls:'primary',value:true}]}).then(()=>{}).finally(()=>{if(hold)TASK_HOLD=false;});}
 // t249: тестовый выбор задания этажа — выпадающий список (нативный select: на iPhone открывается системным списком)
 function scnTestPicker(){
   const opts=Object.keys(SCN).map(k=>`<option value="${k}"${k===S.scn.id?' selected':''}>${SCN[k].ic} ${esc(SCN[k].n)}</option>`).join('');

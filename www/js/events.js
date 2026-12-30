@@ -135,7 +135,7 @@ function shopItems(p,kind,scr){
     {k:'potion',n:'Зелье здоровья ✚',d:'+1 ♥ в любой ход',price:40,ok:()=>true,buy:()=>{p.potions++;}},
     ...(coopOn()?[{k:'medkit',n:'Набор первой помощи 🩹',d:'поднимает упавшего союзника (0 ♥). 2 использования',price:50,ok:()=>true,buy:()=>{p.medkit=(p.medkit||0)+MK_CH;}}]:[]),
     {k:'haste',n:'Зелье скорости »',d:'3 хода +1 шаг (пить из инвентаря)',price:35,ok:()=>true,buy:()=>{p.hasteP=(p.hasteP||0)+1;}},
-    ...scr.map((id,i)=>({k:'s'+i,n:`${/^Свиток/.test(SCROLLS[id].n)?SCROLLS[id].n:'Свиток «'+SCROLLS[id].n+'»'} §`,d:SCROLLS[id].d.split(/\.\s/)[0].replace(/\.$/,''),price:45,ok:()=>!scr.bought||!scr.bought.includes(i),buy:()=>{p.scrolls=p.scrolls||[];p.scrolls.push(id);(scr.bought=scr.bought||[]).push(i);}}))];
+    ...scr.map((id,i)=>({k:'s'+i,n:`${/^Свиток/.test(SCROLLS[id].n)?SCROLLS[id].n:'Свиток «'+SCROLLS[id].n+'»'} §`,d:SCROLLS[id].d.split(/\.\s/)[0].replace(/\.$/,''),price:45,iconImg:SCROLL_IMG,ok:()=>!scr.bought||!scr.bought.includes(i),buy:()=>{p.scrolls=p.scrolls||[];p.scrolls.push(id);(scr.bought=scr.bought||[]).push(i);}}))];
   return[
     {k:'sword',n:'Старый меч †',d:'+2 в бою',price:55,ok:()=>!p.sword,buy:()=>{p.sword=true;}},
     {k:'shield',n:'Щит ⛨',d:'примет один удар',price:45,ok:()=>!p.shield,buy:()=>{p.shield=true;}},
@@ -167,12 +167,12 @@ async function merchant(p,kind){
     // t247: список — только кнопки с названиями; пояснение предмета — во втором окне («Купить» / «Назад»)
     const av=items.filter(it=>it.ok()),can=av.filter(it=>p.gold>=it.price);
     const v=await modal({icon:'⚖',tone:'gold',img:M.img,title:M.title,sub:`💰 ${p.gold}`,text:av.length?'':'Товар кончился!',
-      buttons:[...av.map(it=>({label:`${it.n.replace(/ [^ ]+$/,'')} — ${it.price}`,cls:p.gold>=it.price?'':'dim',value:it.k})),{label:spent?'Спасибо, хватит':'Уйти',cls:'primary',value:'leave'}],
+      buttons:[...av.map(it=>({label:`${it.n.replace(/ [^ ]+$/,'')} — ${it.price}`,cls:p.gold>=it.price?'':'dim',value:it.k,...(it.iconImg?{iconImg:it.iconImg}:{})})),{label:spent?'Спасибо, хватит':'Уйти',cls:'primary',value:'leave'}],
       cpuPick:()=>cpuPick(can)});
     const it=items.find(x=>x.k===v);
     if(!it||v==='leave')break;
     const ok=p.gold>=it.price&&it.ok();
-    const w=await modal({icon:'⚖',tone:'gold',title:it.n.replace(/ [^ ]+$/,''),sub:`${it.price} 💰 · в мешке ${p.gold}`,text:it.d.charAt(0).toUpperCase()+it.d.slice(1)+(p.gold<it.price?'\n\nНе хватает золота.':''),
+    const w=await modal({icon:'⚖',...(it.iconImg?{iconImg:it.iconImg,iconCls:'ic'}:{}),tone:'gold',title:it.n.replace(/ [^ ]+$/,''),sub:`${it.price} 💰 · в мешке ${p.gold}`,text:it.d.charAt(0).toUpperCase()+it.d.slice(1)+(p.gold<it.price?'\n\nНе хватает золота.':''),
       buttons:[{label:`Купить — ${it.price}`,cls:ok?'primary':'dim',value:ok?'buy':'noGold'},{label:'Назад',value:'back'}],
       cpuPick:()=>v===cpuPick(can)?'buy':'back'});
     if(w!=='buy')continue;

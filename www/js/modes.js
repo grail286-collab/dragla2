@@ -286,7 +286,7 @@ const TUT=[
         else if(t.x)hint.textContent='Нельзя: у этой плитки нет выхода в твою сторону.';
         else hint.textContent='Туда не ведёт ни один выход.';};}},
   {k:'Находки',t:'Золото, зелья, предметы',
-    v:`<div class="tvisc tvis"><div class="tcards">${[['gold','Золото'],['chest','Сундук'],['potion','Зелье ♥'],['scroll','Свиток']].map(([k,t])=>`<figure><img src="img/item-${k}.jpg" alt=""><b>${t}</b></figure>`).join('')}</div>
+    v:`<div class="tvisc tvis"><div class="tcards">${[['gold','Золото'],['chest','Сундук'],['potion','Зелье ♥'],['scroll','Свиток']].map(([k,t])=>`<figure><img src="${k==='scroll'?'img/scroll_new.webp?v=t338':`img/item-${k}.jpg`}" alt=""><b>${t}</b></figure>`).join('')}</div>
       <div class="thexes"><div class="hex g"><span>✚</span></div><div class="hex s"><span>✹</span></div><div class="hex y"><span>†</span></div><div class="hex g"><span>☘</span></div><div class="hex g"><span>»</span></div><div class="hex y"><span>➰</span></div></div></div>`,
     p:`<p>Под неизведанными плитками прячутся золото, сундуки, зелья и редкие вещи. Найденные предметы лежат в рюкзаке <b>🎒</b> внизу — он светится, когда там появилось что-то новое. Там же: † меч +2 в бою, ☘ амулет +3 к проверкам, » зелье скорости, ➰ верёвка, ✹ сонная бомба.</p>
       <p>Редкое снаряжение: ⛨ щит примет один удар, ⚒ кирка пробьёт стену из тупика, серебряный клинок даст +5 против нежити. Кнопка с <b>зельем</b> внизу — выпить зелье здоровья, <b>🎒</b> — рюкзак и свитки, лупа — масштаб поля.</p>`},
