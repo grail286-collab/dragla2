@@ -238,7 +238,7 @@
     const RR = scnDark() ? Math.min(2, sp.range) : sp.range, minR = sp.min || 1, out = [];
     for(let r=p.r-RR;r<=p.r+RR;r++)for(let c=p.c-RR;c<=p.c+RR;c++){
       if(!inB(r,c)) continue;
-      const d=cheb(p.r,p.c,r,c); if(d<minR || d>RR) continue;
+      const d=cheb(p.r,p.c,r,c); const minUse=(minR>1&&d===1&&typeof hasPassive==='function'&&hasPassive(p,'point')&&String(sp.kind||'').startsWith('arch_'))?1:minR; if(d<minUse || d>RR) continue;
       const x=cell(r,c);
       if(!isFoe(x)){
         if(sp.kind==='mage_fire' && pudOilAt(r,c) && shotLine(p,p.r,p.c,r,c)) out.push({r,c,d,pud:true,m:{n:'масляная лужа'}});
@@ -265,6 +265,7 @@
     let killed = false;
     if(x.hp <= 0){
       killed = true;
+      if(p&&typeof passiveOnKill==='function')passiveOnKill(p,r,c,/Огнен/.test(String(reason||'')));
       S.kills = (S.kills||0) + 1;
       const g = tvLootGold(between(m.loot||[15,30]));
       if(p && alive(p)) p.gold += g;
@@ -521,12 +522,13 @@
     const R = ranged ? (typeof rangedOf==='function' ? rangedOf(p) : null) : null;
     const dc0 = m.dc-3+Math.min(4,Math.floor((S.depth-1)/2))+scnDcAdj(x);
     const mods = combatMods(p, x);
-    const dc = Math.max(4, ranged ? dc0 : dc0) - (mods.dcRed||0);
-    const luck = p.luck>0?3:0, cuB = typeof curseB==='function'?curseB(p):0, burn = p.burnTurn?-3:0, sB = typeof scnAtkB==='function'?scnAtkB(p):0;
+    const dc = Math.max(4, ranged ? dc0 : dc0) - (mods.dcRed||0) + (typeof balDc==='function'?balDc():0);
+    const luck = p.luck>0?3:0, cuB = typeof curseB==='function'?curseB(p):0, burn = (p.burnTurn&&!(typeof passiveNoPain==='function'&&passiveNoPain(p)))?-3:0, sB = typeof scnAtkB==='function'?scnAtkB(p):0;
     let wb = {b:0,t:''};
     if(ranged){ if(R) wb = {b:R.b||0, t:R.b?`${R.w} +${R.b}`:''}; }
     else { const w0 = weaponB(p, m), chB = p.chargeB||0; wb = {b:w0.b+chB, t:w0.t}; }
-    const b = wb.b + luck + cuB + burn + sB + (mods.atkB||0);
+    const _psT = typeof passiveAtk==='function'?passiveAtk(p, x):{b:0};
+    const b = wb.b + luck + cuB + burn + sB + (mods.atkB||0) + (_psT.b||0);
     const bt = [wb.t, luck?'амулет':'', cuB&&typeof penLabel==='function'?penLabel(p):'', burn?'ожог −3':'', sB?'проклятый зал −1':'', ...(mods.tags||[])].filter(Boolean).join(', ');
     let win = false;
     await modal({icon: ranged?'🏹':'⇶', iconImg: p.portrait!=null?PORTRAITS[p.portrait]:null, tone:'fire', title:`${title}: ${m.n}`, sub:`${p.name} · ${ranged?'Проверка на попадание':'Проверка'} d20`,
@@ -549,6 +551,7 @@
     const _from = x.from || [cr, cc];   // t311: сохраняем исходную клетку для плавного перелёта при отталкивании
     Object.assign(nx,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,from:_from,fly:1,frz:x.frz,brn:x.brn,brnBy:x.brnBy,bld:x.bld,pois:x.pois,stunT:x.stunT,frostDeb:x.frostDeb,oilSk:x.oilSk,ccImm:x.ccImm,bldBy:x.bldBy,poisBy:x.poisBy,tvSlow:x.tvSlow,scoutRoom:x.scoutRoom||null});   // t298/t311; t325
     Object.assign(x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,from:null,fly:null,frz:null,brn:null,brnBy:null,bld:null,pois:null,stunT:null,frostDeb:null,oilSk:null,ccImm:null,bldBy:null,poisBy:null,tvSlow:null});
+    nx._flank=x._flank||null;x._flank=null;   // t346
     return [nr,nc];
   }
 
@@ -571,7 +574,7 @@
         p.tvUsed = p.tvUsed || {};
         p.tvUsed[sp.once] = 1;
       }else if(sp.cd > 0){
-        p.spCd = (p.cdRed || p.fxCd) ? Math.max(p.fxCd ? 1 : 2, sp.cd - (p.cdRed||0) - (p.fxCd||0)) : sp.cd;   // t298: −КД от посоха, мин. 1
+        p.spCd = (p.cdRed || p.fxCd) ? Math.max(p.fxCd ? 1 : 2, sp.cd - (p.cdRed||0) - (p.fxCd||0)) : sp.cd; if(typeof passiveCd==='function')p.spCd=passiveCd(p,p.spCd);   // t298: −КД от посоха, мин. 1
       }
 
       const orient = d.orient || 'h';
@@ -831,6 +834,7 @@
               if(nx && nx.rev && !nx.block && !nx.col && !nx.swall && !isFoe(nx) && !S.players.some(q=>q.r===nr&&q.c===nc&&(alive(q)||q.mode==='dead'))){
                 Object.assign(nx,{ev:x.ev,mon:x.mon,boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,frz:x.frz,brn:x.brn,brnBy:x.brnBy,bld:x.bld,pois:x.pois,stunT:x.stunT,frostDeb:x.frostDeb,scoutRoom:x.scoutRoom||null});
                 Object.assign(x,{ev:null,mon:null,boss:null,hp:null,hpMax:null,awake:false,frz:null,brn:null,brnBy:null,bld:null,pois:null,stunT:null,frostDeb:null});
+                nx._flank=x._flank||null;x._flank=null;   // t346
               }
             }
           }

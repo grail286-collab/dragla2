@@ -938,17 +938,42 @@
     const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;
     return h+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0');
   }
+  let TV_AD_BUSY=false;
+  function chargeAdReady(){
+    try{
+      const ad=window.AD;
+      return !!(ad&&typeof ad.rewarded==='function'&&typeof ad.canReward==='function'&&ad.canReward());
+    }catch(e){return false;}
+  }
+  function syncChargeAd(){
+    const p=document.getElementById('tvPop');if(!p||p.hidden)return;
+    const btn=p.querySelector('button[data-a="adcharge"]'),hint=p.querySelector('[data-charge-adhint]');
+    if(!btn)return;
+    const ready=chargeAdReady();
+    btn.disabled=TV_AD_BUSY||!ready;
+    btn.textContent=TV_AD_BUSY?'⏳ Идёт ролик…':'▶ +1 заряд за рекламу';
+    if(hint)hint.hidden=TV_AD_BUSY||ready;
+  }
+  addEventListener('adready',syncChargeAd);
   function openChargePop(){
     const tv=load();if(ensureCharges(tv))save();
     const left=tv.charges<=0&&tv.chargeRefillAt?fmtChargeLeft(tv.chargeRefillAt-serverNow()):'';
     const full=tv.charges>=TV_MAX_CHARGES;
-    const adOk=!(window.AD&&window.AD.canReward&&!window.AD.canReward());
+    const adOk=chargeAdReady();
     showPop(`<div class="tvpoptit">⚡ Заряды Таверны · ${tv.charges}/${TV_MAX_CHARGES}</div>
       <div class="tvpopsub">${tv.charges>0?'Каждый спуск в Таверне тратит 1 заряд. Когда заряды закончатся, все 5 восстановятся через 3 часа.':`Заряды закончились! Полное восстановление через <b>${left}</b>${TV_SRV_SYNCED?' (время сервера)':''}.`}</div>
+      ${!full?`<div class="tvpopsub" data-charge-adhint ${adOk||TV_AD_BUSY?'hidden':''}>Реклама сейчас недоступна.</div>`:''}
       <div class="tvpoprow">
-        ${!full?`<button type="button" class="primary" data-a="adcharge" ${adOk?'':'disabled'}>▶ +1 заряд за рекламу</button>`:''}
+        ${!full?`<button type="button" class="primary" data-a="adcharge" ${adOk&&!TV_AD_BUSY?'':'disabled'}>${TV_AD_BUSY?'⏳ Идёт ролик…':'▶ +1 заряд за рекламу'}</button>`:''}
         <button type="button" class="tvpopx" data-pop="close">Закрыть</button>
       </div>`);
+    if(!full&&!adOk&&!TV_AD_BUSY){
+      try{
+        const ad=window.AD;
+        if(ad&&typeof ad.on==='function'&&ad.on()&&typeof ad.check==='function'&&!ad.showing)
+          Promise.resolve(ad.check('reward')).then(syncChargeAd).catch(()=>{});
+      }catch(e){}
+    }
   }
 
   let TV=null,TAB='orders',SHOP_FLT='show',OPEN_RES=null;   // t292: Лавка открывается на «Витрине»
@@ -1757,7 +1782,8 @@
         </div>
         <button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button>
       </div>
-      <div class="tvskbody">${rowsHtml}</div>
+      <div class="tvskbody">ROWS</div>
+      ${typeof passiveTreeHtml==='function'?passiveTreeHtml(c.id,h.lvl):''}
       ${detHtml}
       <button type="button" class="tvpopx" data-pop="close">Готово</button>
     </div>`,true);
@@ -1984,10 +2010,34 @@
 
       if(b.dataset.a==='chargepop'){openChargePop();return;}
       if(b.dataset.a==='adcharge'){
-        const grant=()=>{if(tv.charges<TV_MAX_CHARGES){tv.charges++;if(tv.charges>0)tv.chargeRefillAt=0;save();hidePop();paint();toast('⚡ Получен +1 заряд Таверны!',2200);}};
-        if(window.AD&&typeof window.AD.reward==='function'){
-          window.AD.reward('tavern_charge').then(ok=>{if(ok)grant();else toast('Ролик не досмотрен — заряд не начислен.',2200);}).catch(()=>toast('Реклама сейчас недоступна.',2200));
-        }else{grant();}
+        if(TV_AD_BUSY)return;
+        const unavailable=()=>toast('Реклама сейчас недоступна.',2200);
+        if(ensureCharges(tv))save();
+        if(tv.charges>=TV_MAX_CHARGES)return;
+        if(!chargeAdReady()||window.AD.showing){unavailable();syncChargeAd();return;}
+        TV_AD_BUSY=true;syncChargeAd();
+        (async()=>{
+          let r=null;
+          try{r=await window.AD.rewarded();}catch(e){r=null;}
+          TV_AD_BUSY=false;
+          if(r&&r.ok===true){
+            const cur=load();
+            if(cur!==tv){syncChargeAd();return;}
+            ensureCharges(cur);
+            if(cur.charges<TV_MAX_CHARGES){
+              cur.charges++;if(cur.charges>0)cur.chargeRefillAt=0;
+              save();hidePop();paint();toast('⚡ Получен +1 заряд Таверны!',2200);
+            }else{
+              save();
+              const p=document.getElementById('tvPop');
+              if(p&&!p.hidden&&p.querySelector('button[data-a="adcharge"]'))openChargePop();
+            }
+            return;
+          }
+          if(!r||typeof r!=='object'||r.why!=='fail')unavailable();
+          else toast('Ролик не досмотрен — заряд не начислен.',2200);
+          syncChargeAd();
+        })();
         return;
       }
       if(b.dataset.a==='reset'){openResetPop();return;}

@@ -230,7 +230,7 @@ function hallShrink6(){const h=S.hall;if(!h)return;
     for(let i=0;i<RS;i++)for(let j=0;j<RS;j++){const y=cell(f.R2*RS+i,f.C2*RS+j);if(y.ev==='monster'){y.awake=true;y.visited=false;}}   // монстры соседних залов идут к алтарю
   }
   h.gates=have.map(f=>({R:f.R,Cc:f.Cc,d:f.d,R2:f.R2,C2:f.C2}));boardDirty=true;boardFull=true;}
-function revealRoomAt(r,c,from){if(!inB(r,c))return;const R=Math.floor(r/RS),Cc=Math.floor(c/RS);if(S.rooms[rkey(R,Cc)])return;
+function revealRoomAt(r,c,from){if(!inB(r,c))return;const R=Math.floor(r/RS),Cc=Math.floor(c/RS);if(S.rooms[rkey(R,Cc)]){if(typeof passiveRevealHidden==='function')passiveRevealHidden(r,c);return;}
   // откуда вошли: если клетка — середина стороны, вход с этой стороны
   let f=null;if(from)for(const d of ['U','R','D','L']){const [gr,gc]=roomGate(R,Cc,d);if(gr===r&&gc===c&&d===from)f=d;}
   genRoom(R,Cc,f||null,false);boardDirty=true;if(S&&S.phase&&S.phase!=='intro'&&typeof sfx==='function')sfx('roomOpen');}
@@ -258,7 +258,7 @@ async function trapHitAll(who,ti,lead){const tr=TRAPS[ti];
   for(const q of who){if(S.over)break;if(alive(q))await trapHit(q,ti);}}
 // газ: увернуться нельзя
 function poisonHarm(p,tr){const parts=[];if(tr.dmg&&shielded(p))parts.push('щит Стража: сердца целы');else if(tr.dmg){const _r=damageHero(p,tr.dmg);buzz(120*tr.dmg);parts.push(dmgHeroTxt(_r));}   // t290
-  if(warded(p))parts.push('камень судьбы уберёг от яда');else{p.poison=POISON_T;parts.push(`отравление на ${POISON_T} хода: d4 всегда 1, ${POISON_B} ко всем проверкам`);}
+  if(typeof passivePoisonImmune==='function'&&passivePoisonImmune(p))parts.push('«Иммунитет» — яд не действует');else if(warded(p))parts.push('камень судьбы уберёг от яда');else{p.poison=POISON_T;parts.push(`отравление на ${POISON_T} хода: d4 всегда 1, ${POISON_B} ко всем проверкам`);}
   boardDirty=true;return parts.join(', ');}
 // сеть и зыбучий песок держат героя: соседний соратник может помочь (действие)
 function trapHold(p,ti){if(!coopOn()||!(p.stun>0))return;if(ti===TRAP_NET)p.hold='net';else if(ti===TRAP_SAND)p.hold='sand';}

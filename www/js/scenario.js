@@ -774,7 +774,7 @@ async function scnElite(){const sc=S.scn;if(!sc||sc.id!=='hunt'||sc.done)return;
   if(pth&&(scnFreeCell(nr,nc)||goal(nr,nc))&&!S.players.some(q=>(alive(q)||q.mode==='dead')&&q.r===nr&&q.c===nc)){
     lookCell(r,c,2000);await wait(MON_LOOK);
     const t=cell(nr,nc);Object.assign(t,{ev:'monster',mon:x.mon,awake:true,visited:false,hp:x.hp,hpMax:x.hpMax,from:[r,c],trap:null,tag:'elite',elit:null,brn:x.brn||null,brnBy:x.brnBy??null});
-    Object.assign(x,{ev:null,mon:null,awake:false,hp:null,hpMax:null,tag:null,trk:sc.t+1,brn:null,brnBy:null});
+    Object.assign(x,{ev:null,mon:null,awake:false,hp:null,hpMax:null,tag:null,trk:sc.t+1,brn:null,brnBy:null});t._flank=x._flank||null;x._flank=null;
     boardDirty=true;boardFull=true;render();await wait(MON_STEP);
     addLog(`${m.n}-элита уходит к выходу: до него ${Math.max(0,(pth.dist||1)-1)} кл.`);
     if(goal(nr,nc))scnFail('элита добралась до выхода');

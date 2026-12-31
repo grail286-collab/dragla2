@@ -62,7 +62,7 @@ async function spellAct(d){if(d&&d.tv&&S&&S.tavern&&window.TV_SKILLS)return TV_S
   const p=P(),R=spellOf(p);if(!coopOn()||S.phase!=='move'||busy||!R||R.k!==d.k||whySpell(p,true))return;
   if(R.k==='flask'&&d.pot&&!POT[d.pot])return;if(R.k==='shield'&&d.pot&&!GUARD_ACT[d.pot])return;
   const t=spellTargets(p,d.pot).find(x=>x.r===d.r&&x.c===d.c);if(!t)return;
-  busy=true;aimOff();p.ap[R.cost]--;{const _cd=(R.k==='shield'&&d.pot==='wall')?(R.wallCd||5):R.cd;p.spCd=p.cdRed?Math.max(2,_cd-p.cdRed):_cd;}if(R.k==='aim')p.ammo--;   /* t195: прицельный тоже тратит стрелу/болт */
+  busy=true;aimOff();p.ap[R.cost]--;{const _cd=(R.k==='shield'&&d.pot==='wall')?(R.wallCd||5):R.cd;p.spCd=p.cdRed?Math.max(2,_cd-p.cdRed):_cd;if(typeof passiveCd==='function')p.spCd=passiveCd(p,p.spCd);}if(R.k==='aim')p.ammo--;   /* t195: прицельный тоже тратит стрелу/болт */
   try{if(R.k==='aim')await rangedShot(p,t,{...rangedOf(p),k:'aim',n:R.n,cd:R.cd,b:(rangedOf(p).b||0)+R.b,aim:1});
     else if(R.k==='sense')await senseCast(p,R);else if(R.k==='sneak')await sneakCast(p,t,R);else if(R.k==='flask'){if(d.pot==='oil'||d.pot==='acid')await throwCast(p,t,d.pot,R);else await flaskCast(p,t,R);}else if(R.k==='charge')await chargeCast(p,t,R);
     else if(R.k==='fire'){if(t.pud)await igniteCast(p,t,R);else{await rangedShot(p,t,R);if(pudIgnite(t.r,t.c,p))await wait(500);}}else if(R.k==='shield'){if(d.pot==='wall')await wallCast(p,t,R);else await shieldCast(p,t,R);}else if(R.k==='morale')await moraleCast(p,R);else await freezeCast(p,t,R);}catch(e){console.error(e);}
@@ -260,7 +260,7 @@ function weaponB(p,m={}){
   let w=m.undead&&p.silver?{b:5,t:'серебряный клинок'}:p.sword&&!m.noSword?{b:2,t:'меч'}:{b:0,t:''};
   // «Спуск»: с двумя клинками в руке только один — тот, что экипирован (смена оружия — действие)
   if(coopOn()&&p&&p.sword&&p.silver)w=wpnOf(p)==='silver'?(m.undead?{b:5,t:'серебряный клинок'}:{b:0,t:''}):(!m.noSword?{b:2,t:'меч'}:{b:0,t:''});
-  if(p&&p.burnTurn){w.b-=3;w.t=w.t?w.t+', ожог −3':'ожог −3';}   // ожог Огненного вождя: −3 к d20 только в бою
+  if(p&&p.burnTurn&&!(typeof passiveNoPain==='function'&&passiveNoPain(p))){w.b-=3;w.t=w.t?w.t+', ожог −3':'ожог −3';}   // ожог Огненного вождя: −3 к d20 только в бою
   if(rangedOf(p)){w.b-=MELEE_PEN;w.t=w.t?w.t+`, ближний бой −${MELEE_PEN}`:`ближний бой −${MELEE_PEN}`;}   // t133: лучница и следопыт в «Спуске» — стрелки, вплотную им тяжело
   return w;
 }
@@ -350,7 +350,7 @@ async function pudStepHero(p){const u=pudAt(p.r,p.c);if(!u||!alive(p))return;
   if(u.k==='acid'){const t=harm(p,{dmg:1});p.acid=ACID_HERO_T;addLog(`${p.name} ступает в кислоту: ${t}, ${ACID_B} ко всем проверкам на ${ACID_HERO_T} хода.`);toast(`${p.name}: кислота −1 ♥, ${ACID_B} к проверкам`,2200);sfx('acidStep');boardDirty=true;
     if(p.hp<=0&&p.mode!=='dead')await die(p,'','🧪','Без сил');}}
 // t203: поля монстра, которые идут вместе с ним при шаге/отбросе: acN — клетки кислоты, acT — сколько раундов ещё штраф, oilSk — пропуск хода (масло), cst — шаман/ведьма уже насылали порчу
-const MON_FX=['acN','acT','oilSk','cst','iceFall','_acidHit','stunT','scoutRoom'];   // t325: метка стражи особой комнаты идёт вместе с монстром   // t247: stunT — оглушение «Натиска» (ходов без хода)
+const MON_FX=['acN','acT','oilSk','cst','iceFall','_acidHit','stunT','scoutRoom','_flank'];   // t325: метка стражи особой комнаты идёт вместе с монстром   // t247: stunT — оглушение «Натиска» (ходов без хода)
 const KNOCK_STUN=2;   // t247: после отброса враг лежит и пропускает 2 фазы монстров
 function monFxMove(x,t){MON_FX.forEach(k=>{t[k]=x[k]||null;x[k]=null;});}
 function monFxClear(x){MON_FX.forEach(k=>{x[k]=null;});}
@@ -395,6 +395,7 @@ function monHexContact(p,mx,mi){if(!COOP()||!p||!alive(p)||!mx||mx.ev!=='monster
   mx.cst=1;if(RNG()>=HEX_P)return;const m=MONSTERS[mi];
   if(warded(p)){addLog(`${m.n} насылает порчу на ${p.name} — камень судьбы уберёг.`);return;}
   if(mi===MON_SHAMAN){p.sick=SICK_T;addLog(`${m.n} насылает болезнь на ${p.name}: ${SICK_B} ко всем проверкам на ${SICK_T} ходов (или до лечения).`);toast(`${p.name}: болезнь ${SICK_B} (${SICK_T} ходов)`,2600);sfx('shamanCurse');}
+  else if(typeof passivePoisonImmune==='function'&&passivePoisonImmune(p)){addLog(p.name+': «Иммунитет» — яд ведьмы не действует.');}
   else{p.poison=POISON_T;addLog(`${m.n} отравляет ${p.name}: ${POISON_T} хода d4 всегда 1 и ${POISON_B} ко всем проверкам (как газ).`);toast(`${p.name}: отравление ведьмы`,2600);sfx('witchHex');}
   boardDirty=true;}
 // меню зелий Алхимика (только на этом телефоне; выбор уходит в act('shoot',{k:'flask',pot,…}))
@@ -540,7 +541,7 @@ async function pudLand(pot,cells,p){const by=S.players.indexOf(p),dead=[];
         Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,tag:null,elit:null,frz:null,brn:null,brnBy:null});monFxClear(x);}}}
   boardDirty=true;boardFull=true;render();
   for(const q of dead)if(q.hp<=0&&q.mode!=='dead')await die(q,'','🧪','Без сил');}
-function heroBurn(q){if(!alive(q)||q.mode!=='out')return;if(warded(q))return;const had=q.brn>0;q.brn=FIRE_BURN;
+function heroBurn(q){if(!alive(q)||q.mode!=='out')return;if(warded(q))return;if(typeof passiveFireImmune==='function'&&passiveFireImmune(q)){addLog(q.name+': «Огнеупорность» — огонь не берёт.');return;}const had=q.brn>0;q.brn=FIRE_BURN;
   addLog(`${q.name} ${had?'снова ':''}горит (горящее масло): −1 ♥ в конце фазы монстров, ${FIRE_BURN} раунда.`);toast(`🔥 ${q.name} горит!`,2000);boardDirty=true;}
 function pudBurnAll(u,p){for(const [r,c] of u.cells){const x=cell(r,c);
   for(const q of S.players)if(q.r===r&&q.c===c)heroBurn(q);
@@ -551,7 +552,7 @@ async function pudBurnTick(){const dead=[];
   for(const u of (S.pud||[])){if(!(u.k==='oil'&&u.fire>0))continue;for(const [r,c] of u.cells){const x=cell(r,c);
     for(const q of S.players)if(q.r===r&&q.c===c&&alive(q)&&q.mode==='out'&&!warded(q))q.brn=FIRE_BURN;
     if(isFoe(x)&&!fireImmune(x)&&!(x.frz>0)){x.brn=FIRE_BURN;x.brnBy=u.by??null;}}}
-  for(const q of S.players){if(!(q.brn>0))continue;if(!alive(q)||q.mode!=='out'){q.brn=0;continue;}
+  for(const q of S.players){if(!(q.brn>0))continue;if(!alive(q)||q.mode!=='out'){q.brn=0;continue;}if(typeof passiveFireImmune==='function'&&passiveFireImmune(q)){q.brn=0;continue;}
     const t=harm(q,{dmg:1});q.brn--;addLog(`${q.name} горит: ${t}.`);boardDirty=true;
     if(q.hp<=0&&q.mode!=='dead')dead.push(q);else if(!q.brn)addLog(`${q.name}: пламя погасло.`);}
   for(const q of dead)if(q.hp<=0&&q.mode!=='dead')await die(q,'','🔥','Сгорел');}

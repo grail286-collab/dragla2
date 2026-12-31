@@ -105,15 +105,17 @@ function monFirePos(r0,c0,m){const R=m.ranged,RR=scnDark()?Math.min(2,R.range):R
   if(!best)return null;
   const path=[];let k=best.a*N+best.b;while(k!==r0*N+c0){path.unshift([Math.floor(k/N),k%N]);k=prev.get(k);}
   return {path,tg:best.t};}
-async function monShoot(r,c,m,q){faceMon(r,c,q.r,q.c);faceHero(q,r,c);if(typeof interruptCursedRitual==='function')interruptCursedRitual(q);const R=m.ranged,b=(q.luck>0?3:0)+curseB(q)+roleB(q,'scout');let hit=false;
+async function monShoot(r,c,m,q){faceMon(r,c,q.r,q.c);faceHero(q,r,c);if(typeof interruptCursedRitual==='function')interruptCursedRitual(q);const R=m.ranged,b=(q.luck>0?3:0)+curseB(q)+roleB(q,'scout')+(typeof passiveCold==='function'?passiveCold(r,c):0);let hit=false;
   lookCell(r,c,2500);await wait(MON_LOOK);addLog(`${m.n} ${R.verb} в ${q.name}!`);toast(`${m.n}: ${R.w} в ${q.name}!`,2200);sfx('shot');
   S.modalOwner=q;
   try{await modal({icon:R.fx==='fire'?'🔥':'➶',iconImg2:q.portrait!=null?PORTRAITS[q.portrait]:null,tone:'fire',img:m.img,title:`${m.n}: ${R.w}`,sub:`Дальняя атака · ${q.name} уворачивается`,
     text:`${m.n} ${R.verb} издалека в ${q.name}.\n\nУвернуться — Ловкость d20 против ${R.dc}. Провал: −${R.dmg} ♥${shielded(q)?' (но щит Стража примет удар)':''}.`,
-    roll:{st:'dex',pl:q,dc:R.dc,bonus:b,bonusText:[q.luck>0?'амулет':'',curseB(q)?penLabel(q):'',roleB(q,'scout')?'разведчик +1':''].filter(Boolean).join(', '),forced:q.jinxTurn?1:0,outcome:(rr,win)=>{
-      if(q.luck>0)q.luck--;let t;if(win){sfx('success');t=`Увернулся — ${R.w} пролетела мимо!`;}else{hit=true;t=`Попадание: ${harm(q,{dmg:R.dmg})}.`;}
+    roll:{st:'dex',pl:q,dc:R.dc+(typeof balDc==='function'?balDc():0),bonus:b,bonusText:[q.luck>0?'амулет':'',curseB(q)?penLabel(q):'',roleB(q,'scout')?'разведчик +1':''].filter(Boolean).join(', '),forced:q.jinxTurn?1:0,outcome:(rr,win)=>{
+      if(q.luck>0)q.luck--;let t;if(win){sfx('success');t=`Увернулся — ${R.w} пролетела мимо!`;}else if(R.fx==='fire'&&typeof passiveFireImmune==='function'&&passiveFireImmune(q)){t='Огнеупорность: огонь не причиняет вреда.';}
+      else{hit=true;t=`Попадание: ${harm(q,{dmg:R.dmg})}.`;}
       addLog(`${m.n} → ${q.name}: ${t}`);return t;}}});}
   finally{S.modalOwner=null;}
+  if(typeof passiveAfterMonHit==='function')passiveAfterMonHit(q,cell(r,c),[r,c],hit);
   if(window.shotFx)try{shotFx(r,c,q.r,q.c,hit,R.fx);}catch(e){}
   boardDirty=true;render();
   if(q.hp<=0&&q.mode!=='dead')await die(q,'','☠','Без сил');}
@@ -200,7 +202,7 @@ function burnTick(){for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);i
   x.brn--;boardDirty=true;boardFull=true;
   if(boss&&x.hp<=1){addLog(`${n} горит, но держится на последнем сердце.`);}
   else{x.hp--;addLog(`${n} горит: −1 ♥ (${Math.max(0,x.hp)} из ${x.hpMax}).`);}
-  if(x.hp<=0){const p=S.players[x.brnBy],g=tvLootGold(between(MONSTERS[x.mon].loot));if(p&&alive(p))p.gold+=g;S.kills=(S.kills||0)+1;sfx('kill');
+  if(x.hp<=0){const p=S.players[x.brnBy],g=tvLootGold(between(MONSTERS[x.mon].loot));if(p&&alive(p))p.gold+=g;S.kills=(S.kills||0)+1;sfx('kill');if(p&&typeof passiveOnKill==='function')passiveOnKill(p,r,c,true);
     addLog(`${n} сгорел дотла!${p&&alive(p)?` ${p.name}: +${g} золотых.`:''}`);toast(`🔥 ${n} сгорел!`,1800);
     Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,mimicOpen:false,tag:null,elit:null,frz:null,brn:null,brnBy:null});continue;}
   if(x.brn<=0){x.brn=null;x.brnBy=null;addLog(`${n}: пламя погасло.`);}}}
