@@ -2644,3 +2644,15 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 /* t338: три кнопки выбора героя в Таверне помещаются по ширине экрана */
 .mmhacts:has(.mmhrem){gap:5px}
 :root .mmhacts:has(.mmhrem) button,:root #mainmenu .mmhacts:has(.mmhrem) button{box-sizing:border-box;flex:1 1 0;min-width:0;width:auto;padding-left:2px;padding-right:2px;border-left-width:10px;border-right-width:10px;font-size:14px;white-space:nowrap}
+
+/* t347 passive skills */
+.pspass{margin:8px 0}
+.pspass h3{margin:0 0 6px;font-size:15px}
+.pspass ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pspass .psv{border-radius:8px;padding:6px 8px;border:1px solid rgba(255,210,120,.35)}
+.pspass .psv b{display:inline}
+.pspass .psv small{float:right;font-size:12px}
+.pspass .psv span{display:block;font-size:12px;line-height:1.3;margin-top:2px}
+.pspass .psv.on{background:rgba(120,78,20,.45);color:#ffe7b0}
+.pspass .psv.off{background:rgba(40,40,44,.55);color:#8d8d93;filter:grayscale(1);opacity:.72}
+.psnote{font-size:12px;opacity:.8;margin:0 0 6px}
