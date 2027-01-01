@@ -2679,3 +2679,11 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
  50%{filter:drop-shadow(0 0 3px #fff3b0) drop-shadow(0 0 7px rgba(255,204,64,.95))}
 }
 @media(prefers-reduced-motion:reduce){.dcalday.cur{animation:none;filter:drop-shadow(0 0 3px #7dd3fc) drop-shadow(0 0 4px #38bdf8)}}
+
+/* t355: золото группы внизу Лавки, обновление ассортимента под списком Витрины */
+#tavern .tv355shopfoot{flex:none;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;min-width:0}
+#tavern .tv355gold{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:4px 10px;font-size:16px;white-space:nowrap}
+#tavern .tv355gold span{font-size:13px;font-weight:700}
+#tavern .tv355shopfoot .tv301poolbtn{margin-left:auto}
+#tavern .tv355reroll{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 3px 1px}
+#tavern .tv355reroll .tvbuy{flex:none;min-height:28px;padding:2px 8px;font-size:11px;white-space:nowrap}
