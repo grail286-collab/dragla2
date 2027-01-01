@@ -157,7 +157,7 @@ function mainMenu(startSub){
         `<button type="button" class="mmtut" data-m="tavern"><i>🍺</i><span><b>Таверна</b><small>Заказы, прокачка отряда и лавка</small></span><em>Новое</em></button>`);
       // правила, громкость, сообщество и выход — только на самом первом экране меню; в подменю их нет
       const top=sub==='';
-      el.querySelector('.mmsmall').innerHTML=top?`<button type="button" data-a="rules">Правила</button><button type="button" data-a="settings">⚙ Настройки</button>${window.AD&&AD.canReward()&&!AD.daily.claimedToday()?'<button type="button" class="gift" data-a="gift" aria-label="Подарок дня за ролик">🎁 Подарок</button>':''}`:'';
+      el.querySelector('.mmsmall').innerHTML=top?`<button type="button" data-a="rules">Правила</button><button type="button" data-a="settings">⚙ Настройки</button><button type="button" class="gift" data-a="dailycal" aria-label="Ежедневные награды">🎁 Награды</button>`:'';
       el.querySelector('.mmsmall').hidden=!top;
       el.querySelector('.mmquit').hidden=!top;
       el.querySelector('.mmpriv').hidden=!top;
@@ -167,6 +167,7 @@ function mainMenu(startSub){
     paint();
     window.__mmPaint=()=>{if(!el.hidden&&sub==='')paint();};   // t127: реклама стала доступна — показать «Подарок»
     el.hidden=false;$('rollpop').hidden=true;
+    if(!startSub&&window.DAILY)setTimeout(()=>DAILY.maybeShow(),600);
     el.onclick=async e=>{
       const b=e.target.closest('button');if(!b)return;
       if(b.dataset.m){
@@ -183,6 +184,7 @@ function mainMenu(startSub){
       if(a==='exit'){el.hidden=true;const ok=await modal({local:true,icon:'⏻',tone:'gold',title:'Выйти из игры?',text:loadSave()?'Экспедиция сохранена — её можно будет продолжить.':'До встречи в подземелье!',buttons:[{label:'Остаться',cls:'primary',value:false},{label:'Выйти',cls:'danger',value:true}]});el.hidden=false;if(ok)appExit();return;}
       if(a==='privacy'){el.hidden=true;await modal({local:true,icon:'⚿',tone:'gold',title:'Ваши данные',sub:'Политика конфиденциальности',html:PRIVACY});el.hidden=false;}
       if(a==='gift'){el.hidden=true;window.__menuDlg=true;try{await dailyGift();}finally{window.__menuDlg=false;}el.hidden=false;}
+      if(a==='dailycal'){if(window.DAILY)DAILY.open();return;}
       if(a==='rules'){el.hidden=true;window.__menuDlg=true;try{await modal({local:true,icon:'?',tone:'gold',title:'Правила',html:RULES});}finally{window.__menuDlg=false;}el.hidden=false;}
       if(a==='settings'){el.hidden=true;window.__menuDlg=true;try{await settingsDlg();}finally{window.__menuDlg=false;}el.hidden=false;}
       if(a==='vk'){openCommunity();return;}
