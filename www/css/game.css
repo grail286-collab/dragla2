@@ -2656,3 +2656,26 @@ html.xmas #mainmenu .mmbtns button::before,html.xmas #mainmenu .mmsmall button::
 .pspass .psv.on{background:rgba(120,78,20,.45);color:#ffe7b0}
 .pspass .psv.off{background:rgba(40,40,44,.55);color:#8d8d93;filter:grayscale(1);opacity:.72}
 .psnote{font-size:12px;opacity:.8;margin:0 0 6px}
+
+/* t353: календарь ежедневных наград */
+#dailyCal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(10,24,52,.55),rgba(2,6,16,.82));padding:10px;box-sizing:border-box}
+#dailyCal[hidden]{display:none}
+.dcalbox{width:min(378px,100%);max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto;padding:16px 10px 12px;color:#e8f2ff;box-sizing:border-box}
+.dcalbox .tvpoptit{text-align:center;margin-bottom:8px}
+.dcalgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:9px 7px;margin:10px 2px 12px}
+.dcalday{position:relative;min-width:0;border:0;border-radius:10%;padding:0;background:none;line-height:0}
+.dcalday img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.dcalday.cur{animation:dcalpulse 1.8s ease-in-out infinite}
+.dcalday.done img{filter:brightness(.58) saturate(.65)}
+.dcalday.cur.done{animation:none}
+.dcalday .dcalcheck{position:absolute;right:3%;top:50%;transform:translateY(-50%);width:25px;height:25px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#3f9b62,#1d5c3a);border:2px solid #e8f2ff;color:#fff;font:800 16px/1 sans-serif;font-style:normal;box-shadow:0 2px 5px rgba(0,0,0,.8);pointer-events:none;box-sizing:border-box}
+.dcalday:nth-child(7){grid-column:1 / -1}
+.dcalbox .tvpopsub{margin:0 2px 8px;text-align:center}
+.dcalbox .tvpoprow{grid-template-columns:1fr 1fr;gap:7px}
+.dcalbox .tvpoprow [data-d="close"]{grid-column:1 / -1}
+.dcalbox .tvpoprow button{min-height:40px}
+@keyframes dcalpulse{
+ 0%,100%{filter:drop-shadow(0 0 2px #7dd3fc) drop-shadow(0 0 3px rgba(56,189,248,.8))}
+ 50%{filter:drop-shadow(0 0 3px #fff3b0) drop-shadow(0 0 7px rgba(255,204,64,.95))}
+}
+@media(prefers-reduced-motion:reduce){.dcalday.cur{animation:none;filter:drop-shadow(0 0 3px #7dd3fc) drop-shadow(0 0 4px #38bdf8)}}
