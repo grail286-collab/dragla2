@@ -938,7 +938,7 @@
       syncServerTime().then(ok=>{
         if(!ok)return;
         clearInterval(TV_SYNC_RETRY);TV_SYNC_RETRY=null;
-        try{const tv=load();if(ensureCharges(tv))save();paint();}catch(e){}
+        try{backgroundChargeRefresh(true);}catch(e){}
         try{if(window.DAILY)DAILY.refresh();}catch(e){}
       });
     },30000);
@@ -1031,10 +1031,10 @@
     const offline=regen&&!TV_SRV_SYNCED;
     const timerLine=offline
       ? 'нет связи с сервером — заряды восстановятся при подключении'
-      : (regen&&left?`Следующий заряд через <b>${left}</b>${TV_SRV_SYNCED?' (время сервера)':''}.`:'');
-    showPop(`<div class="tvpoptit">⚡ Заряды Таверны · ${chargeLabel(tv.charges)}</div>
+      : (regen&&left?`Следующий заряд через <b data-charge-count>${left}</b>${TV_SRV_SYNCED?' (время сервера)':''}.`:'');
+    showPop(`<div class="tvpoptit" data-charge-title>⚡ Заряды Таверны · ${chargeLabel(tv.charges)}</div>
       <div class="tvpopsub">Каждый спуск в Таверне тратит 1 заряд. +1 заряд каждые 30 минут, пока зарядов меньше 5. Награды могут дать заряды сверх 5, но не больше 10.</div>
-      ${timerLine?`<div class="tvpopsub">${timerLine}</div>`:''}
+      <div class="tvpopsub" data-charge-timer ${timerLine?'':'hidden'}>${timerLine}</div>
       ${canAd?`<div class="tvpopsub" data-charge-adhint ${adOk||TV_AD_BUSY?'hidden':''}>Реклама сейчас недоступна.</div>`:''}
       <div class="tvpoprow">
         ${canAd?`<button type="button" class="primary" data-a="adcharge" ${adOk&&!TV_AD_BUSY?'':'disabled'}>${TV_AD_BUSY?'⏳ Идёт ролик…':'▶ +1 заряд за рекламу'}</button>`:''}
@@ -1158,6 +1158,7 @@
 
   function paint(){
     const root=el();if(!root||root.hidden)return;
+    TV_CHARGE_PENDING=false;
     const tv=load();if(ensureCharges(tv))save();
     const pIds=activeParty(tv);
     const rk=rankOf(tv.rep);
@@ -1171,8 +1172,8 @@
           <span class="tv304keeper"><img class="tv304dwarf" src="img/tavern/tv-dwarf.webp" alt=""><img class="tv304mug" src="img/tavern/tv-mug.webp" alt=""></span>
           <div><b>Таверна</b><small><img class="tv304ic xs" src="img/tavern/tv-rep.webp" alt="">Ранг ${rk.cur.r} · ${esc(rk.cur.n)}</small></div>
         </div>
-        <button type="button" class="tvcharge" data-a="chargepop" title="Заряды Таверны"><img src="img/btn-tavern-charge.webp?v=t335" alt=""><b>${chargeLabel(tv.charges)}</b>${tv.charges<TV_MAX_CHARGES&&nextChargeLeft(tv)?`<small>${nextChargeLeft(tv)}</small>`:''}</button>
-        <div class="tvgold" title="Золото гильдии"><img class="tv304ic" src="img/tavern/tv-gold.webp" alt=""><b>${tv.gold}</b></div>
+        <button type="button" class="tvcharge" data-a="chargepop" title="Заряды Таверны"><img src="img/btn-tavern-charge.webp?v=t335" alt=""><b>${chargeLabel(tv.charges)}</b>${tv.charges<TV_MAX_CHARGES&&nextChargeLeft(tv)?`<small data-charge-count>${nextChargeLeft(tv)}</small>`:''}</button>
+        ${TAB==='shop'?'':'<div class="tvgold" title="Золото гильдии"><img class="tv304ic" src="img/tavern/tv-gold.webp" alt=""><b>'+tv.gold+'</b></div>'}
         <div class="tvhacts">
           <button type="button" class="tvibtn tv304ibtn" data-a="reset" title="Сбросить кампанию" aria-label="Сбросить кампанию"><img src="img/tavern/tv-btn-reset.webp" alt=""></button>
           <button type="button" class="tvibtn tv304ibtn" data-a="menu" title="В главное меню" aria-label="В главное меню"><img src="img/tavern/tv-btn-close.webp" alt=""></button>
@@ -1491,16 +1492,16 @@
     return `<div class="tv301 tv301shop">
       <div class="tv314frame tv301shopbar">
         <div class="tv314shoptabs" role="tablist">${chips}</div>
-        <div class="tv301shoptools">
-          <span class="tv301shopnote">${SHOP_FLT==='show'?'После похода':`Ранг гильдии ${rk}`}</span>
-          ${SHOP_FLT==='show'?`<button type="button" class="tvbuy tvreroll" data-shopreroll="1" ${tv.gold<SHOP_REROLL?'disabled':''}>Обновить · ${SHOP_REROLL} 🪙</button>`:''}
-          <button type="button" class="tvbuy tv301poolbtn" data-poolopen="1">Инвентарь</button>
-        </div>
       </div>
       <div class="tv314frame tv314listframe">
         <div class="tv301list tvshop-scroll">${rows||'<div class="tvpoolempty">Здесь пока пусто.</div>'}</div>
+        ${SHOP_FLT==='show'?`<div class="tv355reroll"><span class="tv301shopnote">Новый ассортимент Витрины</span><button type="button" class="tvbuy tvreroll" data-shopreroll="1" title="Сменить ассортимент Витрины за ${SHOP_REROLL} золотых" ${tv.gold<SHOP_REROLL?'disabled':''}>Обновить витрину · ${SHOP_REROLL} 🪙</button></div>`:''}
       </div>
       ${detail}
+      <div class="tv314frame tv301shoptools tv355shopfoot">
+        <div class="tvgold tv355gold" title="Золото гильдии"><span>Золото группы</span><img class="tv304ic" src="img/tavern/tv-gold.webp" alt=""><b>${tv.gold}</b></div>
+        <button type="button" class="tvbuy tv301poolbtn" data-poolopen="1">Инвентарь</button>
+      </div>
     </div>`;
   }
   let SHOP_POOL_HTML='';
@@ -1855,7 +1856,7 @@
         </div>
         <button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button>
       </div>
-      <div class="tvskbody">ROWS</div>
+      <div class="tvskbody">${rowsHtml}</div>
       ${typeof passiveTreeHtml==='function'?passiveTreeHtml(c.id,h.lvl):''}
       ${detHtml}
       <button type="button" class="tvpopx" data-pop="close">Готово</button>
@@ -2131,13 +2132,73 @@
     });
   }
 
+  // t355: фоновое обновление зарядов не должно закрывать открытые окна Таверны
+  let TV_CHARGE_PENDING=false;
+  function tavernWindowOpen(){
+    const p=document.getElementById('tvPop');
+    if(p&&!p.hidden)return true;
+    const list=document.querySelectorAll('#dailyCal,#modal,.mmhsel,[role="dialog"][aria-modal="true"]');
+    for(const x of list){
+      if(x.hidden||x.closest('[hidden]'))continue;
+      const cs=getComputedStyle(x);
+      if(cs.display!=='none'&&cs.visibility!=='hidden')return true;
+    }
+    return false;
+  }
+  function updateChargeView(tv){
+    const root=el();if(!root||root.hidden)return;
+    const left=nextChargeLeft(tv);
+    const btn=root.querySelector('.tvcharge[data-a="chargepop"]');
+    if(btn){
+      const b=btn.querySelector('b'),label=chargeLabel(tv.charges);
+      if(b&&b.textContent!==label)b.textContent=label;
+      let sm=btn.querySelector('small');
+      if(left){
+        if(!sm){sm=document.createElement('small');sm.setAttribute('data-charge-count','');btn.appendChild(sm);}
+        if(sm.textContent!==left)sm.textContent=left;
+      }else if(sm)sm.remove();
+    }
+    const pop=document.getElementById('tvPop');
+    if(pop&&!pop.hidden){
+      const title=pop.querySelector('[data-charge-title]');
+      if(title){
+        const t='⚡ Заряды Таверны · '+chargeLabel(tv.charges);
+        if(title.textContent!==t)title.textContent=t;
+      }
+      const line=pop.querySelector('[data-charge-timer]');
+      if(line){
+        const offline=tv.charges<TV_MAX_CHARGES&&!TV_SRV_SYNCED;
+        const html=offline?'нет связи с сервером — заряды восстановятся при подключении':
+          (tv.charges<TV_MAX_CHARGES&&left?'Следующий заряд через <b data-charge-count>'+left+'</b> (время сервера).':'');
+        const count=line.querySelector('[data-charge-count]');
+        if(count&&left&&!offline){if(count.textContent!==left)count.textContent=left;}
+        else if(line.innerHTML!==html)line.innerHTML=html;
+        line.hidden=!html;
+      }
+      const ad=pop.querySelector('button[data-a="adcharge"]');
+      if(ad&&tv.charges>=TV_BONUS_CAP)ad.remove();
+    }
+  }
+  function backgroundChargeRefresh(forcePaint){
+    const root=el();if(!root||root.hidden)return;
+    const tv=load(),before=tv.charges;
+    if(ensureCharges(tv))save();
+    updateChargeView(tv);
+    if(forcePaint||before!==tv.charges)TV_CHARGE_PENDING=true;
+    if(TV_CHARGE_PENDING&&!tavernWindowOpen()){
+      TV_CHARGE_PENDING=false;
+      paint();
+    }
+  }
+
   function open(){
     load();bindEvents();
     const root=el();if(!root)return Promise.resolve(null);
     root.hidden=false;
     if(typeof $('rollpop')!=='undefined'&&$('rollpop'))$('rollpop').hidden=true;
-    syncServerTime().then(ok=>{if(!ok)scheduleSyncRetry();if(!root.hidden){const _t=load();if(ensureCharges(_t))save();paint();}});
-    clearInterval(TV_CHARGE_TIMER);TV_CHARGE_TIMER=setInterval(()=>{if(root.hidden){clearInterval(TV_CHARGE_TIMER);return;}const _t=load();if(_t.charges<TV_MAX_CHARGES){if(ensureCharges(_t))save();paint();}},1000);
+    TV_CHARGE_PENDING=false;
+    syncServerTime().then(ok=>{if(!ok)scheduleSyncRetry();if(!root.hidden)backgroundChargeRefresh(true);});
+    clearInterval(TV_CHARGE_TIMER);TV_CHARGE_TIMER=setInterval(()=>{if(root.hidden){clearInterval(TV_CHARGE_TIMER);return;}backgroundChargeRefresh(false);},1000);
     paint();
     if(TV&&Array.isArray(TV._migratedGear)&&TV._migratedGear.length){
       const names=TV._migratedGear.map(m=>{const it=gearById(m.item);return `${it?it.n:'предмет'} (${HERO_CLASSES[m.hero]?HERO_CLASSES[m.hero].cls:''})`;});
