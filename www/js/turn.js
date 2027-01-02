@@ -170,7 +170,7 @@ async function beginTurn(p){
   }
   // перед ходом — бросок d4: столько шагов герой сделает в этот ход
   S.phase='roll';S.roll=null;autoRollArm(p);if(typeof potMenuClose==='function')potMenuClose();   // t218   // t217
-  if(typeof useNoD4==='function'&&useNoD4()){noD4Arm(p);if(p.cpu)cpuTurn();return;}   // t319: «Ходы без кубика» — личный запас ходов без броска; t356mp: за компьютер (отключившийся игрок, бот) ход запускает cpuTurn — раньше return его пропускал, и сетевой «Спуск» вставал на фазе броска
+  if(typeof useNoD4==='function'&&useNoD4()){noD4Arm(p);return;}   // t319: «Ходы без кубика» — личный запас ходов без броска
   S.msg=!isLocal(p)?`${p.name} бросает d4…`:'Брось кубик d4 — он покажет, сколько шагов ты сделаешь.';
   render();follow();
   showRollPop(p);
@@ -466,19 +466,3 @@ function noD4Tick(){
   act('roll');
 }
 window.noD4Tick=noD4Tick;
-
-/* t356mp: страховка сетевой партии. Если ход героя, за которого играет компьютер (отключился или бот), стоит в фазе броска
-   дольше 4 с и cpuTurn не идёт — запускаем cpuTurn на каждом телефоне одинаково (действия компьютера по сети не передаются, их считают все). */
-const CPUWD={key:'',since:0,run:0};
-setInterval(()=>{
-  try{
-    if(!S||!S.online||S.over||busy||rolling||MODAL){CPUWD.key='';return;}
-    const p=P();
-    if(!p||!p.cpu||!alive(p)||S.phase!=='roll'||!coopOn()){CPUWD.key='';return;}
-    const k=S.turnNo+'|'+S.cur;
-    if(CPUWD.key!==k){CPUWD.key=k;CPUWD.since=Date.now();return;}
-    if(Date.now()-CPUWD.since<4000||CPUWD.run===k)return;
-    CPUWD.run=k;console.warn('CPU watchdog: запускаем ход компьютера',p.name,k);
-    cpuTurn();
-  }catch(e){console.error(e);}
-},1000);
