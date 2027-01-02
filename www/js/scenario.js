@@ -13,7 +13,8 @@ async function descend(p){
   try{const b=+localStorage.getItem(DESC_BEST)||0;if(S.depth>b)localStorage.setItem(DESC_BEST,S.depth);}catch(e){}
   addLog(`Уровень ${S.depth}. Отряд снова в центральном зале.`);
   buildPills();render();follow();
-  await floorCard(S.depth);   // t133: табличка «Уровень N» в начале нового этажа, плавно гаснет — и игра идёт дальше
+  await floorCard(S.depth);
+  if(typeof descLevelUp==='function')descLevelUp();   // t356: уровень героев за пройденный этаж   // t133: табличка «Уровень N» в начале нового этажа, плавно гаснет — и игра идёт дальше
 }
 // t133: табличка нового этажа поверх поля: появляется, держится ~1,6 с и плавно гаснет (у всех в сетевой партии одинаково — время не влияет на ход игры)
 function floorCard(n){return new Promise(res=>{const el=$('floorcard');if(!el){res();return;}
@@ -774,7 +775,7 @@ async function scnElite(){const sc=S.scn;if(!sc||sc.id!=='hunt'||sc.done)return;
   if(pth&&(scnFreeCell(nr,nc)||goal(nr,nc))&&!S.players.some(q=>(alive(q)||q.mode==='dead')&&q.r===nr&&q.c===nc)){
     lookCell(r,c,2000);await wait(MON_LOOK);
     const t=cell(nr,nc);Object.assign(t,{ev:'monster',mon:x.mon,awake:true,visited:false,hp:x.hp,hpMax:x.hpMax,from:[r,c],trap:null,tag:'elite',elit:null,brn:x.brn||null,brnBy:x.brnBy??null});
-    Object.assign(x,{ev:null,mon:null,awake:false,hp:null,hpMax:null,tag:null,trk:sc.t+1,brn:null,brnBy:null});
+    Object.assign(x,{ev:null,mon:null,awake:false,hp:null,hpMax:null,tag:null,trk:sc.t+1,brn:null,brnBy:null});t._flank=x._flank||null;x._flank=null;
     boardDirty=true;boardFull=true;render();await wait(MON_STEP);
     addLog(`${m.n}-элита уходит к выходу: до него ${Math.max(0,(pth.dist||1)-1)} кл.`);
     if(goal(nr,nc))scnFail('элита добралась до выхода');

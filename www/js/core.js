@@ -17,6 +17,9 @@ function setAutoD4(v){autoD4=!!v;try{localStorage.setItem('dragon-auto-d4',autoD
 // Размер поля задаётся при старте партии: 21 (малая), 31 (средняя), 41 (большая).
 let N=21, C=10;
 const MAXHP=3;
+// t348: баланс. Арена дракона — сложность проверок против монстров +3.
+// «Спуск» и Таверна: для отряда из 3–4 героев сложность +2; для 1–2 героев без изменений.
+function balDc(){if(!S)return 0;if(!COOP())return 3;return S.players.length>=3?2:0;}
 // сердце, отданное демону, заперто: пока идёт срок, его нельзя вылечить
 const maxHP=p=>Math.max(1,MAXHP+(p&&p.hpBonus?p.hpBonus:0)-((p&&p.lock>0)?1:0));   // t260: бонус/травма Таверны
 const HP_SHOW=3;   // t138: в табличке не больше 3 сердец; сверх того — «+N» (свиток «Сердце некроманта» даёт до MAXHP+2)
@@ -344,6 +347,7 @@ function damageHero(p,dmg){if(!p)return{armLost:0,hpLost:0};ensureArm(p);
   dmg=Math.max(0,dmg||0);
   const armLost=Math.min(p.arm,dmg);p.arm-=armLost;
   const hpLost=dmg-armLost;p.hp=Math.max(0,p.hp-hpLost);
+  if(p.hp<=0&&typeof passiveLethal==='function')passiveLethal(p);   // t347
   return{armLost,hpLost};}
 // Текст результата урона: «−1 🛡», «−1 🛡, −1 ♥», «−1 ♥»
 function dmgHeroTxt(res){const a=[];if(res&&res.armLost)a.push(`−${res.armLost} 🛡`);if(res&&res.hpLost)a.push(`−${res.hpLost} ♥`);

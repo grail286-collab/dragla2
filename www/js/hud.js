@@ -300,7 +300,9 @@ function paintCharSheet(){
     const when=c.kind==='prompt'?(ABIL_STAT[c.ab]?(c.ab==='rage'||c.ab==='second'?` · кнопка появится в окне проверки: ${STATS[ABIL_STAT[c.ab]].n}; в любой боевой проверке — на любой характеристике`:` · кнопка появится в окне проверки: ${STATS[ABIL_STAT[c.ab]].n}`):' · кнопка появится в окне проверки'):c.kind==='passive'?' · действует сама':'';
     clsH=`<section class="cssec csclass"><h3>Класс: ${esc(c.cls)}</h3><div class="csstats">${STAT_KEYS.map(k=>{const v=c.st[k];return`<span class="cst${v>=2?' hi':v<0?' lo':''}" title="${STATS[k].n}"><i>${STATS[k].i}</i>${STATS[k].s}<b>${signed(v)}</b></span>`;}).join('')}</div>`+
       csRow(c.ai,ok?'y':'f',`${c.an} · ${ok?'готова':coopOn()?'потрачена на этом этаже':'использована'}`,`${abilDesc(c)} (${abilFreq()})${when}`,null,ok?acts:null)+(rangedOf(p)?csRow(rangedOf(p).icon,'y',`Дальний бой: ${rangedOf(p).w}`,`До ${rangedOf(p).range} клеток по прямой, сквозь стены и чужие фигуры не стреляет. d20 + Ловкость${rangedOf(p).b?` + ${rangedOf(p).b} (арбалет)`:''}; тратит атаку хода. Ближний бой −${MELEE_PEN}.`,null,null):'')+`</section>`;}}
-  $('csbody').innerHTML=clsH+(empty?`<p class="csempty">Сумка пуста — пока ничего нет.</p>`:'')+body+bonus;
+  const psH=typeof passiveSheetHtml==='function'?passiveSheetHtml(p):'';
+  const dpH=typeof descProgSheetHtml==='function'?descProgSheetHtml(p):'';   // t356: уровень и навыки в «Спуске»
+  $('csbody').innerHTML=clsH+dpH+psH+(empty?`<p class="csempty">Сумка пуста — пока ничего нет.</p>`:'')+body+bonus;
 }
 
 function buildPills(){
@@ -426,6 +428,7 @@ function paintWho(){
   paintMovedie(P());
 }
 function render(){
+  try{if(typeof checkFlankAnnounce==='function')checkFlankAnnounce();}catch(e){console.error(e);}   // t346: тиски и окружение после любого изменения поля
   try{if(typeof holdBreakNow==='function')holdBreakNow();}catch(e){}   // t254: ритуал в круге прерывается сразу, как только круг опустел
   try{if(typeof checkScoutRoomClear==='function'&&S&&S.scn&&S.scn.id==='scout'&&!S.scn.done){checkScoutRoomClear();if(S.scn.got>=S.scn.need)scnCheck();}}catch(e){}   // t325: зачистка особой комнаты — при любой гибели её стражи
   hedgeSoon();

@@ -51,10 +51,10 @@ async function bossesAct(){
     const b=bossOf(x),rm=roomAt(r,c);
     if(!x.awake){if(!S.players.some(q=>alive(q)&&roomAt(q.r,q.c)===rm)&&!(coopOn()&&heroPath(r,c,scnDark()?3:BOSS_SENSE)))continue;x.awake=true;x.bt=0;sfx('bossWake');addLog(`${b.n} поднимается навстречу отряду!`);toast(`${b.n} пробудился!`,2200);continue;}
     if(x.frz>0){addLog(`${b.n} скован льдом.`);continue;}   // t171: «Ледяные оковы»
-    if(x.stunT>0){x.stunT--;if(!x.stunT&&S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.ccEnd)TV_SKILLS.ccEnd(x);addLog(`${b.n} оглушён и пропускает ход.`);continue;}
+    if(x.stunT>0){x.stunT--;if(!x.stunT&&S&&skillFxOn()&&window.TV_SKILLS&&TV_SKILLS.ccEnd)TV_SKILLS.ccEnd(x);addLog(`${b.n} оглушён и пропускает ход.`);continue;}
     if(x.stunT>0){x.stunT--;addLog(`${b.n} оглушён и не ходит${x.stunT?'':' — в следующем раунде встанет'}.`);boardDirty=true;boardFull=true;continue;}   // t247: «Натиск» орка
     if(x.iceFall){addLog(`${b.n} лежит на льду и не может встать.`);continue;}   // t235: упал на ледяной луже
-    if(S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.slowSkip&&TV_SKILLS.slowSkip(x,b.n))continue;
+    if(S&&skillFxOn()&&window.TV_SKILLS&&TV_SKILLS.slowSkip&&TV_SKILLS.slowSkip(x,b.n))continue;
     if(x.oilSk>0){x.oilSk=x.oilSk-1>0?x.oilSk-1:null;addLog(`${b.n} выбирается из масла — пропускает ход${x.oilSk?` (замедлен ещё на ${x.oilSk} х.)`:''}.`);boardDirty=true;continue;}   // t211
     x.bt=(x.bt||0)+1;
     if(b.regen&&x.hp<x.hpMax&&x.bt%2===0){x.hp++;   // t169 (ПРЕДЛОЖЕНИЕ): +1 ♥ раз в 2 раунда — раньше на 10-м этаже отряд не мог пробить реген
@@ -73,7 +73,7 @@ async function bossesAct(){
       if(st===0){lookCell(r,c,2500);await wait(MON_LOOK);addLog(`${b.n} идёт на отряд.`);}
       Object.assign(t,{ev:'boss',boss:x.boss,hp:x.hp,hpMax:x.hpMax,awake:true,visited:false,bt:x.bt,from:[r,c],frz:null,brn:x.brn||null,brnBy:x.brnBy??null,trap:null});
       Object.assign(x,{ev:null,boss:null,hp:null,hpMax:null,awake:false,bt:null,frz:null,brn:null,brnBy:null});
-      monFxMove(x,t);if(S&&S.tavern){['bld','bldBy','pois','poisBy','frostDeb','ccImm','_ccFresh','tvSlow'].forEach(k=>{if(x[k]!=null)t[k]=x[k];x[k]=null;});}r=nr;c=nc;x=t;boardDirty=true;render();lookCell(r,c,2500);await wait(MON_STEP);if(pudStepMon(r,c))break;continue;}
+      monFxMove(x,t);if(S&&skillFxOn()){['bld','bldBy','pois','poisBy','frostDeb','ccImm','_ccFresh','tvSlow'].forEach(k=>{if(x[k]!=null)t[k]=x[k];x[k]=null;});}r=nr;c=nc;x=t;boardDirty=true;render();lookCell(r,c,2500);await wait(MON_STEP);if(pudStepMon(r,c))break;continue;}
     {const h=pth.hero,hp0=h.hp;addLog(`${b.n} бьёт героя ${h.name}!`);toast(`${b.n} атакует ${h.name}!`,2200);
       S.monObj=b;S.monCell=[r,c];S.modalOwner=h;try{await resolve('monster',h);}finally{S.monObj=null;S.monCell=null;S.modalOwner=null;}bossHitFx(b,h,hp0,r,c);}
     break;}
@@ -105,15 +105,17 @@ function monFirePos(r0,c0,m){const R=m.ranged,RR=scnDark()?Math.min(2,R.range):R
   if(!best)return null;
   const path=[];let k=best.a*N+best.b;while(k!==r0*N+c0){path.unshift([Math.floor(k/N),k%N]);k=prev.get(k);}
   return {path,tg:best.t};}
-async function monShoot(r,c,m,q){faceMon(r,c,q.r,q.c);faceHero(q,r,c);if(typeof interruptCursedRitual==='function')interruptCursedRitual(q);const R=m.ranged,b=(q.luck>0?3:0)+curseB(q)+roleB(q,'scout');let hit=false;
+async function monShoot(r,c,m,q){faceMon(r,c,q.r,q.c);faceHero(q,r,c);if(typeof interruptCursedRitual==='function')interruptCursedRitual(q);const R=m.ranged,b=(q.luck>0?3:0)+curseB(q)+roleB(q,'scout')+(typeof passiveCold==='function'?passiveCold(r,c):0);let hit=false;
   lookCell(r,c,2500);await wait(MON_LOOK);addLog(`${m.n} ${R.verb} в ${q.name}!`);toast(`${m.n}: ${R.w} в ${q.name}!`,2200);sfx('shot');
   S.modalOwner=q;
   try{await modal({icon:R.fx==='fire'?'🔥':'➶',iconImg2:q.portrait!=null?PORTRAITS[q.portrait]:null,tone:'fire',img:m.img,title:`${m.n}: ${R.w}`,sub:`Дальняя атака · ${q.name} уворачивается`,
     text:`${m.n} ${R.verb} издалека в ${q.name}.\n\nУвернуться — Ловкость d20 против ${R.dc}. Провал: −${R.dmg} ♥${shielded(q)?' (но щит Стража примет удар)':''}.`,
-    roll:{st:'dex',pl:q,dc:R.dc,bonus:b,bonusText:[q.luck>0?'амулет':'',curseB(q)?penLabel(q):'',roleB(q,'scout')?'разведчик +1':''].filter(Boolean).join(', '),forced:q.jinxTurn?1:0,outcome:(rr,win)=>{
-      if(q.luck>0)q.luck--;let t;if(win){sfx('success');t=`Увернулся — ${R.w} пролетела мимо!`;}else{hit=true;t=`Попадание: ${harm(q,{dmg:R.dmg})}.`;}
+    roll:{st:'dex',pl:q,dc:R.dc+(typeof balDc==='function'?balDc():0),bonus:b,bonusText:[q.luck>0?'амулет':'',curseB(q)?penLabel(q):'',roleB(q,'scout')?'разведчик +1':''].filter(Boolean).join(', '),forced:q.jinxTurn?1:0,outcome:(rr,win)=>{
+      if(q.luck>0)q.luck--;let t;if(win){sfx('success');t=`Увернулся — ${R.w} пролетела мимо!`;}else if(R.fx==='fire'&&typeof passiveFireImmune==='function'&&passiveFireImmune(q)){t='Огнеупорность: огонь не причиняет вреда.';}
+      else{hit=true;t=`Попадание: ${harm(q,{dmg:R.dmg})}.`;}
       addLog(`${m.n} → ${q.name}: ${t}`);return t;}}});}
   finally{S.modalOwner=null;}
+  if(typeof passiveAfterMonHit==='function')passiveAfterMonHit(q,cell(r,c),[r,c],hit);
   if(window.shotFx)try{shotFx(r,c,q.r,q.c,hit,R.fx);}catch(e){}
   boardDirty=true;render();
   if(q.hp<=0&&q.mode!=='dead')await die(q,'','☠','Без сил');}
@@ -124,7 +126,7 @@ function faceMon(r,c,r2,c2){}
 function lookCell(r,c,ms){}        // 3D (three3d.js) переопределяет: камера к клетке на ms
 async function monstersAct(){
   await bossesAct();
-  const list=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.rev&&x.ev==='monster'&&!x.visited&&x.mon!==7&&x.tag!=='elite'&&!(x.frz>0)){if(S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.slowSkip&&TV_SKILLS.slowSkip(x,MONSTERS[x.mon].n))continue;if(x.stunT>0){x.stunT--;if(!x.stunT&&S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.ccEnd)TV_SKILLS.ccEnd(x);addLog(`${MONSTERS[x.mon].n} оглушён и не ходит${x.stunT?'':' — в следующем раунде встанет'}.`);boardDirty=true;boardFull=true;continue;}if(x.iceFall){addLog(`${MONSTERS[x.mon].n} лежит на льду и не может встать.`);continue;}if(x.oilSk>0){x.oilSk=x.oilSk-1>0?x.oilSk-1:null;addLog(`${MONSTERS[x.mon].n} выбирается из масла — пропускает ход${x.oilSk?` (замедлен ещё на ${x.oilSk} х.)`:''}.`);boardDirty=true;continue;}if(x.pois>0&&RNG()<0.3){addLog(`${MONSTERS[x.mon].n} ослаблен ядом — пропускает ход.`);continue;}list.push([r,c]);}}   // t203: масло; t235: лёд
+  const list=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(x.rev&&x.ev==='monster'&&!x.visited&&x.mon!==7&&x.tag!=='elite'&&!(x.frz>0)){if(S&&skillFxOn()&&window.TV_SKILLS&&TV_SKILLS.slowSkip&&TV_SKILLS.slowSkip(x,MONSTERS[x.mon].n))continue;if(x.stunT>0){x.stunT--;if(!x.stunT&&S&&skillFxOn()&&window.TV_SKILLS&&TV_SKILLS.ccEnd)TV_SKILLS.ccEnd(x);addLog(`${MONSTERS[x.mon].n} оглушён и не ходит${x.stunT?'':' — в следующем раунде встанет'}.`);boardDirty=true;boardFull=true;continue;}if(x.iceFall){addLog(`${MONSTERS[x.mon].n} лежит на льду и не может встать.`);continue;}if(x.oilSk>0){x.oilSk=x.oilSk-1>0?x.oilSk-1:null;addLog(`${MONSTERS[x.mon].n} выбирается из масла — пропускает ход${x.oilSk?` (замедлен ещё на ${x.oilSk} х.)`:''}.`);boardDirty=true;continue;}if(x.pois>0&&RNG()<0.3){addLog(`${MONSTERS[x.mon].n} ослаблен ядом — пропускает ход.`);continue;}list.push([r,c]);}}   // t203: масло; t235: лёд
   for(let [r,c] of list){
     let x=cell(r,c);if(x.ev!=='monster'||x.visited)continue;
     const mi=x.mon,m=MONSTERS[mi],rm=roomAt(r,c);
@@ -158,7 +160,7 @@ async function monstersAct(){
         if(fp){if(fp.path.length){lookCell(r,c,2500);await wait(MON_LOOK);addLog(`${m.n} ${near?'отступает':'выходит на позицию'} для выстрела.`);toast(`${m.n} ${near?'отступает':'выходит на позицию'}!`,1600);}
           for(const [nr,nc] of fp.path){const t=cell(nr,nc);
             Object.assign(t,{ev:'monster',mon:mi,awake:true,visited:false,hp:x.hp,hpMax:x.hpMax,from:[r,c],trap:null,tag:x.tag||null,elit:x.elit||null,frz:null,brn:x.brn||null,brnBy:x.brnBy??null});Object.assign(x,{ev:null,mon:null,awake:false,hp:null,hpMax:null,tag:null,elit:null,frz:null,brn:null,brnBy:null});
-            monFxMove(x,t);if(S&&S.tavern){['bld','bldBy','pois','poisBy','frostDeb','ccImm','_ccFresh','tvSlow'].forEach(k=>{if(x[k]!=null)t[k]=x[k];x[k]=null;});}r=nr;c=nc;x=t;boardDirty=true;render();lookCell(r,c,2500);await wait(MON_STEP);if(pudStepMon(r,c))break;}   // t203
+            monFxMove(x,t);if(S&&skillFxOn()){['bld','bldBy','pois','poisBy','frostDeb','ccImm','_ccFresh','tvSlow'].forEach(k=>{if(x[k]!=null)t[k]=x[k];x[k]=null;});}r=nr;c=nc;x=t;boardDirty=true;render();lookCell(r,c,2500);await wait(MON_STEP);if(pudStepMon(r,c))break;}   // t203
           if(x.ev!=='monster'||x.oilSk)break;
           tg=monShotTarget(r,c,m);if(tg)await monShoot(r,c,m,tg);break;}}
       let pth=null;if(x.tag==='wave'){const nb=heroPath(r,c,1);pth=nb&&nb.dist===1?nb:(heroPath(r,c,40,true,true)||heroPath(r,c,40,false,true));}   // t169: волна идёт к алтарю
@@ -175,7 +177,7 @@ async function monstersAct(){
       const under=t.ev?{ev:t.ev,visited:t.visited,trap:t.trap}:null;   // обхода нет, на пути вещь/ловушка/торговец — монстр отпихивает её на свою клетку
       if(st===0){lookCell(r,c,2500);await wait(MON_LOOK);}   // камера к монстру, потом он идёт шаг за шагом (ожидание — только показ, на ход партии не влияет)
       Object.assign(t,{ev:'monster',mon:mi,awake:true,visited:false,hp:x.hp,hpMax:x.hpMax,from:[r,c],trap:null,tag:x.tag||null,elit:x.elit||null,frz:null,brn:x.brn||null,brnBy:x.brnBy??null});Object.assign(x,{ev:null,mon:null,awake:false,hp:null,hpMax:null,tag:null,elit:null,frz:null,brn:null,brnBy:null});
-      monFxMove(x,t);if(S&&S.tavern){['bld','bldBy','pois','poisBy','frostDeb','ccImm','_ccFresh','tvSlow'].forEach(k=>{if(x[k]!=null)t[k]=x[k];x[k]=null;});}   // t203: кислота/масло/порча идут вместе с монстром
+      monFxMove(x,t);if(S&&skillFxOn()){['bld','bldBy','pois','poisBy','frostDeb','ccImm','_ccFresh','tvSlow'].forEach(k=>{if(x[k]!=null)t[k]=x[k];x[k]=null;});}   // t203: кислота/масло/порча идут вместе с монстром
       if(under){Object.assign(x,under,{from:null});boardFull=true;}
       r=nr;c=nc;x=t;boardDirty=true;render();lookCell(r,c,2500);await wait(MON_STEP);
       if(pudStepMon(r,c))break;   // t203: масло — стоп, кислота — −1 ♥
@@ -185,7 +187,7 @@ async function monstersAct(){
   if(!S.scnFail)await scnElite();   // t169: элита «Охоты» идёт к выходу
   burnTick();   // t174: поджог «Огненного шара»
   frzTick();
-  if(S&&S.tavern&&window.TV_SKILLS)TV_SKILLS.monEndTick();
+  if(S&&skillFxOn()&&window.TV_SKILLS)TV_SKILLS.monEndTick();
   boardDirty=true;render();
 }
 // t171: лёд тает — раунд монстров прошёл
@@ -200,9 +202,9 @@ function burnTick(){for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);i
   x.brn--;boardDirty=true;boardFull=true;
   if(boss&&x.hp<=1){addLog(`${n} горит, но держится на последнем сердце.`);}
   else{x.hp--;addLog(`${n} горит: −1 ♥ (${Math.max(0,x.hp)} из ${x.hpMax}).`);}
-  if(x.hp<=0){const p=S.players[x.brnBy],g=tvLootGold(between(MONSTERS[x.mon].loot));if(p&&alive(p))p.gold+=g;S.kills=(S.kills||0)+1;sfx('kill');
+  if(x.hp<=0){const p=S.players[x.brnBy],g=tvLootGold(between(MONSTERS[x.mon].loot));if(p&&alive(p))p.gold+=g;S.kills=(S.kills||0)+1;sfx('kill');if(p&&typeof passiveOnKill==='function')passiveOnKill(p,r,c,true);
     addLog(`${n} сгорел дотла!${p&&alive(p)?` ${p.name}: +${g} золотых.`:''}`);toast(`🔥 ${n} сгорел!`,1800);
     Object.assign(x,{ev:null,mon:null,hp:null,hpMax:null,awake:false,visited:true,mimicOpen:false,tag:null,elit:null,frz:null,brn:null,brnBy:null});continue;}
   if(x.brn<=0){x.brn=null;x.brnBy=null;addLog(`${n}: пламя погасло.`);}}}
 function frzTick(){for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=cell(r,c);if(!x.frz)continue;
-  if(!isFoe(x)){x.frz=null;continue;}x.frz--;if(x.frz<=0){x.frz=null;if(S&&S.tavern&&window.TV_SKILLS&&TV_SKILLS.ccEnd)TV_SKILLS.ccEnd(x);sfx('shacklesBreak');addLog(`${x.ev==='boss'?bossOf(x).n:MONSTERS[x.mon].n}: лёд растаял.`);}boardDirty=true;}}
+  if(!isFoe(x)){x.frz=null;continue;}x.frz--;if(x.frz<=0){x.frz=null;if(S&&skillFxOn()&&window.TV_SKILLS&&TV_SKILLS.ccEnd)TV_SKILLS.ccEnd(x);sfx('shacklesBreak');addLog(`${x.ev==='boss'?bossOf(x).n:MONSTERS[x.mon].n}: лёд растаял.`);}boardDirty=true;}}

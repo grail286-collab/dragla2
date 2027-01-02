@@ -352,8 +352,9 @@ async function cpuScroll(me){
 async function drink(){
   const p=P();if(!p.potions||p.hp>=maxHP(p)||!alive(p))return;
   p.potions--;if(S&&S.tavern&&S.tavern.tr)S.tavern.tr.pot++;
+  if(typeof passivePotionKeep==='function'&&passivePotionKeep(p)){p.potions++;addLog(p.name+': «Бережливость» — зелье не потрачено.');}
   const x=RNG()*100;
-  if(x<95){sfx('potion');p.hp++;addLog(`${p.name} выпил зелье: +1 ♥.`);render();return;}
+  if(x<95){sfx('potion');const _ph=typeof passivePotionHeal==='function'?passivePotionHeal(p):1;p.hp=Math.min(maxHP(p),p.hp+_ph);addLog(p.name+' выпил зелье: +'+_ph+' ♥.');render();return;}
   const was=busy;busy=true;
   try{
     if(x<98){sfx('fail');addLog(`${p.name} выпил зелье, но оно выдохлось.`);render();

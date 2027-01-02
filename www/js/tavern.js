@@ -905,11 +905,15 @@
   }
 
 
-  // ===== t335: заряды Таверны (макс 5, обновление через 3 ч по времени сервера, +1 за рекламу) =====
+  // ===== t335/t353: заряды Таверны. Макс. восстановления 5, бонус от наград до 10.
+  // t353: +1 заряд каждые 30 минут, пока зарядов меньше 5. Время — только после синхронизации с сервером.
   const TV_MAX_CHARGES=5;
-  const TV_CHARGE_MS=3*3600*1000;
-  let TV_SRV_OFFSET=0,TV_SRV_SYNCED=false,TV_CHARGE_TIMER=null;
+  const TV_BONUS_CAP=10;
+  const TV_REGEN_MS=30*60*1000;
+  const TV_CHARGE_MS=3*3600*1000;   // старое полное восстановление за 3 ч — только для миграции
+  let TV_SRV_OFFSET=0,TV_SRV_SYNCED=false,TV_CHARGE_TIMER=null,TV_SYNC_RETRY=null;
   function serverNow(){return Date.now()+TV_SRV_OFFSET;}
+  function trustedNow(){return TV_SRV_SYNCED?serverNow():null;}
   async function syncServerTime(){
     const urls=[];
     try{if(location&&/^https?:$/.test(location.protocol))urls.push(location.origin+'/');}catch(e){}
@@ -918,37 +922,131 @@
       try{
         const res=await fetch(u,{method:'HEAD',cache:'no-store'});
         const d=res.headers&&res.headers.get('date');
-        if(d){const ms=Date.parse(d);if(!isNaN(ms)){TV_SRV_OFFSET=ms-Date.now();TV_SRV_SYNCED=true;return true;}}
+        if(d){const ms=Date.parse(d);if(!isNaN(ms)){
+          TV_SRV_OFFSET=ms-Date.now();TV_SRV_SYNCED=true;
+          try{localStorage.setItem('dl_trusted_time_v1',String(ms));}catch(e){}
+          return true;
+        }}
       }catch(e){}
     }
     return false;
   }
+  function scheduleSyncRetry(){
+    if(TV_SYNC_RETRY)return;
+    TV_SYNC_RETRY=setInterval(()=>{
+      if(TV_SRV_SYNCED){clearInterval(TV_SYNC_RETRY);TV_SYNC_RETRY=null;return;}
+      syncServerTime().then(ok=>{
+        if(!ok)return;
+        clearInterval(TV_SYNC_RETRY);TV_SYNC_RETRY=null;
+        try{backgroundChargeRefresh(true);}catch(e){}
+        try{if(window.DAILY)DAILY.refresh();}catch(e){}
+      });
+    },30000);
+  }
+  function chargeLabel(n){
+    n=n||0;
+    return n>TV_MAX_CHARGES?`${n}/${TV_MAX_CHARGES} +${n-TV_MAX_CHARGES}`:`${n}/${TV_MAX_CHARGES}`;
+  }
+  function migrateChargeTimer(tv,now){
+    if(tv.chargeNextAt)return;
+    if(tv.chargeRefillAt){
+      const left=tv.chargeRefillAt-now;
+      if(left<=0){
+        tv.charges=Math.max(tv.charges||0,TV_MAX_CHARGES);
+        tv.chargeNextAt=0;
+      }else{
+        const elapsed=Math.max(0,TV_CHARGE_MS-left);
+        const gained=Math.floor(elapsed/TV_REGEN_MS);
+        tv.charges=Math.min(TV_MAX_CHARGES,Math.max(tv.charges||0,gained));
+        const rem=elapsed%TV_REGEN_MS;
+        tv.chargeNextAt=tv.charges>=TV_MAX_CHARGES?0:now+(TV_REGEN_MS-rem);
+      }
+      tv.chargeRefillAt=0;
+    }
+  }
   function ensureCharges(tv){
     if(typeof tv.charges!=='number'||isNaN(tv.charges))tv.charges=TV_MAX_CHARGES;
-    if(tv.charges>TV_MAX_CHARGES)tv.charges=TV_MAX_CHARGES;
-    if(tv.charges<=0){
-      const now=serverNow();
-      if(!tv.chargeRefillAt)tv.chargeRefillAt=now+TV_CHARGE_MS;
-      if(now>=tv.chargeRefillAt){tv.charges=TV_MAX_CHARGES;tv.chargeRefillAt=0;return true;}
-    }else if(tv.chargeRefillAt){tv.chargeRefillAt=0;}
-    return false;
+    if(tv.charges>TV_BONUS_CAP)tv.charges=TV_BONUS_CAP;
+    if(tv.charges<0)tv.charges=0;
+    const now=trustedNow();
+    if(now==null)return false;
+    migrateChargeTimer(tv,now);
+    if(tv.charges>=TV_MAX_CHARGES){
+      if(tv.chargeNextAt){tv.chargeNextAt=0;return true;}
+      return false;
+    }
+    if(!tv.chargeNextAt){tv.chargeNextAt=now+TV_REGEN_MS;return true;}
+    if(now<tv.chargeNextAt)return false;
+    const gained=1+Math.floor((now-tv.chargeNextAt)/TV_REGEN_MS);
+    const room=TV_MAX_CHARGES-tv.charges;
+    const add=Math.min(gained,room);
+    tv.charges+=add;
+    if(tv.charges>=TV_MAX_CHARGES)tv.chargeNextAt=0;
+    else tv.chargeNextAt=tv.chargeNextAt+gained*TV_REGEN_MS;
+    return true;
+  }
+  function addCharges(tv,n){
+    tv.charges=Math.min(TV_BONUS_CAP,(tv.charges||0)+n);
+    if(tv.charges>=TV_MAX_CHARGES)tv.chargeNextAt=0;
+  }
+  function noteChargeSpent(tv){
+    if(tv.charges<TV_MAX_CHARGES){
+      const now=trustedNow();
+      if(now!=null&&!tv.chargeNextAt)tv.chargeNextAt=now+TV_REGEN_MS;
+    }else tv.chargeNextAt=0;
+  }
+  function nextChargeLeft(tv){
+    if(!tv||tv.charges>=TV_MAX_CHARGES||!tv.chargeNextAt)return '';
+    if(!TV_SRV_SYNCED)return '';
+    return fmtChargeLeft(tv.chargeNextAt-serverNow());
   }
   function fmtChargeLeft(ms){
     const s=Math.max(0,Math.ceil(ms/1000));
     const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;
-    return h+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+    return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0');
   }
+  let TV_AD_BUSY=false;
+  function chargeAdReady(){
+    try{
+      const ad=window.AD;
+      return !!(ad&&typeof ad.rewarded==='function'&&typeof ad.canReward==='function'&&ad.canReward());
+    }catch(e){return false;}
+  }
+  function syncChargeAd(){
+    const p=document.getElementById('tvPop');if(!p||p.hidden)return;
+    const btn=p.querySelector('button[data-a="adcharge"]'),hint=p.querySelector('[data-charge-adhint]');
+    if(!btn)return;
+    const ready=chargeAdReady();
+    btn.disabled=TV_AD_BUSY||!ready;
+    btn.textContent=TV_AD_BUSY?'⏳ Идёт ролик…':'▶ +1 заряд за рекламу';
+    if(hint)hint.hidden=TV_AD_BUSY||ready;
+  }
+  addEventListener('adready',syncChargeAd);
   function openChargePop(){
     const tv=load();if(ensureCharges(tv))save();
-    const left=tv.charges<=0&&tv.chargeRefillAt?fmtChargeLeft(tv.chargeRefillAt-serverNow()):'';
-    const full=tv.charges>=TV_MAX_CHARGES;
-    const adOk=!(window.AD&&window.AD.canReward&&!window.AD.canReward());
-    showPop(`<div class="tvpoptit">⚡ Заряды Таверны · ${tv.charges}/${TV_MAX_CHARGES}</div>
-      <div class="tvpopsub">${tv.charges>0?'Каждый спуск в Таверне тратит 1 заряд. Когда заряды закончатся, все 5 восстановятся через 3 часа.':`Заряды закончились! Полное восстановление через <b>${left}</b>${TV_SRV_SYNCED?' (время сервера)':''}.`}</div>
+    const regen=tv.charges<TV_MAX_CHARGES;
+    const left=nextChargeLeft(tv);
+    const canAd=tv.charges<TV_BONUS_CAP;
+    const adOk=chargeAdReady();
+    const offline=regen&&!TV_SRV_SYNCED;
+    const timerLine=offline
+      ? 'нет связи с сервером — заряды восстановятся при подключении'
+      : (regen&&left?`Следующий заряд через <b data-charge-count>${left}</b>${TV_SRV_SYNCED?' (время сервера)':''}.`:'');
+    showPop(`<div class="tvpoptit" data-charge-title>⚡ Заряды Таверны · ${chargeLabel(tv.charges)}</div>
+      <div class="tvpopsub">Каждый спуск в Таверне тратит 1 заряд. +1 заряд каждые 30 минут, пока зарядов меньше 5. Награды могут дать заряды сверх 5, но не больше 10.</div>
+      <div class="tvpopsub" data-charge-timer ${timerLine?'':'hidden'}>${timerLine}</div>
+      ${canAd?`<div class="tvpopsub" data-charge-adhint ${adOk||TV_AD_BUSY?'hidden':''}>Реклама сейчас недоступна.</div>`:''}
       <div class="tvpoprow">
-        ${!full?`<button type="button" class="primary" data-a="adcharge" ${adOk?'':'disabled'}>▶ +1 заряд за рекламу</button>`:''}
+        ${canAd?`<button type="button" class="primary" data-a="adcharge" ${adOk&&!TV_AD_BUSY?'':'disabled'}>${TV_AD_BUSY?'⏳ Идёт ролик…':'▶ +1 заряд за рекламу'}</button>`:''}
         <button type="button" class="tvpopx" data-pop="close">Закрыть</button>
       </div>`);
+    if(canAd&&!adOk&&!TV_AD_BUSY){
+      try{
+        const ad=window.AD;
+        if(ad&&typeof ad.on==='function'&&ad.on()&&typeof ad.check==='function'&&!ad.showing)
+          Promise.resolve(ad.check('reward')).then(syncChargeAd).catch(()=>{});
+      }catch(e){}
+    }
   }
 
   let TV=null,TAB='orders',SHOP_FLT='show',OPEN_RES=null;   // t292: Лавка открывается на «Витрине»
@@ -1060,6 +1158,7 @@
 
   function paint(){
     const root=el();if(!root||root.hidden)return;
+    TV_CHARGE_PENDING=false;
     const tv=load();if(ensureCharges(tv))save();
     const pIds=activeParty(tv);
     const rk=rankOf(tv.rep);
@@ -1073,8 +1172,8 @@
           <span class="tv304keeper"><img class="tv304dwarf" src="img/tavern/tv-dwarf.webp" alt=""><img class="tv304mug" src="img/tavern/tv-mug.webp" alt=""></span>
           <div><b>Таверна</b><small><img class="tv304ic xs" src="img/tavern/tv-rep.webp" alt="">Ранг ${rk.cur.r} · ${esc(rk.cur.n)}</small></div>
         </div>
-        <button type="button" class="tvcharge" data-a="chargepop" title="Заряды Таверны"><img src="img/btn-tavern-charge.webp?v=t335" alt=""><b>${tv.charges}/${TV_MAX_CHARGES}</b>${tv.charges<=0&&tv.chargeRefillAt?`<small>${fmtChargeLeft(tv.chargeRefillAt-serverNow())}</small>`:''}</button>
-        <div class="tvgold" title="Золото гильдии"><img class="tv304ic" src="img/tavern/tv-gold.webp" alt=""><b>${tv.gold}</b></div>
+        <button type="button" class="tvcharge" data-a="chargepop" title="Заряды Таверны"><img src="img/btn-tavern-charge.webp?v=t335" alt=""><b>${chargeLabel(tv.charges)}</b>${tv.charges<TV_MAX_CHARGES&&nextChargeLeft(tv)?`<small data-charge-count>${nextChargeLeft(tv)}</small>`:''}</button>
+        ${TAB==='shop'?'':'<div class="tvgold" title="Золото гильдии"><img class="tv304ic" src="img/tavern/tv-gold.webp" alt=""><b>'+tv.gold+'</b></div>'}
         <div class="tvhacts">
           <button type="button" class="tvibtn tv304ibtn" data-a="reset" title="Сбросить кампанию" aria-label="Сбросить кампанию"><img src="img/tavern/tv-btn-reset.webp" alt=""></button>
           <button type="button" class="tvibtn tv304ibtn" data-a="menu" title="В главное меню" aria-label="В главное меню"><img src="img/tavern/tv-btn-close.webp" alt=""></button>
@@ -1393,16 +1492,16 @@
     return `<div class="tv301 tv301shop">
       <div class="tv314frame tv301shopbar">
         <div class="tv314shoptabs" role="tablist">${chips}</div>
-        <div class="tv301shoptools">
-          <span class="tv301shopnote">${SHOP_FLT==='show'?'После похода':`Ранг гильдии ${rk}`}</span>
-          ${SHOP_FLT==='show'?`<button type="button" class="tvbuy tvreroll" data-shopreroll="1" ${tv.gold<SHOP_REROLL?'disabled':''}>Обновить · ${SHOP_REROLL} 🪙</button>`:''}
-          <button type="button" class="tvbuy tv301poolbtn" data-poolopen="1">Инвентарь</button>
-        </div>
       </div>
       <div class="tv314frame tv314listframe">
         <div class="tv301list tvshop-scroll">${rows||'<div class="tvpoolempty">Здесь пока пусто.</div>'}</div>
+        ${SHOP_FLT==='show'?`<div class="tv355reroll"><span class="tv301shopnote">Новый ассортимент Витрины</span><button type="button" class="tvbuy tvreroll" data-shopreroll="1" title="Сменить ассортимент Витрины за ${SHOP_REROLL} золотых" ${tv.gold<SHOP_REROLL?'disabled':''}>Обновить витрину · ${SHOP_REROLL} 🪙</button></div>`:''}
       </div>
       ${detail}
+      <div class="tv314frame tv301shoptools tv355shopfoot">
+        <div class="tvgold tv355gold" title="Золото гильдии"><span>Золото группы</span><img class="tv304ic" src="img/tavern/tv-gold.webp" alt=""><b>${tv.gold}</b></div>
+        <button type="button" class="tvbuy tv301poolbtn" data-poolopen="1">Инвентарь</button>
+      </div>
     </div>`;
   }
   let SHOP_POOL_HTML='';
@@ -1758,6 +1857,7 @@
         <button type="button" class="tvibtn" data-pop="close" aria-label="Закрыть">✕</button>
       </div>
       <div class="tvskbody">${rowsHtml}</div>
+      ${typeof passiveTreeHtml==='function'?passiveTreeHtml(c.id,h.lvl):''}
       ${detHtml}
       <button type="button" class="tvpopx" data-pop="close">Готово</button>
     </div>`,true);
@@ -1984,10 +2084,34 @@
 
       if(b.dataset.a==='chargepop'){openChargePop();return;}
       if(b.dataset.a==='adcharge'){
-        const grant=()=>{if(tv.charges<TV_MAX_CHARGES){tv.charges++;if(tv.charges>0)tv.chargeRefillAt=0;save();hidePop();paint();toast('⚡ Получен +1 заряд Таверны!',2200);}};
-        if(window.AD&&typeof window.AD.reward==='function'){
-          window.AD.reward('tavern_charge').then(ok=>{if(ok)grant();else toast('Ролик не досмотрен — заряд не начислен.',2200);}).catch(()=>toast('Реклама сейчас недоступна.',2200));
-        }else{grant();}
+        if(TV_AD_BUSY)return;
+        const unavailable=()=>toast('Реклама сейчас недоступна.',2200);
+        if(ensureCharges(tv))save();
+        if(tv.charges>=TV_BONUS_CAP)return;
+        if(!chargeAdReady()||window.AD.showing){unavailable();syncChargeAd();return;}
+        TV_AD_BUSY=true;syncChargeAd();
+        (async()=>{
+          let r=null;
+          try{r=await window.AD.rewarded();}catch(e){r=null;}
+          TV_AD_BUSY=false;
+          if(r&&r.ok===true){
+            const cur=load();
+            if(cur!==tv){syncChargeAd();return;}
+            ensureCharges(cur);
+            if(cur.charges<TV_BONUS_CAP){
+              addCharges(cur,1);
+              save();hidePop();paint();toast('⚡ Получен +1 заряд Таверны!',2200);
+            }else{
+              save();
+              const p=document.getElementById('tvPop');
+              if(p&&!p.hidden&&p.querySelector('button[data-a="adcharge"]'))openChargePop();
+            }
+            return;
+          }
+          if(!r||typeof r!=='object'||r.why!=='fail')unavailable();
+          else toast('Ролик не досмотрен — заряд не начислен.',2200);
+          syncChargeAd();
+        })();
         return;
       }
       if(b.dataset.a==='reset'){openResetPop();return;}
@@ -2001,11 +2125,70 @@
         if(und.length&&!b.dataset.force){showPop(`<div class="tvpoptit">⚠ Опасный заказ</div>
           <div class="tvpopsub">«${esc(ord.n)}» рассчитан на ур. ${ord.minLvl}–${ord.maxLvl}, глубина ${ord.depth}. Ниже уровня: ${und.map(i=>esc(HERO_CLASSES[i].cls)+' ('+tv.heroes[i].lvl+')').join(', ')}. Отряд может погибнуть.</div>
           <div class="tvpoprow"><button type="button" class="tvpopx" data-pop="close">Отмена</button><button type="button" class="danger" data-a="go" data-force="1">Всё равно идти</button></div>`);return;}
-        tv.charges=Math.max(0,(tv.charges||0)-1);if(tv.charges<=0)tv.chargeRefillAt=serverNow()+TV_CHARGE_MS;save();
+        tv.charges=Math.max(0,(tv.charges||0)-1);noteChargeSpent(tv);save();
         hidePop();close({order:ord,party:pIds});
         return;
       }
     });
+  }
+
+  // t355: фоновое обновление зарядов не должно закрывать открытые окна Таверны
+  let TV_CHARGE_PENDING=false;
+  function tavernWindowOpen(){
+    const p=document.getElementById('tvPop');
+    if(p&&!p.hidden)return true;
+    const list=document.querySelectorAll('#dailyCal,#modal,.mmhsel,[role="dialog"][aria-modal="true"]');
+    for(const x of list){
+      if(x.hidden||x.closest('[hidden]'))continue;
+      const cs=getComputedStyle(x);
+      if(cs.display!=='none'&&cs.visibility!=='hidden')return true;
+    }
+    return false;
+  }
+  function updateChargeView(tv){
+    const root=el();if(!root||root.hidden)return;
+    const left=nextChargeLeft(tv);
+    const btn=root.querySelector('.tvcharge[data-a="chargepop"]');
+    if(btn){
+      const b=btn.querySelector('b'),label=chargeLabel(tv.charges);
+      if(b&&b.textContent!==label)b.textContent=label;
+      let sm=btn.querySelector('small');
+      if(left){
+        if(!sm){sm=document.createElement('small');sm.setAttribute('data-charge-count','');btn.appendChild(sm);}
+        if(sm.textContent!==left)sm.textContent=left;
+      }else if(sm)sm.remove();
+    }
+    const pop=document.getElementById('tvPop');
+    if(pop&&!pop.hidden){
+      const title=pop.querySelector('[data-charge-title]');
+      if(title){
+        const t='⚡ Заряды Таверны · '+chargeLabel(tv.charges);
+        if(title.textContent!==t)title.textContent=t;
+      }
+      const line=pop.querySelector('[data-charge-timer]');
+      if(line){
+        const offline=tv.charges<TV_MAX_CHARGES&&!TV_SRV_SYNCED;
+        const html=offline?'нет связи с сервером — заряды восстановятся при подключении':
+          (tv.charges<TV_MAX_CHARGES&&left?'Следующий заряд через <b data-charge-count>'+left+'</b> (время сервера).':'');
+        const count=line.querySelector('[data-charge-count]');
+        if(count&&left&&!offline){if(count.textContent!==left)count.textContent=left;}
+        else if(line.innerHTML!==html)line.innerHTML=html;
+        line.hidden=!html;
+      }
+      const ad=pop.querySelector('button[data-a="adcharge"]');
+      if(ad&&tv.charges>=TV_BONUS_CAP)ad.remove();
+    }
+  }
+  function backgroundChargeRefresh(forcePaint){
+    const root=el();if(!root||root.hidden)return;
+    const tv=load(),before=tv.charges;
+    if(ensureCharges(tv))save();
+    updateChargeView(tv);
+    if(forcePaint||before!==tv.charges)TV_CHARGE_PENDING=true;
+    if(TV_CHARGE_PENDING&&!tavernWindowOpen()){
+      TV_CHARGE_PENDING=false;
+      paint();
+    }
   }
 
   function open(){
@@ -2013,8 +2196,9 @@
     const root=el();if(!root)return Promise.resolve(null);
     root.hidden=false;
     if(typeof $('rollpop')!=='undefined'&&$('rollpop'))$('rollpop').hidden=true;
-    syncServerTime().then(()=>{if(!root.hidden)paint();});
-    clearInterval(TV_CHARGE_TIMER);TV_CHARGE_TIMER=setInterval(()=>{if(root.hidden){clearInterval(TV_CHARGE_TIMER);return;}const _t=load();if(_t.charges<=0){if(ensureCharges(_t))save();paint();}},1000);
+    TV_CHARGE_PENDING=false;
+    syncServerTime().then(ok=>{if(!ok)scheduleSyncRetry();if(!root.hidden)backgroundChargeRefresh(true);});
+    clearInterval(TV_CHARGE_TIMER);TV_CHARGE_TIMER=setInterval(()=>{if(root.hidden){clearInterval(TV_CHARGE_TIMER);return;}backgroundChargeRefresh(false);},1000);
     paint();
     if(TV&&Array.isArray(TV._migratedGear)&&TV._migratedGear.length){
       const names=TV._migratedGear.map(m=>{const it=gearById(m.item);return `${it?it.n:'предмет'} (${HERO_CLASSES[m.hero]?HERO_CLASSES[m.hero].cls:''})`;});
@@ -2331,6 +2515,154 @@
     window.tavernJump=true;
     newGame();
   }
+
+
+  // ===== t353: календарь ежедневных наград за вход =====
+  const DAILY_KEY='dl_daily_cal_v1';
+  const DAILY_REWARDS=[
+    {day:1,gold:30,charges:0,cons:null,rare:false,txt:'30 золотых'},
+    {day:2,gold:0,charges:1,cons:'potion',rare:false,txt:'+1 заряд и зелье здоровья'},
+    {day:3,gold:50,charges:0,cons:null,rare:false,txt:'50 золотых'},
+    {day:4,gold:0,charges:2,cons:null,rare:false,txt:'+2 заряда'},
+    {day:5,gold:0,charges:0,cons:'pot_invis',rare:false,txt:'Зелье невидимости'},
+    {day:6,gold:80,charges:1,cons:null,rare:false,txt:'80 золотых и +1 заряд'},
+    {day:7,gold:150,charges:3,cons:null,rare:true,txt:'150 золотых, +3 заряда и редкий предмет'}
+  ];
+  function dailyLoad(){
+    try{const v=JSON.parse(localStorage.getItem(DAILY_KEY)||'null');if(v&&typeof v==='object')return v;}catch(e){}
+    return {lastClaimDay:'',claimedIndex:0,shownDay:''};
+  }
+  function dailySave(v){try{localStorage.setItem(DAILY_KEY,JSON.stringify(v));}catch(e){}}
+  function localDayKey(ms){
+    const d=new Date(ms);
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+  function dayDiff(a,b){
+    const pa=String(a).split('-').map(Number), pb=String(b).split('-').map(Number);
+    if(pa.length<3||pb.length<3||pa.some(isNaN)||pb.some(isNaN))return 99;
+    return Math.round((Date.UTC(pb[0],pb[1]-1,pb[2])-Date.UTC(pa[0],pa[1]-1,pa[2]))/864e5);
+  }
+  function dailyStatus(){
+    const st=dailyLoad();
+    if(!TV_SRV_SYNCED)return {synced:false,day:1,claimed:false,state:st};
+    const today=localDayKey(serverNow());
+    if(!st.lastClaimDay)return {synced:true,today,day:1,claimed:false,state:st};
+    const diff=dayDiff(st.lastClaimDay,today);
+    if(diff<=0)return {synced:true,today,day:st.claimedIndex||1,claimed:true,state:st};
+    if(diff===1){
+      const next=(st.claimedIndex||1)>=7?1:(st.claimedIndex||1)+1;
+      return {synced:true,today,day:next,claimed:false,state:st};
+    }
+    return {synced:true,today,day:1,claimed:false,state:st};
+  }
+  function grantDaily(mult){
+    const info=dailyStatus();
+    if(!info.synced||info.claimed)return null;
+    const rw=DAILY_REWARDS[info.day-1];
+    const tv=load();
+    const m=mult>1?2:1;
+    const got={day:info.day,gold:0,charges:0,items:[],mult:m};
+    if(rw.gold){tv.gold=(tv.gold||0)+rw.gold*m;got.gold=rw.gold*m;}
+    if(rw.charges){const before=tv.charges||0;addCharges(tv,rw.charges*m);got.charges=(tv.charges||0)-before;}
+    if(!tv.cons||typeof tv.cons!=='object')tv.cons=emptyCons();
+    if(rw.cons){tv.cons[rw.cons]=(tv.cons[rw.cons]||0)+m;const it=consById(rw.cons);got.items.push((it?it.n:rw.cons)+' ×'+m);}
+    if(rw.rare){
+      if(!Array.isArray(tv.bag))tv.bag=[];
+      const pool=GEAR.filter(g=>g.rar>=3);
+      for(let i=0;i<m;i++){
+        const g=pool[Math.floor(Math.random()*pool.length)];
+        if(g){tv.bag.push(g.id);got.items.push(g.n);}
+      }
+    }
+    save();
+    const st=info.state;
+    st.lastClaimDay=info.today;
+    st.claimedIndex=info.day;
+    st.shownDay=info.today;
+    dailySave(st);
+    return got;
+  }
+  function dailyAdReady(){
+    try{const ad=window.AD;return !!(ad&&typeof ad.rewarded==='function'&&typeof ad.canReward==='function'&&ad.canReward());}catch(e){return false;}
+  }
+  function ensureDailyDom(){
+    let el=document.getElementById('dailyCal');
+    if(el)return el;
+    el=document.createElement('div');
+    el.id='dailyCal';
+    el.hidden=true;
+    document.body.appendChild(el);
+    el.addEventListener('click',ev=>{
+      const b=ev.target.closest('button');
+      if(!b)return;
+      if(b.dataset.d==='close'){el.hidden=true;return;}
+      if(b.dataset.d==='claim'){const got=grantDaily(1);if(got){try{toast('Награда дня получена.',2200);}catch(e){}}renderDailyCal();return;}
+      if(b.dataset.d==='claim2'){
+        if(!dailyAdReady())return;
+        b.disabled=true;
+        Promise.resolve(window.AD.rewarded()).then(r=>{
+          if(r&&r.ok===true){const got=grantDaily(2);if(got){try{toast('Награда дня ×2 получена.',2200);}catch(e){}}}
+          else {try{toast('Ролик не досмотрен — награда не выдана.',2200);}catch(e){}}
+          renderDailyCal();
+        }).catch(()=>renderDailyCal());
+      }
+    });
+    return el;
+  }
+  function renderDailyCal(){
+    const el=ensureDailyDom();
+    const info=dailyStatus();
+    const adOk=dailyAdReady();
+    const cells=DAILY_REWARDS.map(rw=>{
+      const cls=['dcalday'];
+      if(rw.day<info.day||(info.claimed&&rw.day<=info.day))cls.push('done');
+      if(rw.day===info.day)cls.push('cur');
+      if(info.claimed&&rw.day===info.day)cls.push('got');
+      const done=cls.includes('done');
+      const label=esc('День '+rw.day+': '+rw.txt+(done?' — получено':(info.synced&&rw.day===info.day?' — сегодня':'')));
+      if(rw.day===info.day&&!info.synced)cls.splice(cls.indexOf('cur'),1);
+      return '<div class="'+cls.join(' ')+'" title="'+label+'"'+(cls.includes('cur')?' aria-current="date"':'')+'><img src="img/daily/day'+rw.day+'.webp" alt="'+label+'" draggable="false"'+(rw.day===7?' width="700" height="126"':'')+'>'+(done?'<i class="dcalcheck" aria-hidden="true">✓</i>':'')+'</div>';
+    }).join('');
+    const note=!info.synced?'нет связи с сервером — заряды восстановятся при подключении':(info.claimed?'Сегодняшняя награда уже получена. Заходи завтра.':'Пропущенный день сбрасывает календарь на день 1.');
+    const can=info.synced&&!info.claimed;
+    el.innerHTML='<div class="dcalbox frame"><div class="tvpoptit">🎁 Ежедневные награды</div><div class="dcalgrid">'+cells+'</div><div class="tvpopsub">'+note+'</div><div class="tvpoprow">'
+      +(can?'<button type="button" class="primary" data-d="claim">Забрать</button>':'')
+      +(can?'<button type="button" class="primary" data-d="claim2" '+(adOk?'':'disabled')+'>×2 за рекламу</button>':'')
+      +'<button type="button" class="tvpopx" data-d="close">Закрыть</button></div>'
+      +(can&&!adOk?'<div class="tvpopsub">Реклама сейчас недоступна.</div>':'')
+      +'</div>';
+    el.hidden=false;
+  }
+  function openDailyCal(){
+    const st=dailyLoad();
+    if(TV_SRV_SYNCED){st.shownDay=localDayKey(serverNow());dailySave(st);}
+    renderDailyCal();
+  }
+  function maybeShowDaily(){
+    const go=()=>{
+      const info=dailyStatus();
+      if(!info.synced)return;
+      const st=dailyLoad();
+      if(st.shownDay===info.today)return;
+      st.shownDay=info.today;dailySave(st);
+      renderDailyCal();
+    };
+    if(TV_SRV_SYNCED)go();
+    else syncServerTime().then(ok=>{if(ok)go();else scheduleSyncRetry();});
+  }
+  window.DAILY={
+    open:openDailyCal,
+    maybeShow:maybeShowDaily,
+    refresh:()=>{const el=document.getElementById('dailyCal');if(el&&!el.hidden)renderDailyCal();},
+    status:dailyStatus,
+    claim:mult=>grantDaily(mult||1),
+    _setSync:(ok,offset)=>{TV_SRV_SYNCED=!!ok;if(typeof offset==='number')TV_SRV_OFFSET=offset;},
+    _charges:{
+      ensure:tv=>ensureCharges(tv),
+      add:(tv,n)=>addCharges(tv,n),
+      label:n=>chargeLabel(n)
+    }
+  };
 
   window.TAVERN={
     open,close,startRun,applyHeroBonuses,onRunEnd,onOrderDone,confirmReturn,returnToTavern,tvRunSave,tvRunLoad,tvResumeRun,

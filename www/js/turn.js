@@ -135,7 +135,9 @@ function startTurn(){
   p.acidTurn=(p.acid||0)>0;if(p.acidTurn)p.acid--;   // t203: кислота (−2)
   p.psnTurn=(p.poison||0)>0;if(p.psnTurn){p.poison--;addLog(`${p.name} отравлен газом: d4 = 1, ${POISON_B} ко всем проверкам${p.poison?'':' (последний ход)'}.`);}   // t171
   if(p.spCd>0)p.spCd--;   // t171: перезарядка заклинания Чародейки / Ведуньи
-  if(S&&S.tavern&&window.TV_SKILLS)TV_SKILLS.onHeroTurnStart(p);
+  if(typeof passiveTurnStart==='function')passiveTurnStart(p);
+  if(typeof passiveTickAll==='function')passiveTickAll();
+  if(S&&skillFxOn()&&window.TV_SKILLS)TV_SKILLS.onHeroTurnStart(p);
   S.players.forEach(q=>{if(q.shBy===S.cur){q.shBy=null;if(q!==p)addLog(`${q.name}: щит Стража опущен.`);}});   // t174: щит держится до начала хода Стража
   p.morTurn=(p.mor||0)>0;if(p.morTurn)p.mor--;   // t174: боевой дух
   p.ghost=0;
@@ -168,7 +170,7 @@ async function beginTurn(p){
   }
   // перед ходом — бросок d4: столько шагов герой сделает в этот ход
   S.phase='roll';S.roll=null;autoRollArm(p);if(typeof potMenuClose==='function')potMenuClose();   // t218   // t217
-  if(typeof useNoD4==='function'&&useNoD4()){noD4Arm(p);return;}   // t319: «Ходы без кубика» — личный запас ходов без броска
+  if(typeof useNoD4==='function'&&useNoD4()){noD4Arm(p);if(p.cpu)cpuTurn();return;}   // t319: «Ходы без кубика» — личный запас ходов без броска; t356mp: за компьютер (отключившийся игрок, бот) ход запускает cpuTurn — раньше return его пропускал, и сетевой «Спуск» вставал на фазе броска
   S.msg=!isLocal(p)?`${p.name} бросает d4…`:'Брось кубик d4 — он покажет, сколько шагов ты сделаешь.';
   render();follow();
   showRollPop(p);
@@ -209,7 +211,8 @@ async function rollD4(){
   $('rollcard').classList.remove('ready');$('rpSkip').hidden=true;$('rpHide').hidden=true;$('rpCloak').hidden=true;$('rpGhost').hidden=true;
   if(!fixed){sfx('dice');if(window.DIE3D&&DIE3D.ok)DIE3D.spin();
   for(let i=0;i<8;i++){const f=1+Math.floor(Math.random()*4);val.textContent=f;const rv=$('rpVal');if(rv&&rv!==val)rv.textContent=f;await wait(55+i*14);}}
-  let v=fixed?heroMoves(p):1+rnd(4);const psn=coopOn()&&p.psnTurn;if(psn)v=1;   // t171: отравленный газом — на кубике всегда 1
+  let v=fixed?heroMoves(p):1+rnd(4);const psn=coopOn()&&p.psnTurn&&!(typeof passiveNoPain==='function'&&passiveNoPain(p));if(psn)v=1;
+  if(typeof passiveMoveBonus==='function')v+=passiveMoveBonus(p);   // t171: отравленный газом — на кубике всегда 1
   pd.classList.remove('rolling');if(btn)btn.classList.remove('rolling');
   val.textContent=v;const rv=$('rpVal');if(rv&&rv!==val)rv.textContent=v;
   if(window.DIE3D&&DIE3D.ok)DIE3D.land(v);
@@ -300,7 +303,7 @@ async function move(o){
   // «Спуск»: шаг — 1 очко скорости, бой с монстром — атака, переход в соседний зал — действие
   let dcost=null;
   if(coopOn()&&p.ap){dcost=descCost(p,o);if(!dcost){busy=false;return;}
-    if(dcost==='atk')p.ap.atk--;else if(dcost==='act'){p.ap.act--;addLog(`${p.name} переходит в соседний зал (действие).`);}else p.moves--;if(typeof checkFlankAnnounce==='function')checkFlankAnnounce(p);
+    if(dcost==='atk')p.ap.atk--;else if(dcost==='act'){p.ap.act--;addLog(`${p.name} переходит в соседний зал (действие).`);}else p.moves--;
     {const t=cell(o.r,o.c);if(dcost==='mv'&&t&&t.ev==='monster'&&t.mon===7&&!t.visited&&!t.mimicOpen&&p.ap.atk>0)p.ap.atk--;}}   // t133: «сундук» оказался мимиком — засада тратит атаку этого хода
   if(o.jump){
     const ok=await crossChasm(p,'in');
@@ -322,7 +325,10 @@ async function move(o){
     add(a,o.d);if(t.rev)add(t,OPP[o.d]);boardFull=true;
     if(!p.cpu)toast('Ты протиснулся сквозь завал — здесь теперь есть проход.',2600);
   }
-  const pr0=[p.r,p.c];stepTo(p,o);
+  const pr0=[p.r,p.c];
+  if(p._flankLunge)delete p._flankLunge;
+  if(COOP()&&dcost==='atk')p._flankLunge={r:pr0[0],c:pr0[1],tr:o.r,tc:o.c};
+  stepTo(p,o);
   if(p.carry&&COOP()&&typeof prisCarryStep==='function')await prisCarryStep(p,pr0);   // t203: Берсерк несёт пленника
   if(!onEdge(p.r,p.c))p.leaveNo=null;   // ушёл с края — следующее попадание на край снова спросит
   sfx('step');
@@ -339,6 +345,7 @@ async function move(o){
     busy=false;nextTurn();return;
   }
   reveal(p.r,p.c,p.mode,OPP[o.d]);revealAhead(p.r,p.c,p.mode);
+  if(COOP()&&typeof checkFlankAnnounce==='function')checkFlankAnnounce();
   if(p.mode==='out')p.trail.push([p.r,p.c]);
   if(wantLeave(p)&&await askLeave(p)){
     await escapeHero(p,'Герой выбрался из подземелья живым');
@@ -371,7 +378,7 @@ async function move(o){
   }
   if(COOP()&&alive(p)&&typeof lootProp==='function')lootProp(p);   // t237: обыск ящиков, шкафов и бочек
   if(!rescuedIce&&COOP()&&alive(p)&&S.pud&&S.pud.length&&typeof pudStepHero==='function')await pudStepHero(p);
-  if(S&&S.tavern&&window.TV_SKILLS)TV_SKILLS.onHeroStep(p);   // t203: масло / кислота; t235: лёд
+  if(S&&skillFxOn()&&window.TV_SKILLS)TV_SKILLS.onHeroStep(p);   // t203: масло / кислота; t235: лёд
   if(COOP()&&alive(p)&&cell(p.r,p.c).so&&cell(p.r,p.c).so.k==='hole'&&scnOpen()){await scnHole(p);busy=false;nextTurn();return;}
   if(COOP()&&alive(p)&&cell(p.r,p.c).stairs&&cell(p.r,p.c).ev!=='boss'&&!scnOpen()&&isLocal(p)&&!p.cpu)toast('Лестница запечатана: сначала цель уровня.',2600);
   if(COOP()&&alive(p)&&cell(p.r,p.c).stairs&&cell(p.r,p.c).ev!=='boss'&&scnOpen()){await descend(p);busy=false;nextTurn();return;}
@@ -386,6 +393,14 @@ async function move(o){
     if(p.moves<=0&&S&&!S.over&&P()===p){busy=true;await wait(650);busy=false;}
     if(S&&!S.over)nextTurn();}
 }
+
+// t346: метка исходной клетки удара живёт только во время этого шага
+{const moveFlank0=move;move=async function(o){
+  if(busy||!S||S.phase!=='move')return moveFlank0.apply(this,arguments);
+  const st=S,p=P();
+  try{return await moveFlank0.apply(this,arguments);}
+  finally{if(p&&p._flankLunge){delete p._flankLunge;if(S===st)checkFlankAnnounce();}}
+};}
 
 // выход из подземелья: с добычей — на любую клетку края; когда дракон проснулся — и не побывав в логове
 const canEscape=p=>(p.mode==='back'||(p.mode==='out'&&S.awake))&&onEdge(p.r,p.c);
@@ -414,7 +429,7 @@ async function escapeHero(p,lead){
 }
 function buzz(ms){try{if(window.Android&&Android.vibrate)Android.vibrate(Array.isArray(ms)?ms.reduce((x,y,i)=>i%2?x:x+y,0):ms);else if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
 // штрафы к броскам d20: проклятие демона (−3) и рана после проигранной встречи (−3); итог броска не ниже 1
-const curseB=p=>p?(p.curseTurn?-3:0)+(p.woundTurn?-3:0)+(p.bless>0?1:0)+(p.poison>0||p.psnTurn?POISON_B:0)+(p.mor>0||p.morTurn?MORALE_B:0)+(p.sick>0||p.sickTurn?-3:0)+(p.acid>0||p.acidTurn?-2:0):0;   // t203: болезнь −3, кислота −2   // t174: боевой дух +2   // t171: газ «Спуска» — −10
+const curseB=p=>p?(p.curseTurn?-3:0)+(p.woundTurn?-3:0)+(p.bless>0?1:0)+((p.poison>0||p.psnTurn)&&!(typeof passiveNoPain==='function'&&passiveNoPain(p))?POISON_B:0)+(p.mor>0||p.morTurn?MORALE_B:0)+(p.sick>0||p.sickTurn?-3:0)+(p.acid>0||p.acidTurn?-2:0):0;   // t203: болезнь −3, кислота −2   // t174: боевой дух +2   // t171: газ «Спуска» — −10
 const warded=p=>!!(p&&p.ward>0);
 const penLabel=p=>[p&&(p.mor>0||p.morTurn)?`боевой дух +${MORALE_B}`:'',p&&(p.poison>0||p.psnTurn)?`яд ${POISON_B}`:'',p&&p.curseTurn?'проклятие демона':'',p&&p.woundTurn?'рана после встречи':'',p&&p.bless>0?'гармония духа':'',p&&(p.sick>0||p.sickTurn)?'болезнь −3':'',p&&(p.acid>0||p.acidTurn)?'кислота −2':''].filter(Boolean).join(', ');
 
@@ -451,3 +466,19 @@ function noD4Tick(){
   act('roll');
 }
 window.noD4Tick=noD4Tick;
+
+/* t356mp: страховка сетевой партии. Если ход героя, за которого играет компьютер (отключился или бот), стоит в фазе броска
+   дольше 4 с и cpuTurn не идёт — запускаем cpuTurn на каждом телефоне одинаково (действия компьютера по сети не передаются, их считают все). */
+const CPUWD={key:'',since:0,run:0};
+setInterval(()=>{
+  try{
+    if(!S||!S.online||S.over||busy||rolling||MODAL){CPUWD.key='';return;}
+    const p=P();
+    if(!p||!p.cpu||!alive(p)||S.phase!=='roll'||!coopOn()){CPUWD.key='';return;}
+    const k=S.turnNo+'|'+S.cur;
+    if(CPUWD.key!==k){CPUWD.key=k;CPUWD.since=Date.now();return;}
+    if(Date.now()-CPUWD.since<4000||CPUWD.run===k)return;
+    CPUWD.run=k;console.warn('CPU watchdog: запускаем ход компьютера',p.name,k);
+    cpuTurn();
+  }catch(e){console.error(e);}
+},1000);

@@ -1601,7 +1601,8 @@ function tap(x,y){
   if(S.phase==='roll'){if(typeof hintRollDie==='function')hintRollDie();return;}
   if(S.phase==='exit'){if(EXITS.some(([a,b2])=>a===r&&b2===c))act('exit',{r,c});return;}
   if(S.phase!=='move')return;
-  if(typeof canDismantle==='function'&&canDismantle(P(),r,c)){act('dismantle',{r,c});return;}   // t244: клик по своему щиту-баррикаде демонтирует его (0 ОД)
+  if(typeof canDismantle==='function'&&canDismantle(P(),r,c)){act('dismantle',{r,c});return;}
+  if(typeof canMine==='function'&&canMine(P(),r,c)){act('mine',{r,c});return;}   // t244: клик по своему щиту-баррикаде демонтирует его (0 ОД)
   const o=options(P()).find(o=>(o.r===r&&o.c===c)||(o.jump&&inRoom(r,c)));
   if(o)act('move',{r:o.r,c:o.c,j:o.jump?1:0});
 }

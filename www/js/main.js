@@ -93,7 +93,7 @@ window.onAndroidBack=function(){
 // Свернули приложение — сохранить
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});
 
-[...TRAPS,...MONSTERS].map(t=>t.img).concat(PORTRAITS).concat(['gold','chest','potion','haste','amulet','sword','map','bomb','gem','treasure','stone','scroll','cache','ghost','mantle'].map(k=>`img/item-${k}.jpg`),['img/dragon-sleep.jpg','img/dragon-awake.jpg','img/menu-bg.jpg'],'img/portal.jpg',['kobold','cultist','whelp'].map(k=>`img/mon-${k}.jpg`),['shield','pick','silver'].map(k=>`img/item-${k}.jpg`),'img/merchant-potions.jpg','img/merchant-arms.jpg','img/dead_hero_on_map.jpg','img/kobold-map.png','img/rock-black.jpg').forEach(u=>{const i=new Image();i.src=u;});
+[...TRAPS,...MONSTERS].map(t=>t.img).concat(PORTRAITS).concat(['gold','chest','potion','haste','amulet','sword','map','bomb','gem','treasure','stone','scroll','cache','ghost','mantle'].map(k=>`img/item-${k}.jpg`),['img/dragon-sleep.jpg','img/dragon-awake.jpg','img/menu-bg.jpg'],'img/portal.jpg',['kobold','cultist','whelp'].map(k=>`img/mon-${k}.jpg`),['shield','pick','silver'].map(k=>`img/item-${k}.jpg`),'img/merchant-potions.jpg','img/merchant-arms.jpg','img/dead_hero_on_map.jpg','img/kobold-map.png','img/rock-black.jpg',[1,2,3,4,5,6,7].map(k=>'img/daily/day'+k+'.webp')).forEach(u=>{const i=new Image();i.src=u;});
 new ResizeObserver(()=>{size();}).observe(box);
 size();boot();
 // страховки запуска: заставка не остаётся висеть; если загрузка 3D где-то зависла — через 25 с убрать экран загрузки и показать меню
